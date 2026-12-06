@@ -16,5 +16,5 @@ Website berbagi file sederhana: unggah file, dapatkan tautan (`/f/<id>`), siapa 
 
 ## Deploy
 
-- Vercel: import repo GitHub ini, deploy sebagai static site. `vercel.json` sudah berisi rewrite `/f/:id` → `/index.html`.
+- Netlify: import repo GitHub ini, deploy sebagai static site. `netlify.toml` sudah berisi redirect `/f/*` → `/index.html` (status 200).
 - Supabase project: `file-share` (ref `ekqkzxsamvstdxmxqrsf`, region Singapore).
