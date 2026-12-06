@@ -1,0 +1,216 @@
+// Berbagi File — static site + Supabase (Storage + tabel shared_files)
+// Anon key di bawah ini adalah kunci PUBLIK yang memang dirancang untuk
+// disematkan di kode client-side. Akses dibatasi oleh RLS Supabase:
+// tabel shared_files hanya boleh SELECT + INSERT anon, bucket shared-files
+// hanya boleh SELECT + INSERT anon. Jangan taruh service_role key di sini.
+const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
+const BUCKET = "shared-files";
+const MAX_BYTES = 100 * 1024 * 1024; // 100 MB per file
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (s) => document.querySelector(s);
+
+function randomId(len = 12) {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // tanpa huruf/angka yang mirip
+  const arr = new Uint32Array(len);
+  crypto.getRandomValues(arr);
+  return [...arr].map((n) => chars[n % chars.length]).join("");
+}
+
+function formatBytes(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " MB";
+  return (n / 1024 / 1024 / 1024).toFixed(2) + " GB";
+}
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleString("id-ID", {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function shareUrl(id) {
+  return location.origin + "/f/" + id;
+}
+
+function publicUrl(path) {
+  return SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/" + path;
+}
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  if (btn) {
+    const old = btn.textContent;
+    btn.textContent = "✅ Disalin!";
+    setTimeout(() => (btn.textContent = old), 2000);
+  }
+}
+
+// ---------- Tampilan unduhan ----------
+function getFileId() {
+  const m = location.pathname.match(/^\/f\/([A-Za-z0-9_-]+)/);
+  if (m) return m[1];
+  return new URLSearchParams(location.search).get("f");
+}
+
+async function showDownload(id) {
+  $("#upload-view").classList.add("hidden");
+  const view = $("#download-view");
+  view.classList.remove("hidden");
+  const { data, error } = await sb
+    .from("shared_files").select("*").eq("id", id).single();
+  if (error || !data) {
+    $("#dl-name").textContent = "File tidak ditemukan 😢";
+    $("#dl-meta").textContent = "Tautan mungkin salah atau file sudah dihapus.";
+    $("#dl-button").style.display = "none";
+    $("#dl-copy").style.display = "none";
+    return;
+  }
+  $("#dl-name").textContent = data.file_name;
+  $("#dl-meta").textContent =
+    formatBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at);
+  const url = publicUrl(data.storage_path);
+  const btn = $("#dl-button");
+  btn.href = url;
+  btn.setAttribute("download", data.file_name);
+  $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
+}
+
+// ---------- Unggah ----------
+function uploadFileXHR(file, path, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + path);
+    xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+    xhr.setRequestHeader("Authorization", "Bearer " + SUPABASE_ANON_KEY);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error("Upload gagal (" + xhr.status + "): " + xhr.responseText));
+    };
+    xhr.onerror = () => reject(new Error("Koneksi gagal saat mengunggah."));
+    xhr.send(file);
+  });
+}
+
+function addHistory(id, name) {
+  try {
+    const list = JSON.parse(localStorage.getItem("my-uploads") || "[]");
+    list.unshift({ id, name, at: Date.now() });
+    localStorage.setItem("my-uploads", JSON.stringify(list.slice(0, 20)));
+  } catch (e) { /* abaikan */ }
+}
+
+function renderHistory() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("my-uploads") || "[]"); } catch (e) {}
+  if (!list.length) return;
+  $("#history").classList.remove("hidden");
+  $("#history-list").innerHTML = list
+    .map((it) => '<li><a href="' + shareUrl(it.id) + '">' + escapeHtml(it.name) + "</a></li>")
+    .join("");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+async function handleFiles(files) {
+  for (const file of files) {
+    const item = document.createElement("div");
+    item.className = "upload-item";
+    item.innerHTML =
+      '<div class="row"><span class="name">' + escapeHtml(file.name) + '</span>' +
+      '<span class="status">Menyiapkan…</span></div>' +
+      '<div class="progress"><div></div></div>';
+    $("#upload-list").prepend(item);
+    const statusEl = item.querySelector(".status");
+    const barEl = item.querySelector(".progress > div");
+
+    if (file.size > MAX_BYTES) {
+      statusEl.textContent = "❌ File lebih dari 100 MB.";
+      barEl.style.background = "#ef4444";
+      continue;
+    }
+    if (file.size === 0) {
+      statusEl.textContent = "❌ File kosong.";
+      barEl.style.background = "#ef4444";
+      continue;
+    }
+
+    const id = randomId();
+    const safeName = encodeURIComponent(file.name).replace(/%2F/g, "_");
+    const path = id + "/" + safeName;
+    try {
+      statusEl.textContent = "Mengunggah… 0%";
+      await uploadFileXHR(file, path, (pct) => {
+        barEl.style.width = pct + "%";
+        statusEl.textContent = "Mengunggah… " + pct + "%";
+      });
+      statusEl.textContent = "Menyimpan…";
+      const { error } = await sb.from("shared_files").insert({
+        id, file_name: file.name, file_size: file.size,
+        mime_type: file.type || "application/octet-stream", storage_path: path,
+      });
+      if (error) throw new Error(error.message);
+      barEl.style.width = "100%";
+      statusEl.textContent = "✅ Selesai";
+      const link = shareUrl(id);
+      const div = document.createElement("div");
+      div.className = "share-link";
+      div.innerHTML =
+        '<input readonly value="' + link + '">' +
+        '<button class="btn">📋 Salin</button>' +
+        '<a class="btn" href="' + link + '" target="_blank" rel="noopener">Buka</a>';
+      div.querySelector("button").onclick = (e) => copyText(link, e.currentTarget);
+      div.querySelector("input").onclick = (e) => e.currentTarget.select();
+      item.appendChild(div);
+      addHistory(id, file.name);
+      renderHistory();
+    } catch (err) {
+      statusEl.textContent = "❌ " + err.message;
+      barEl.style.background = "#ef4444";
+    }
+  }
+}
+
+// ---------- Init ----------
+(function init() {
+  const id = getFileId();
+  if (id) {
+    showDownload(id);
+    return;
+  }
+  renderHistory();
+  const dz = $("#dropzone");
+  const input = $("#file-input");
+  dz.addEventListener("click", (e) => {
+    if (e.target.tagName !== "LABEL" && e.target.tagName !== "INPUT") input.click();
+  });
+  input.addEventListener("change", () => {
+    handleFiles([...input.files]);
+    input.value = "";
+  });
+  ["dragenter", "dragover"].forEach((ev) =>
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach((ev) =>
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files.length) handleFiles([...e.dataTransfer.files]);
+  });
+})();

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Berbagi File — Unggah &amp; Bagikan Tautan</title>
+<meta name="description" content="Unggah file dan bagikan tautan unduhannya ke siapa saja.">
+<link rel="stylesheet" href="/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>📁 Berbagi File</h1>
+    <p class="tagline">Unggah file, dapatkan tautan, bagikan ke siapa saja.</p>
+  </header>
+
+  <!-- Tampilan unduhan (kalau URL berisi /f/ID atau ?f=ID) -->
+  <section id="download-view" class="card hidden">
+    <div class="file-icon">📄</div>
+    <h2 id="dl-name">Memuat…</h2>
+    <p id="dl-meta" class="muted"></p>
+    <a id="dl-button" class="btn primary" href="#" download>⬇️ Unduh File</a>
+    <button id="dl-copy" class="btn">🔗 Salin Tautan</button>
+    <p class="muted small"><a href="/">← Unggah file lain</a></p>
+  </section>
+
+  <!-- Tampilan unggah -->
+  <section id="upload-view">
+    <div id="dropzone" class="dropzone">
+      <div class="dz-icon">⬆️</div>
+      <p><strong>Seret file ke sini</strong> atau</p>
+      <label class="btn primary" for="file-input">Pilih File</label>
+      <input id="file-input" type="file" multiple hidden>
+      <p class="muted small">Maksimal 100 MB per file. Siapa pun yang punya tautan bisa mengunduh.</p>
+    </div>
+
+    <div id="upload-list"></div>
+
+    <div id="history" class="card hidden">
+      <h3>Unggahan kamu di perangkat ini</h3>
+      <ul id="history-list"></ul>
+    </div>
+
+    <p class="muted small center">File tersimpan aman &amp; tautan tidak kedaluwarsa.</p>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

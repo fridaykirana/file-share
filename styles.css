@@ -1,0 +1,58 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #0f172a; color: #e2e8f0; min-height: 100vh;
+  display: flex; justify-content: center; padding: 32px 16px;
+}
+.wrap { width: 100%; max-width: 640px; }
+header { text-align: center; margin-bottom: 24px; }
+h1 { font-size: 2rem; }
+.tagline { color: #94a3b8; margin-top: 6px; }
+.card {
+  background: #1e293b; border: 1px solid #334155; border-radius: 16px;
+  padding: 24px; margin-bottom: 16px;
+}
+.hidden { display: none; }
+.muted { color: #94a3b8; }
+.small { font-size: 0.85rem; }
+.center { text-align: center; }
+.dropzone {
+  border: 2px dashed #475569; border-radius: 16px; padding: 40px 20px;
+  text-align: center; background: #1e293b; transition: border-color .2s, background .2s;
+}
+.dropzone.drag { border-color: #10b981; background: #134e4a; }
+.dz-icon { font-size: 2.5rem; margin-bottom: 8px; }
+.dropzone p { margin: 8px 0; }
+.btn {
+  display: inline-block; padding: 10px 20px; border-radius: 999px; border: 1px solid #475569;
+  background: #334155; color: #e2e8f0; font-size: 1rem; cursor: pointer; text-decoration: none;
+}
+.btn.primary { background: #10b981; border-color: #10b981; color: #022c22; font-weight: 600; }
+.btn:hover { filter: brightness(1.1); }
+#upload-list { margin-top: 16px; }
+.upload-item {
+  background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+  padding: 14px 16px; margin-bottom: 10px;
+}
+.upload-item .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.upload-item .name { font-weight: 600; word-break: break-all; }
+.upload-item .status { font-size: .85rem; color: #94a3b8; white-space: nowrap; }
+.progress { height: 8px; background: #334155; border-radius: 99px; margin-top: 10px; overflow: hidden; }
+.progress > div { height: 100%; background: #10b981; width: 0%; transition: width .2s; }
+.share-link {
+  display: flex; gap: 8px; margin-top: 10px;
+}
+.share-link input {
+  flex: 1; min-width: 0; background: #0f172a; color: #a7f3d0; border: 1px solid #334155;
+  border-radius: 8px; padding: 8px 10px; font-size: .85rem;
+}
+.share-link .btn { padding: 8px 14px; font-size: .85rem; }
+#history ul { list-style: none; }
+#history li { padding: 8px 0; border-top: 1px solid #334155; word-break: break-all; }
+#history li:first-child { border-top: none; }
+#history a { color: #6ee7b7; }
+.file-icon { font-size: 3rem; text-align: center; }
+#download-view { text-align: center; }
+#download-view h2 { word-break: break-all; margin: 12px 0 4px; }
+#download-view .btn { margin: 8px 4px 0; }
+#download-view .muted { margin-bottom: 12px; }
