@@ -1,12 +1,17 @@
 // Berbagi File — static site + Supabase (Storage + tabel shared_files)
+// Etalase publik: pengunjung hanya melihat preview dan mengunduh file skill.
+// Unggah HANYA oleh fridaykirana@gmail.com, lewat login Google (Supabase Auth).
 // Anon key di bawah ini adalah kunci PUBLIK yang memang dirancang untuk
-// disematkan di kode client-side. Akses dibatasi oleh RLS Supabase:
-// tabel shared_files hanya boleh SELECT + INSERT anon, bucket shared-files
-// hanya boleh SELECT + INSERT anon. Jangan taruh service_role key di sini.
+// disematkan di kode client-side. Jangan taruh service_role key di sini.
+// CATATAN: kunci unggah di sisi UI saja tidak cukup — policy RLS Supabase
+// harus membatasi INSERT (tabel shared_files dan bucket shared-files)
+// ke pengguna terautentikasi fridaykirana@gmail.com agar anon benar-benar
+// tidak bisa unggah lewat API langsung.
 const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
 const BUCKET = "shared-files";
 const MAX_BYTES = 100 * 1024 * 1024; // 100 MB per file
+const ADMIN_EMAIL = "fridaykirana@gmail.com";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
@@ -55,7 +60,33 @@ async function copyText(text, btn) {
   }
 }
 
-// ---------- Tampilan unduhan ----------
+// ---------- Auth (hanya Friday yang boleh unggah) ----------
+function isAdmin(session) {
+  return session && session.user && session.user.email === ADMIN_EMAIL;
+}
+
+function updateAuthUI(session) {
+  const admin = isAdmin(session);
+  $("#upload-view").classList.toggle("hidden", !admin);
+  $("#auth-login").classList.toggle("hidden", admin);
+  $("#auth-logout").classList.toggle("hidden", !admin);
+  const status = $("#auth-status");
+  if (admin) {
+    status.textContent = "Masuk sebagai " + ADMIN_EMAIL;
+  } else if (session && session.user) {
+    status.textContent = "Masuk sebagai " + session.user.email + " — akun ini tidak bisa mengunggah.";
+  } else {
+    status.textContent = "";
+  }
+}
+
+async function initAuth() {
+  const { data } = await sb.auth.getSession();
+  updateAuthUI(data.session || null);
+  sb.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
+}
+
+// ---------- Tampilan unduhan (publik) ----------
 function getFileId() {
   const m = location.pathname.match(/^\/f\/([A-Za-z0-9_-]+)/);
   if (m) return m[1];
@@ -64,6 +95,7 @@ function getFileId() {
 
 async function showDownload(id) {
   $("#upload-view").classList.add("hidden");
+  $("#showcase").classList.add("hidden");
   const view = $("#download-view");
   view.classList.remove("hidden");
   const { data, error } = await sb
@@ -85,13 +117,15 @@ async function showDownload(id) {
   $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
 }
 
-// ---------- Unggah ----------
+// ---------- Unggah (hanya Friday, pakai token sesi login) ----------
 function uploadFileXHR(file, path, onProgress) {
-  return new Promise((resolve, reject) => {
+  return new Promise(async (resolve, reject) => {
+    const { data } = await sb.auth.getSession();
+    const token = data.session ? data.session.access_token : SUPABASE_ANON_KEY;
     const xhr = new XMLHttpRequest();
     xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + path);
     xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
-    xhr.setRequestHeader("Authorization", "Bearer " + SUPABASE_ANON_KEY);
+    xhr.setRequestHeader("Authorization", "Bearer " + token);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
     xhr.setRequestHeader("x-upsert", "false");
     xhr.upload.onprogress = (e) => {
@@ -191,6 +225,16 @@ async function handleFiles(files) {
 
 // ---------- Init ----------
 (function init() {
+  $("#auth-login").addEventListener("click", () => {
+    sb.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: location.origin + "/" },
+    });
+  });
+  $("#auth-logout").addEventListener("click", async () => {
+    await sb.auth.signOut();
+  });
+
   const id = getFileId();
   if (id) {
     showDownload(id);
@@ -213,4 +257,5 @@ async function handleFiles(files) {
   dz.addEventListener("drop", (e) => {
     if (e.dataTransfer.files.length) handleFiles([...e.dataTransfer.files]);
   });
+  initAuth();
 })();

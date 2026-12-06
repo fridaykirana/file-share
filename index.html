@@ -3,16 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Berbagi File — Unggah &amp; Bagikan Tautan</title>
-<meta name="description" content="Unggah file dan bagikan tautan unduhannya ke siapa saja.">
+<title>Berbagi File — Lihat &amp; Unduh Skill</title>
+<meta name="description" content="Lihat preview dan unduh file skill lirik coding dan UI lirik.">
 <link rel="stylesheet" href="/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <main class="wrap">
+  <div class="auth-bar">
+    <span id="auth-status" class="muted small"></span>
+    <button id="auth-login" class="btn small" type="button">Masuk</button>
+    <button id="auth-logout" class="btn small hidden" type="button">Keluar</button>
+  </div>
+
   <header>
     <h1>📁 Berbagi File</h1>
-    <p class="tagline">Unggah file, dapatkan tautan, bagikan ke siapa saja.</p>
+    <p class="tagline">Lihat preview hasil dan unduh file skillnya.</p>
   </header>
 
   <!-- Tampilan unduhan (kalau URL berisi /f/ID atau ?f=ID) -->
@@ -22,11 +28,30 @@
     <p id="dl-meta" class="muted"></p>
     <a id="dl-button" class="btn primary" href="#" download>⬇️ Unduh File</a>
     <button id="dl-copy" class="btn">🔗 Salin Tautan</button>
-    <p class="muted small"><a href="/">← Unggah file lain</a></p>
+    <p class="muted small"><a href="/">← Lihat semua skill</a></p>
   </section>
 
-  <!-- Tampilan unggah -->
-  <section id="upload-view">
+  <!-- Etalase skill (halaman utama) -->
+  <section id="showcase">
+    <article class="card skill-card">
+      <img src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/lirik-coding-preview/lirik-coding-preview.gif" alt="Preview video lirik coding" loading="lazy">
+      <h2>Lirik Coding</h2>
+      <p class="muted">Video lirik gaya VS Code / TypeScript 9:16 — typing sinkron vokal, kamera macro 3D, autocomplete dan diagnostik inline.</p>
+      <p class="muted small">Skill_Lirik_Coding.md • 4,9 KB</p>
+      <a class="btn primary" href="/f/lirik-coding-skill">⬇️ Unduh File Skill</a>
+    </article>
+
+    <article class="card skill-card">
+      <img src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/ui-lirik-preview/ui-lirik-preview.gif" alt="Preview video UI lirik" loading="lazy">
+      <h2>UI Lirik</h2>
+      <p class="muted">Video lirik motion graphics UI aplikasi — Lock Screen, Spotify, IG Notes/Chat, Calendar, Newspaper, Search, Alt-Tab, dan Maps.</p>
+      <p class="muted small">Skill_UI_Lirik.md • 9,3 KB</p>
+      <a class="btn primary" href="/f/ui-lirik-skill">⬇️ Unduh File Skill</a>
+    </article>
+  </section>
+
+  <!-- Tampilan unggah — hanya untuk Friday (fridaykirana@gmail.com), disembunyikan dari pengunjung -->
+  <section id="upload-view" class="hidden">
     <div id="dropzone" class="dropzone">
       <div class="dz-icon">⬆️</div>
       <p><strong>Seret file ke sini</strong> atau</p>
