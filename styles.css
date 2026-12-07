@@ -132,6 +132,18 @@ a { color: inherit; text-decoration: none; }
 .footer-admin { background: none; border: none; padding: 0; font-size: 10px; color: #8a8d89; cursor: pointer; font-family: inherit; }
 .footer-admin:hover { color: #fff; }
 
+/* Gerbang masuk: follow TikTok dulu */
+.entry-gate { position: fixed; inset: 0; z-index: 100; background: #0a0a0a; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.entry-gate.hidden { display: none; }
+.entry-gate-card { max-width: 420px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.entry-gate-logo { height: 72px; width: auto; }
+.entry-gate-card h2 { font-size: 30px; line-height: 1.15; margin: 0; }
+.entry-gate-card p { margin: 0; font-size: 14px; }
+.entry-gate-card .btn { display: block; width: 100%; text-align: center; }
+.gate-hint { font-size: 12px !important; }
+.gate-check { background: #22c55e !important; border-color: #22c55e !important; color: #fff !important; font-size: 26px !important; font-weight: 800; line-height: 1.2; }
+body.gate-locked { overflow: hidden; }
+
 /* Tampilan unduhan + unggah (fungsional, hanya Friday) */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
 .btn { display: inline-block; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); background: #1a1a1a; color: var(--text); font: inherit; font-size: 1rem; cursor: pointer; text-decoration: none; }
