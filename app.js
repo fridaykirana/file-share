@@ -208,7 +208,10 @@ async function loadAdminList() {
     wrap.innerHTML = '<p class="muted">Gagal memuat daftar skill.</p>';
     return;
   }
-  if (count) count.textContent = data.length + " skill tayang";
+  // Skill berbayar tidak ada di tabel shared_files (filenya di bucket privat
+  // paid-files + checkout Midtrans), jadi ditampilkan sebagai baris statis
+  // supaya daftar "sudah tayang" lengkap: 5 gratis + 1 berbayar.
+  if (count) count.textContent = (data.length + 1) + " skill tayang (" + data.length + " gratis + 1 berbayar)";
   wrap.innerHTML = data.map((row, i) =>
     '<div class="admin-row">' +
     '<div class="admin-row-title"><span class="muted">' + String(i + 1).padStart(2, "0") + '</span> ' +
@@ -217,7 +220,14 @@ async function loadAdminList() {
     ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
     ' • File: ' + escapeHtml(row.file_name) + '</div>' +
     '</div>'
-  ).join("");
+  ).join("") +
+  '<div class="admin-row">' +
+  '<div class="admin-row-title"><span class="muted">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
+  '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>' +
+  '<div class="muted small">Video Lirik • 6,5 KB • Rp5.000 <s>Rp25.000</s> • Tayang 7 Des 2026' +
+  '<br>ID: dynamic-island-wa-lirik • File: dynamic-island-wa-lirik/SKILL.md (bucket privat paid-files)' +
+  '<br>Detail: /?skill=dynamic-island-wa-lirik</div>' +
+  '</div>';
 }
 
 function showAdmin(session) {
