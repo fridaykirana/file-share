@@ -279,10 +279,16 @@ function updateGate(admin) {
     }
   }
   const btn = $("#gate-btn");
+  const GATE_DELAY_MS = 3000; // jeda setelah ketuk Follow, biar tidak langsung bisa ketuk lewat
   let step = 0;
-  try { step = parseInt(sessionStorage.getItem("arv-gate-step") || "0", 10) || 0; } catch (e) {}
+  let stepAt = 0;
+  try {
+    step = parseInt(sessionStorage.getItem("arv-gate-step") || "0", 10) || 0;
+    stepAt = parseInt(sessionStorage.getItem("arv-gate-step-at") || "0", 10) || 0;
+  } catch (e) {}
   function renderStep() {
     if (!btn) return;
+    btn.disabled = false;
     if (step === 1) {
       btn.textContent = "Sudah follow";
       btn.classList.remove("primary");
@@ -297,22 +303,51 @@ function updateGate(admin) {
       btn.classList.remove("gate-check");
     }
   }
-  function saveStep() { try { sessionStorage.setItem("arv-gate-step", String(step)); } catch (e) {} }
-  if (btn) {
+  function renderWaiting() {
+    if (!btn) return;
+    btn.textContent = "Membuka TikTok…";
+    btn.disabled = true;
+    btn.classList.remove("primary");
+    btn.classList.remove("gate-check");
+  }
+  function saveStep() {
+    try {
+      sessionStorage.setItem("arv-gate-step", String(step));
+      sessionStorage.setItem("arv-gate-step-at", String(stepAt));
+    } catch (e) {}
+  }
+  function finishStep1() {
+    step = 1;
+    saveStep();
     renderStep();
+  }
+  if (btn) {
+    // Lanjutan: kalau ketuk Follow sudah lewat 3 detik, langsung tampil Sudah follow.
+    if (step === 1 && stepAt) {
+      const remaining = GATE_DELAY_MS - (Date.now() - stepAt);
+      if (remaining <= 0) renderStep();
+      else {
+        renderWaiting();
+        setTimeout(finishStep1, remaining);
+      }
+    } else {
+      renderStep();
+    }
     btn.addEventListener("click", () => {
       if (step === 0) {
         openTikTokProfile();
         step = 1;
+        stepAt = Date.now();
         saveStep();
-        renderStep();
+        renderWaiting();
+        setTimeout(finishStep1, GATE_DELAY_MS);
       } else if (step === 1) {
         step = 2;
         saveStep();
         renderStep();
       } else {
         try { localStorage.setItem(FOLLOW_KEY, "1"); } catch (e) {}
-        try { sessionStorage.removeItem("arv-gate-step"); } catch (e) {}
+        try { sessionStorage.removeItem("arv-gate-step"); sessionStorage.removeItem("arv-gate-step-at"); } catch (e) {}
         updateGate(false);
       }
     });
@@ -413,7 +448,7 @@ function updateGate(admin) {
   }
 })();
 
-// ---------- Tutorial: daftar disembunyikan di balik tombol "Lihat semua" ----------
+// ---------- Tutorial: disembunyikan di balik tombol "Lihat tutorial lengkap" ----------
 (function initTutorialToggle() {
   const btn = $("#btn-lihat-semua");
   const extra = $("#tutor-extra");
@@ -424,7 +459,7 @@ function updateGate(admin) {
   }
   btn.addEventListener("click", () => {
     if (extra.classList.contains("hidden")) { openList(); }
-    else { extra.classList.add("hidden"); btn.textContent = "Lihat semua tutorial ↓"; }
+    else { extra.classList.add("hidden"); btn.textContent = "Lihat tutorial lengkap ↓"; }
   });
   // Tombol "Lihat Tutorial" di tiap kartu: buka daftar dulu, baru loncat ke tutorialnya
   document.querySelectorAll(".btn-tutor").forEach((b) => {
