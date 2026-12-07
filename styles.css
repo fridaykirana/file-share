@@ -117,3 +117,39 @@ h1::after {
   .skill-card .small { font-size: .68rem; }
   .skill-card .btn { padding: 8px 10px; font-size: .82rem; }
 }
+
+/* Tutorial: tombol kedua di kartu skill */
+.skill-card .btn + .btn { margin-top: 8px; }
+
+/* Halaman tutorial */
+.tutorial-wrap { max-width: 680px; margin: 0 auto; }
+.tutorial-wrap h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); }
+.tutorial-gif {
+  display: block; width: 100%; max-width: 300px; margin: 0 auto 16px;
+  border-radius: 12px; border: 1px solid var(--border); background: #000;
+}
+.steps { list-style: none; counter-reset: step; padding: 0; }
+.steps li {
+  counter-increment: step; position: relative; padding: 0 0 16px 44px;
+  line-height: 1.6;
+}
+.steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #0a0a0a; border: 1px solid var(--accent); color: var(--accent);
+  font-weight: 700; font-size: .9rem; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 10px rgba(0, 229, 255, .15);
+}
+.prompt-box {
+  background: #0a0a0a; border: 1px solid var(--accent); border-radius: 10px;
+  padding: 12px 14px; margin: 8px 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .92rem; line-height: 1.5; word-break: break-word;
+  box-shadow: 0 0 16px rgba(0, 229, 255, .12);
+}
+.note-box {
+  background: rgba(0, 229, 255, .06); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent); border-radius: 10px;
+  padding: 12px 14px; margin: 16px 0; line-height: 1.6;
+}
+.tutorial-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.tutorial-actions .btn { flex: 1; min-width: 180px; text-align: center; }
