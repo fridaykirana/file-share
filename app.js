@@ -239,61 +239,24 @@ function updateGate(admin) {
   document.body.classList.toggle("gate-locked", !open);
 }
 (function initGate() {
-  const enter = $("#gate-enter");
-  const input = $("#gate-username");
-  const err = $("#gate-error");
-  const main = $("#gate-main");
-  const fail = $("#gate-fail");
-  const failTitle = $("#gate-fail-title");
-  const retry = $("#gate-retry");
-  function showFail(title) {
-    if (failTitle) failTitle.textContent = title;
-    if (main) main.classList.add("hidden");
-    if (fail) fail.classList.remove("hidden");
-  }
-  function showMain() {
-    if (fail) fail.classList.add("hidden");
-    if (main) main.classList.remove("hidden");
-    if (input) input.focus();
-  }
-  if (retry) retry.addEventListener("click", showMain);
-  if (enter) {
-    enter.addEventListener("click", async () => {
-      const name = (input ? input.value : "").trim().replace(/^@/, "").toLowerCase();
-      if (!name) {
-        if (err) err.classList.remove("hidden");
-        if (input) input.focus();
-        return;
+  // Gerbang 3 ketukan (tanpa deteksi): Follow -> Sudah follow -> centang -> masuk.
+  const btn = $("#gate-btn");
+  let step = 0;
+  if (btn) {
+    btn.addEventListener("click", () => {
+      if (step === 0) {
+        window.open("https://www.tiktok.com/@normaldayinyk", "_blank", "noopener");
+        btn.textContent = "Sudah follow";
+        btn.classList.remove("primary");
+        step = 1;
+      } else if (step === 1) {
+        btn.textContent = "✓";
+        btn.classList.add("gate-check");
+        step = 2;
+      } else {
+        try { localStorage.setItem(FOLLOW_KEY, "1"); } catch (e) {}
+        updateGate(false);
       }
-      if (err) err.classList.add("hidden");
-      if (!/^[a-z0-9._]{2,24}$/.test(name)) {
-        showFail("Username tidak valid");
-        return;
-      }
-      enter.disabled = true;
-      enter.textContent = "Mengecek…";
-      // Cek apakah username TikTok-nya beneran ada (oEmbed publik, tanpa login).
-      // Kalau TikTok-nya nggak bisa dihubungi, biarkan masuk (fail-open).
-      let exists = null;
-      try {
-        const res = await fetch("https://www.tiktok.com/oembed?url=" + encodeURIComponent("https://www.tiktok.com/@" + name), { signal: AbortSignal.timeout(8000) });
-        exists = res.ok;
-      } catch (e) { exists = null; }
-      enter.disabled = false;
-      enter.textContent = "Cek & masuk →";
-      if (exists === false) {
-        showFail("Username tidak ditemukan");
-        return;
-      }
-      // Username ada (atau TikTok tidak bisa dicek) — catat lalu masuk.
-      try {
-        await sb.from("follow_claims").insert({ username: name });
-      } catch (e) {}
-      try {
-        localStorage.setItem(FOLLOW_KEY, "1");
-        localStorage.setItem("arv-username", name);
-      } catch (e) {}
-      updateGate(false);
     });
   }
   updateGate(false);
