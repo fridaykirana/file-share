@@ -16,6 +16,14 @@ const ADMIN_EMAIL = "fridaykirana@gmail.com";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
 
+// ---------- Statistik sederhana (gratis, Supabase): gerbang dilihat / lolos / download ----------
+// Fire-and-forget: gagal kirim pun situs tetap jalan normal, tidak ada yang terasa pengunjung.
+function trackStat(event, fileId) {
+  try {
+    sb.from("site_stats").insert({ event, file_id: fileId || null }).then(() => {}, () => {});
+  } catch (e) {}
+}
+
 function randomId(len = 12) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // tanpa huruf/angka yang mirip
   const arr = new Uint32Array(len);
@@ -114,6 +122,7 @@ async function showDownload(id) {
   const btn = $("#dl-button");
   btn.href = url;
   btn.setAttribute("download", data.file_name);
+  btn.addEventListener("click", () => trackStat("download", id), { once: true });
   $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
 }
 
@@ -243,17 +252,17 @@ function updateGate(admin) {
   // Ketukan 1 membuka profil TikTok: Android pakai intent:// (buka aplikasi,
   // fallback ke web kalau aplikasinya tidak ada), iOS pakai skema aplikasi
   // (fallback ke web), sisanya buka tab baru ke profil web.
-  const TIKTOK_WEB_URL = "https://www.tiktok.com/@normaldayinyk";
+  const TIKTOK_WEB_URL = "https://www.tiktok.com/@arvsupply";
   function tiktokDeepLink(ua) {
     ua = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
     if (/Android/i.test(ua)) {
       return {
         type: "intent",
-        url: "intent://www.tiktok.com/@normaldayinyk#Intent;scheme=https;package=com.zhiliaoapp.musically;S.browser_fallback_url=" + encodeURIComponent(TIKTOK_WEB_URL) + ";end",
+        url: "intent://www.tiktok.com/@arvsupply#Intent;scheme=https;package=com.zhiliaoapp.musically;S.browser_fallback_url=" + encodeURIComponent(TIKTOK_WEB_URL) + ";end",
       };
     }
     if (/iPhone|iPad|iPod/i.test(ua)) {
-      return { type: "scheme", url: "snssdk1233://user/profile/@normaldayinyk", fallback: TIKTOK_WEB_URL };
+      return { type: "scheme", url: "snssdk1233://user/profile/@arvsupply", fallback: TIKTOK_WEB_URL };
     }
     return { type: "web", url: TIKTOK_WEB_URL };
   }
@@ -348,11 +357,19 @@ function updateGate(admin) {
       } else {
         try { localStorage.setItem(FOLLOW_KEY, "1"); } catch (e) {}
         try { sessionStorage.removeItem("arv-gate-step"); sessionStorage.removeItem("arv-gate-step-at"); } catch (e) {}
+        trackStat("gate_passed");
         updateGate(false);
       }
     });
   }
   updateGate(false);
+  // Gerbang dilihat (sekali per sesi browser): pengunjung baru yang belum lolos.
+  try {
+    if (!gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
+      sessionStorage.setItem("arv-stat-shown", "1");
+      trackStat("gate_shown");
+    }
+  } catch (e) {}
   sb.auth.getSession().then(({ data }) => {
     if (data && data.session && isAdmin(data.session)) updateGate(true);
   }).catch(() => {});
