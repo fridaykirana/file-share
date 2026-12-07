@@ -347,7 +347,7 @@ const SKILL_POINTS = {
 
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
 // showTutorial: tombol "Lihat Tutorial" hanya untuk skill Video Lirik.
-function fillDetail({ preview, name, meta, desc, points, paid, showTutorial }) {
+function fillDetail({ preview, name, meta, desc, points, paid, price, strike, showTutorial }) {
   document.body.classList.add("detail-mode");
   $("#download-view").classList.remove("hidden");
   const img = $("#dl-preview");
@@ -366,6 +366,15 @@ function fillDetail({ preview, name, meta, desc, points, paid, showTutorial }) {
   $("#dl-points").innerHTML = (points || []).map((p) => "<li>" + escapeHtml(p) + "</li>").join("");
   $("#dl-free").classList.toggle("hidden", !!paid);
   $("#dl-paid").classList.toggle("hidden", !paid);
+  if (paid) {
+    // Harga besar di blok berbayar diisi dari produk yang dibuka
+    // (bukan harga statis pilot) — pilot tetap Rp5.000/Rp25.000.
+    const priceEl = $("#detail-price");
+    if (priceEl) {
+      priceEl.innerHTML = formatRp(price) + (strike ? " <s>" + formatRp(strike) + "</s>" : "") +
+        ' <span class="status-chip paid-chip"><i></i>BERBAYAR</span>';
+    }
+  }
   const tutor = $("#dl-tutor");
   if (tutor) tutor.classList.toggle("hidden", showTutorial === false);
 }
@@ -403,6 +412,8 @@ async function showDownload(id) {
       desc,
       points,
       paid: true,
+      price: data.price,
+      strike: data.strike_price,
       showTutorial: (data.category || "video-lirik") === "video-lirik",
     });
     const buyBtn = $("#btn-beli");
@@ -439,6 +450,8 @@ function showPaidDetail() {
     desc: "Video lirik 9:16 gaya notifikasi WhatsApp di Dynamic Island iPhone — bisa custom pake foto sendiri.",
     points: SKILL_POINTS["dynamic-island-wa-lirik"],
     paid: true,
+    price: 5000,
+    strike: 25000,
   });
 }
 
