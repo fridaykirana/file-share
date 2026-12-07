@@ -101,29 +101,112 @@ function getFileId() {
   return new URLSearchParams(location.search).get("f");
 }
 
+// ---------- Halaman detail skill ----------
+// Selling points per skill (dipakai halaman detail). Kunci: id /f/ untuk
+// skill gratis, slug produk untuk skill berbayar.
+const SKILL_POINTS = {
+  "lirik-coding-skill": [
+    "Video lirik gaya VS Code / TypeScript — kode ngetik sendiri sinkron sama vokal",
+    "Huruf pertama pop-up dramatis + glow di kata yang lagi dinyanyiin",
+    "Ada autocomplete, diagnostics, dan terminal kayak lagi ngoding beneran",
+    "Kamera macro 3D miring + bokeh, bukan slideshow diam",
+  ],
+  "ui-lirik-skill": [
+    "Video lirik gaya UI aplikasi: Lock Screen, Spotify, IG Notes, Calendar, Maps",
+    "Tiap baris lirik pindah tampilan aplikasi dengan transisi cross-zoom",
+    "Sinkron vokal presisi 10ms — kata nyala pas dinyanyiin",
+    "Hasil 9:16 Full HD, cocok buat TikTok & Reels",
+  ],
+  "t4trdawua38r": [
+    "Poster dreamcore melankolis — tipografi berubah tiap kata",
+    "Efek dream-blur, halation bloom, dan jendela foto nostalgia",
+    "Partikel debu melayang + sinkron vokal 10ms",
+    "Hasil 9:16 Full HD, estetik buat TikTok",
+  ],
+  "tvundsj6fzaa": [
+    "Video lirik gaya VS Code — typing sinkron vokal",
+    "Efek jedag-jedug & disco di tiap beat",
+    "Cocok buat lagu upbeat",
+    "Hasil 9:16 Full HD, cocok buat TikTok & Reels",
+  ],
+  "dynamic-island-wa-lirik": [
+    "Lirik muncul kayak notifikasi WhatsApp di Dynamic Island iPhone",
+    "Kamera mini-drone 3D mengorbit & nge-zoom ngikutin lirik",
+    "Bodi iPhone Pro proporsi asli + Lock Screen & Now Playing",
+    "Lirik sinkron vokal presisi 10ms — kata nyala pas dinyanyiin",
+    "Bisa custom pakai foto sendiri atau cover lagu",
+    "Hasil video 9:16 Full HD 1080×1920, 30fps",
+  ],
+};
+
+// Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
+function fillDetail({ preview, name, meta, desc, points, paid }) {
+  document.body.classList.add("detail-mode");
+  $("#download-view").classList.remove("hidden");
+  const img = $("#dl-preview");
+  const icon = $("#dl-fileicon");
+  if (preview) {
+    img.src = preview;
+    img.hidden = false;
+    icon.style.display = "none";
+  } else {
+    img.hidden = true;
+    icon.style.display = "";
+  }
+  $("#dl-name").textContent = name;
+  $("#dl-meta").textContent = meta || "";
+  $("#dl-desc").textContent = desc || "";
+  $("#dl-points").innerHTML = (points || []).map((p) => "<li>" + escapeHtml(p) + "</li>").join("");
+  $("#dl-free").classList.toggle("hidden", !!paid);
+  $("#dl-paid").classList.toggle("hidden", !paid);
+}
+
 async function showDownload(id) {
   $("#upload-view").classList.add("hidden");
   $("#showcase").classList.add("hidden");
-  const view = $("#download-view");
-  view.classList.remove("hidden");
+  // Data katalog (preview, nama, deskripsi) dibaca dari kartu di halaman.
+  let card = null;
+  try {
+    const link = document.querySelector('a[href="/f/' + id + '"]');
+    card = link ? link.closest(".skill-card") : null;
+  } catch (e) {}
+  const preview = card ? (card.querySelector(".product-image") || {}).src || "" : "";
+  const name = card ? (card.querySelector(".product-name") || {}).textContent || "" : "";
+  const desc = card ? (card.querySelector(".product-desc") || {}).textContent || "" : "";
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
   if (error || !data) {
-    $("#dl-name").textContent = "File tidak ditemukan 😢";
-    $("#dl-meta").textContent = "Tautan mungkin salah atau file sudah dihapus.";
-    $("#dl-button").style.display = "none";
-    $("#dl-copy").style.display = "none";
+    fillDetail({ name: "File tidak ditemukan 😢", desc: "Tautan mungkin salah atau file sudah dihapus." });
+    $("#dl-free").classList.add("hidden");
     return;
   }
-  $("#dl-name").textContent = data.file_name;
-  $("#dl-meta").textContent =
-    formatBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at);
+  fillDetail({
+    preview,
+    name: (name || "").trim() || data.file_name,
+    meta: formatBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at),
+    desc: (desc || "").trim(),
+    points: SKILL_POINTS[id] || [],
+  });
   const url = publicUrl(data.storage_path) + "?download=" + encodeURIComponent(data.file_name);
   const btn = $("#dl-button");
   btn.href = url;
   btn.setAttribute("download", data.file_name);
   btn.addEventListener("click", () => trackStat("download", id), { once: true });
   $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
+}
+
+// Halaman detail skill berbayar (?skill=dynamic-island-wa-lirik).
+function showPaidDetail() {
+  $("#upload-view").classList.add("hidden");
+  $("#showcase").classList.add("hidden");
+  fillDetail({
+    preview: "/dynamic-island-wa-lirik-preview.gif",
+    name: "Dynamic Island WA Lirik",
+    meta: "6,5 KB • File .MD • Sekali bayar, file jadi milikmu",
+    desc: "Video lirik 9:16 gaya notifikasi WhatsApp di Dynamic Island iPhone — bisa custom pake foto sendiri.",
+    points: SKILL_POINTS["dynamic-island-wa-lirik"],
+    paid: true,
+  });
 }
 
 // ---------- Unggah (hanya Friday, pakai token sesi login) ----------
@@ -392,6 +475,10 @@ function updateGate(admin) {
     showDownload(id);
     return;
   }
+  const skill = new URLSearchParams(location.search).get("skill");
+  if (skill === "dynamic-island-wa-lirik") {
+    showPaidDetail();
+  }
   renderHistory();
   const dz = $("#dropzone");
   const input = $("#file-input");
@@ -525,6 +612,10 @@ function updateGate(admin) {
     resetBuyButton();
     return false;
   }
+  // Kembali dari Midtrans harus balik ke halaman ini (bawa ?skill= kalau ada).
+  const fu = new URLSearchParams(location.search);
+  fu.set("paid", "1");
+  const finishUrl = location.origin + location.pathname + "?" + fu.toString();
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     btn.textContent = "Membuat pembayaran…";
@@ -532,7 +623,7 @@ function updateGate(admin) {
     try {
       data = await api("create-payment", {
         method: "POST",
-        body: JSON.stringify({ product: PRODUCT, finish_url: location.origin + "/?paid=1" }),
+        body: JSON.stringify({ product: PRODUCT, finish_url: finishUrl }),
       });
     } catch (e) {}
     if (!data.redirect_url || !data.order_id) {
