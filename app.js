@@ -281,6 +281,8 @@ async function handleFiles(files) {
       if (show) visible++;
     }
     if (noResults) noResults.classList.toggle("hidden", visible > 0);
+    const count = $("#skill-count");
+    if (count) count.textContent = visible + " SKILL";
   }
 
   if (search) search.addEventListener("input", applyFilter);
@@ -292,6 +294,7 @@ async function handleFiles(files) {
       applyFilter();
     });
   }
+  applyFilter();
 
   // Favorit disimpan lokal di perangkat pengunjung
   let favs = [];
@@ -308,4 +311,23 @@ async function handleFiles(files) {
       try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
     });
   }
+})();
+
+// ---------- Tutorial: daftar disembunyikan di balik tombol "Lihat semua" ----------
+(function initTutorialToggle() {
+  const btn = $("#btn-lihat-semua");
+  const extra = $("#tutor-extra");
+  if (!btn || !extra) return;
+  function openList() {
+    extra.classList.remove("hidden");
+    btn.textContent = "Tutup tutorial ↑";
+  }
+  btn.addEventListener("click", () => {
+    if (extra.classList.contains("hidden")) { openList(); }
+    else { extra.classList.add("hidden"); btn.textContent = "Lihat semua tutorial ↓"; }
+  });
+  // Tombol "Lihat Tutorial" di tiap kartu: buka daftar dulu, baru loncat ke tutorialnya
+  document.querySelectorAll(".btn-tutor").forEach((b) => {
+    b.addEventListener("click", openList);
+  });
 })();
