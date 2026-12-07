@@ -109,6 +109,13 @@ a { color: inherit; text-decoration: none; }
 .tutor-actions .a-primary { background: var(--paper); color: #1a1b1a; }
 .tutor-actions .a-ghost { border: 1px solid var(--line); color: #fff; }
 .tutor-note { margin-top: 12px; color: #8a8d89; font-size: 11px; }
+.tutor-alert { display: flex; gap: 20px; margin-top: 24px; background: #141414; border: 1px solid #f5a623; border-radius: 12px; padding: 20px; text-align: left; }
+.tutor-alert-shot { width: 150px; flex: none; border-radius: 8px; align-self: flex-start; }
+.tutor-alert-body h3 { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+.tutor-alert-body p, .tutor-alert-body li { font-size: 12px; line-height: 1.7; color: #c4c6c0; }
+.tutor-alert-body p { margin: 0; }
+.tutor-alert-body ul { margin: 8px 0 0; padding-left: 18px; }
+.tutor-alert-body a { color: #fff; text-decoration: underline; }
 .tutor-extra.hidden { display: none; }
 .btn-lihat-semua { display: inline-block; margin-top: 24px; border: 1px solid var(--line); background: transparent; color: #fff; font: inherit; font-weight: 700; font-size: 13px; padding: 12px 20px; border-radius: 999px; cursor: pointer; }
 
@@ -212,6 +219,8 @@ body.gate-locked { overflow: hidden; }
   .tutorial-block h2 { font-size: 36px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
   .tutor-gif { width: 96px; }
+  .tutor-alert { flex-direction: column; gap: 16px; padding: 16px; }
+  .tutor-alert-shot { width: 180px; }
   .contact-band-inner { flex-direction: column; align-items: flex-start; padding: 48px 16px; }
   .contact-band h2 { font-size: 42px; }
   .contact-band-right { width: 100%; }
