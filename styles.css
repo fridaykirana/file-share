@@ -90,28 +90,36 @@ a { color: inherit; text-decoration: none; }
 .status-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 3px 9px; border-radius: 999px; background: #dbeedf; color: #195c2c; font-size: 10px; font-weight: 700; }
 .status-chip i { width: 5px; height: 5px; border-radius: 50%; background: #28783f; font-style: normal; }
 .btn-unduh { display: block; margin-top: 14px; text-align: center; background: var(--paper); color: #1a1b1a; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 999px; }
+.product-price s { color: #8a8d88; font-weight: 500; margin-left: 4px; }
+.status-chip.paid-chip { background: #fde8d7; color: #8a4b12; }
+.status-chip.paid-chip i { background: #c2701d; }
+.btn-beli { display: block; width: 100%; margin-top: 14px; text-align: center; background: #16a34a; color: #fff; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 999px; border: none; cursor: pointer; }
+.btn-beli:disabled { opacity: .6; cursor: wait; }
+.paid-note { margin-top: 10px; font-size: 12px; line-height: 1.6; color: #c9ccc8; }
+.paid-note a { font-weight: 700; color: #fff; }
 .btn-tutor { display: block; margin-top: 8px; text-align: center; border: 1px solid var(--line); color: #fff; font-weight: 600; font-size: 13px; padding: 12px; border-radius: 999px; }
 #no-results { margin-top: 28px; }
 
 /* Tutorial: satu blok untuk SEMUA skill */
 .tutorial-block { margin-top: 72px; border-top: 1px solid #262726; padding-top: 56px; }
 .tutorial-block h2 { font-weight: 400; font-size: 48px; letter-spacing: -.05em; line-height: 1; }
-.tutorial-block p.lede { margin-top: 12px; color: #8a8d89; font-size: 12px; }
+.tutorial-block p.lede { margin-top: 12px; color: #8a8d89; font-size: 14px; }
 .tutor-list { margin-top: 32px; }
 .tutor-row { display: flex; gap: 28px; padding: 28px 0; border-bottom: 1px solid #262726; }
 .tutor-body h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-.tutor-body p.tutor-desc { margin-top: 6px; color: #8a8d89; font-size: 12px; line-height: 1.7; }
-.tutor-steps { margin-top: 14px; padding-left: 18px; color: #c4c6c0; font-size: 12px; line-height: 1.9; }
-.tutor-steps .prompt-box { display: inline-block; background: #1b1c1b; border: 1px solid #2e2f2e; border-radius: 6px; padding: 6px 10px; font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 11px; color: #f2f2ef; margin: 4px 0; }
+.tutor-body p.tutor-desc { margin-top: 6px; color: #8a8d89; font-size: 14px; line-height: 1.7; }
+.tutor-steps { margin-top: 14px; padding-left: 18px; color: #c4c6c0; font-size: 14px; line-height: 1.9; }
+.tutor-step-img { display: block; width: 100%; max-width: 300px; border-radius: 12px; border: 1px solid var(--border); margin: 12px 0 6px; }
+.tutor-steps .prompt-box { display: inline-block; background: #1b1c1b; border: 1px solid #2e2f2e; border-radius: 6px; padding: 6px 10px; font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 13px; color: #f2f2ef; margin: 4px 0; }
 .tutor-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-.tutor-actions a { font-size: 12px; font-weight: 700; padding: 10px 16px; border-radius: 999px; }
+.tutor-actions a { font-size: 14px; font-weight: 700; padding: 10px 16px; border-radius: 999px; }
 .tutor-actions .a-primary { background: var(--paper); color: #1a1b1a; }
 .tutor-actions .a-ghost { border: 1px solid var(--line); color: #fff; }
-.tutor-note { margin-top: 12px; color: #8a8d89; font-size: 11px; }
+.tutor-note { margin-top: 12px; color: #8a8d89; font-size: 13px; }
 .tutor-alert { display: flex; gap: 20px; margin-top: 24px; background: #141414; border: 1px solid #f5a623; border-radius: 12px; padding: 20px; text-align: left; }
 .tutor-alert-shot { width: 150px; flex: none; border-radius: 8px; align-self: flex-start; }
-.tutor-alert-body h3 { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
-.tutor-alert-body p, .tutor-alert-body li { font-size: 12px; line-height: 1.7; color: #c4c6c0; }
+.tutor-alert-body h3 { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+.tutor-alert-body p, .tutor-alert-body li { font-size: 14px; line-height: 1.7; color: #c4c6c0; }
 .tutor-alert-body p { margin: 0; }
 .tutor-alert-body ul { margin: 8px 0 0; padding-left: 18px; }
 .tutor-alert-body a { color: #fff; text-decoration: underline; }
@@ -161,6 +169,22 @@ body.gate-locked { overflow: hidden; }
 #download-view .btn { margin: 8px 4px 0; }
 #download-view .muted { margin-bottom: 12px; }
 .file-icon { font-size: 3rem; text-align: center; }
+
+/* Halaman detail skill: sembunyikan hero, katalog, tutorial, kontak */
+body.detail-mode .hero-wrap,
+body.detail-mode #showcase,
+body.detail-mode .tutorial-block,
+body.detail-mode .contact-band,
+body.detail-mode #history { display: none; }
+.detail-preview { width: 100%; max-width: 300px; border-radius: 12px; border: 1px solid var(--border); margin: 12px auto; display: block; }
+.detail-desc { max-width: 560px; margin: 8px auto 0; color: #d4d4d4; font-size: 14px; line-height: 1.6; }
+.detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
+.detail-points li { font-size: 13px; line-height: 1.5; color: #e5e5e5; padding-left: 24px; position: relative; }
+.detail-points li::before { content: "✓"; position: absolute; left: 0; color: #16a34a; font-weight: 800; }
+.detail-price { font-size: 22px; font-weight: 800; margin: 16px 0 4px; }
+.detail-price s { color: #8a8d88; font-weight: 500; font-size: 15px; margin-left: 6px; }
+#download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
+#download-view .btn-tutor { margin-top: 10px; }
 #upload-view { margin-top: 28px; }
 #upload-list { margin-top: 16px; }
 .upload-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
