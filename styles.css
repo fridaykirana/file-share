@@ -268,3 +268,9 @@ body.admin-mode .main-nav { display: none; }
 .admin-row-title a { color: var(--text); text-decoration: none; }
 .admin-row-title a:hover { text-decoration: underline; }
 .footer-admin { text-decoration: none; }
+
+/* Tab Gratis / Berbayar di atas form upload admin */
+.upload-tabs { display: flex; gap: 8px; max-width: 560px; margin: 0 auto 16px; }
+.upload-tab { flex: 1; border: 1px solid var(--border); background: var(--card); color: var(--muted); border-radius: 999px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.upload-tab.active { background: var(--paper); color: #1a1b1a; border-color: var(--paper); }
+.admin-wrap .upload-tabs { max-width: 100%; }

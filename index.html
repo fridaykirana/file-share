@@ -68,8 +68,8 @@
   </div>
   <div id="dl-paid" class="hidden">
     <p class="detail-price">Rp5.000 <s>Rp25.000</s> <span class="status-chip paid-chip"><i></i>BERBAYAR</span></p>
-    <button class="btn-beli" id="btn-beli-dynamic-island" type="button">Beli — Rp5.000</button>
-    <p class="paid-note hidden" id="paid-note-dynamic-island"></p>
+    <button class="btn-beli" id="btn-beli" type="button">Beli — Rp5.000</button>
+    <p class="paid-note hidden" id="paid-note"></p>
   </div>
   <a class="btn-tutor" id="dl-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
 </section>
@@ -174,9 +174,13 @@
 
     <div id="admin-content" class="hidden">
       <p class="muted small">Masuk sebagai <strong id="admin-email"></strong></p>
+      <div class="upload-tabs" role="tablist" aria-label="Jenis skill">
+        <button type="button" class="upload-tab active" data-mode="free">Skill Gratis</button>
+        <button type="button" class="upload-tab" data-mode="paid">Skill Berbayar</button>
+      </div>
       <form id="upload-form" class="upload-form">
-        <h3>Upload skill baru</h3>
-        <p class="muted small">Skill langsung muncul di katalog — tanpa deploy.</p>
+        <h3>Upload skill gratis</h3>
+        <p class="muted small">Skill langsung muncul di katalog sebagai GRATIS — tanpa deploy.</p>
         <label>File skill (.md / .zip) *
           <input id="up-file" type="file" accept=".md,.zip" required>
         </label>
@@ -199,8 +203,38 @@
         <label>Kelebihan skill (opsional — satu poin satu baris)
           <textarea id="up-points" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
         </label>
-        <button class="btn primary" type="submit">Upload Skill</button>
+        <button class="btn primary" type="submit">Upload Skill Gratis</button>
         <p class="muted small">Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan. Siapa pun yang punya tautan bisa mengunduh.</p>
+      </form>
+      <form id="upload-form-paid" class="upload-form hidden">
+        <h3>Upload skill berbayar</h3>
+        <p class="muted small">Skill langsung muncul di katalog sebagai BERBAYAR — tanpa deploy. File disimpan privat, hanya bisa diunduh setelah bayar.</p>
+        <label>File skill (.md / .zip) *
+          <input id="up-file-paid" type="file" accept=".md,.zip" required>
+        </label>
+        <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
+          <input id="up-preview-paid" type="file" accept="image/*">
+        </label>
+        <label>Nama skill *
+          <input id="up-title-paid" type="text" required maxlength="60" placeholder="cth: Lirik Coding">
+        </label>
+        <label>Deskripsi singkat (1 kalimat) *
+          <input id="up-desc-paid" type="text" required maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
+        </label>
+        <label>Kategori
+          <input id="up-cat-paid" type="text" list="cat-list" value="Video Lirik" maxlength="30">
+        </label>
+        <label>Harga tayang (Rp) *
+          <input id="up-price" type="number" required min="1000" step="500" placeholder="cth: 5000">
+        </label>
+        <label>Harga coret (Rp) — opsional, kosongkan kalau tidak ada diskon
+          <input id="up-strike" type="number" min="0" step="500" placeholder="cth: 25000">
+        </label>
+        <label>Kelebihan skill (opsional — satu poin satu baris)
+          <textarea id="up-points-paid" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
+        </label>
+        <button class="btn primary" type="submit">Upload Skill Berbayar</button>
+        <p class="muted small">Harga minimal Rp1.000. Pembeli bayar via QRIS, file dikirim otomatis setelah bayar. Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan.</p>
       </form>
 
       <div id="upload-list"></div>

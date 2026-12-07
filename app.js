@@ -80,6 +80,17 @@ function badgeFor(fileName, mime) {
 // Baris skill yang sudah dimuat (id -> row), dipakai halaman detail.
 let SKILL_ROWS = {};
 
+// Produk berbayar yang sedang dibuka di halaman detail (id baris DB atau
+// "dynamic-island-wa-lirik" untuk produk pilot) — dipakai tombol Beli.
+let currentPaidProduct = null;
+let currentPaidPrice = 5000;
+
+// Harga rupiah gaya Indonesia: 5000 -> "Rp5.000".
+function formatRp(n) {
+  const v = Math.round(Number(n) || 0);
+  return "Rp" + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 function buildCard(row, num) {
   const el = document.createElement("article");
   el.className = "skill-card";
@@ -91,9 +102,27 @@ function buildCard(row, num) {
   const media = preview
     ? '<a href="/f/' + row.id + '"><img class="product-image" src="' + escapeHtml(preview) + '" alt="Preview ' + escapeHtml(row.title || "") + '" loading="lazy"></a>'
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
-  // Tombol tutorial hanya untuk skill Video Lirik (tutorial situs memang khusus itu).
   const tutor = (row.category || "video-lirik") === "video-lirik"
     ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
+  // Kartu berbayar: harga + chip BERBAYAR + tombol Beli (bukan Unduh).
+  if (row.is_paid) {
+    const strike = row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "";
+    el.innerHTML =
+      '<div class="product-image-wrap">' + media +
+      (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
+      '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
+      '</button><span class="card-arrow">↗</span></div>' +
+      '<div class="product-info">' +
+      '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
+      '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
+      '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
+      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span><span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>' +
+      '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
+      tutor +
+      '</div>';
+    return el;
+  }
   el.innerHTML =
     '<div class="product-image-wrap">' + media +
     (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
@@ -211,16 +240,23 @@ async function loadAdminList() {
   // Skill berbayar tidak ada di tabel shared_files (filenya di bucket privat
   // paid-files + checkout Midtrans), jadi ditampilkan sebagai baris statis
   // supaya daftar "sudah tayang" lengkap: 5 gratis + 1 berbayar.
-  if (count) count.textContent = (data.length + 1) + " skill tayang (" + data.length + " gratis + 1 berbayar)";
-  wrap.innerHTML = data.map((row, i) =>
-    '<div class="admin-row">' +
+  if (count) {
+    const paidDb = data.filter((r) => r.is_paid).length;
+    const freeDb = data.length - paidDb;
+    count.textContent = (data.length + 1) + " skill tayang (" + freeDb + " gratis + " + (paidDb + 1) + " berbayar)";
+  }
+  wrap.innerHTML = data.map((row, i) => {
+    const paidTag = row.is_paid
+      ? ' <span class="status-chip paid-chip"><i></i>BERBAYAR</span> ' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "")
+      : "";
+    return '<div class="admin-row">' +
     '<div class="admin-row-title"><span class="muted">' + String(i + 1).padStart(2, "0") + '</span> ' +
-    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a></div>' +
+    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + '</div>' +
     '<div class="muted small">' + escapeHtml(catLabel(row.category)) + ' • ' + idBytes(row.file_size) +
     ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
     ' • File: ' + escapeHtml(row.file_name) + '</div>' +
-    '</div>'
-  ).join("") +
+    '</div>';
+  }).join("") +
   '<div class="admin-row">' +
   '<div class="admin-row-title"><span class="muted">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
   '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>' +
@@ -355,6 +391,26 @@ async function showDownload(id) {
   const desc = (data.description || "").trim() ||
     (card ? (card.querySelector(".product-desc") || {}).textContent || "" : "");
   const points = (data.points && data.points.length ? data.points : null) || SKILL_POINTS[id] || [];
+  // Skill berbayar dari database: tampilkan blok Beli (bukan Unduh) dengan
+  // harga dari baris. File-nya TIDAK pernah ditautkan langsung ke publik.
+  if (data.is_paid) {
+    currentPaidProduct = id;
+    currentPaidPrice = data.price;
+    fillDetail({
+      preview,
+      name,
+      meta: idBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at) + " • Sekali bayar, file jadi milikmu",
+      desc,
+      points,
+      paid: true,
+      showTutorial: (data.category || "video-lirik") === "video-lirik",
+    });
+    const buyBtn = $("#btn-beli");
+    if (buyBtn) buyBtn.textContent = "Beli — " + formatRp(data.price);
+    $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
+    return;
+  }
+  currentPaidProduct = null;
   fillDetail({
     preview,
     name,
@@ -374,6 +430,8 @@ async function showDownload(id) {
 // Halaman detail skill berbayar (?skill=dynamic-island-wa-lirik).
 function showPaidDetail() {
   $("#showcase").classList.add("hidden");
+  currentPaidProduct = "dynamic-island-wa-lirik";
+  currentPaidPrice = 5000;
   fillDetail({
     preview: "/dynamic-island-wa-lirik-preview.gif",
     name: "Dynamic Island WA Lirik",
@@ -385,12 +443,14 @@ function showPaidDetail() {
 }
 
 // ---------- Unggah (hanya Friday, pakai token sesi login) ----------
-function uploadFileXHR(file, path, onProgress) {
+// bucket: "shared-files" (publik, untuk skill gratis + preview) atau
+// "paid-files" (privat, hanya untuk file skill berbayar).
+function uploadFileXHR(file, path, onProgress, bucket) {
   return new Promise(async (resolve, reject) => {
     const { data } = await sb.auth.getSession();
     const token = data.session ? data.session.access_token : SUPABASE_ANON_KEY;
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + path);
+    xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + (bucket || BUCKET) + "/" + path);
     xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
     xhr.setRequestHeader("Authorization", "Bearer " + token);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
@@ -413,33 +473,36 @@ function escapeHtml(s) {
   }[c]));
 }
 
-// ---------- Unggah skill baru (form admin: file + preview + metadata) ----------
-// Satu skill = satu baris shared_files; kartu katalog dirender dari baris itu,
-// jadi skill langsung muncul di katalog tanpa deploy.
-function uploadStatus(html, isError) {
-  const list = $("#upload-list");
-  if (!list) return null;
-  const item = document.createElement("div");
-  item.className = "upload-item";
-  item.innerHTML = '<div class="row"><span class="status">' + html + '</span></div>' +
-    '<div class="progress"><div></div></div>';
-  if (isError) item.querySelector(".progress > div").style.background = "#ef4444";
-  list.prepend(item);
-  return {
-    el: item,
-    setText(t) { item.querySelector(".status").textContent = t; },
-    setPct(p) { item.querySelector(".progress > div").style.width = p + "%"; },
-  };
-}
-
-async function handleSkillUpload(e) {
+// ---------- Unggah skill baru (dua form admin, dua jalur berbeda) ----------
+// Jalur GRATIS: file skill -> bucket publik shared-files, baris is_paid=false.
+// Jalur BERBAYAR: file skill -> bucket PRIVAT paid-files (tidak bisa diunduh
+// tanpa bayar), baris is_paid=true + harga. Preview SELALU ke bucket publik
+// (preview memang untuk dilihat semua orang). Harga checkout dibaca server
+// dari baris database, bukan dari browser.
+async function submitSkillUpload(e, paid) {
   e.preventDefault();
-  const file = $("#up-file").files[0];
-  const preview = $("#up-preview").files[0] || null;
-  const title = $("#up-title").value.trim();
-  const desc = $("#up-desc").value.trim();
-  const cat = catSlug($("#up-cat").value);
-  const points = $("#up-points").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const p = paid ? "-paid" : "";
+  const file = $("#up-file" + p).files[0];
+  const preview = $("#up-preview" + p).files[0] || null;
+  const title = $("#up-title" + p).value.trim();
+  const desc = $("#up-desc" + p).value.trim();
+  const cat = catSlug($("#up-cat" + p).value);
+  const points = $("#up-points" + p).value.split("\n").map((s) => s.trim()).filter(Boolean);
+  let price = null;
+  let strike = null;
+  if (paid) {
+    price = parseInt($("#up-price").value, 10);
+    const sv = $("#up-strike").value.trim();
+    strike = sv ? parseInt(sv, 10) : null;
+    if (!price || price < 1000) {
+      uploadStatus("❌ Harga tayang minimal Rp1.000.", true);
+      return;
+    }
+    if (strike !== null && strike <= price) {
+      uploadStatus("❌ Harga coret harus lebih besar dari harga tayang.", true);
+      return;
+    }
+  }
   if (!file || !title || !desc) return;
   if (file.size > MAX_BYTES) {
     uploadStatus("❌ File skill lebih dari 100 MB.", true);
@@ -473,13 +536,14 @@ async function handleSkillUpload(e) {
     await uploadFileXHR(file, path, (pct) => {
       st.setPct(pct);
       st.setText("Mengunggah file skill… " + pct + "%");
-    });
+    }, paid ? "paid-files" : BUCKET);
     st.setText("Menyimpan…");
     const { error } = await sb.from("shared_files").insert({
       id, file_name: file.name, file_size: file.size,
       mime_type: file.type || "application/octet-stream", storage_path: path,
       title, description: desc, preview_path: previewPath,
       category: cat, points: points.length ? points : null, visible: true,
+      is_paid: paid, price, strike_price: strike,
     });
     if (error) throw new Error(error.message);
     st.setPct(100);
@@ -498,11 +562,28 @@ async function handleSkillUpload(e) {
     if (document.body.classList.contains("admin-mode")) await loadAdminList();
     else await loadCatalog();
     e.target.reset();
-    $("#up-cat").value = "Video Lirik";
+    $("#up-cat" + p).value = "Video Lirik";
   } catch (err) {
     st.setText("❌ " + err.message);
     st.el.querySelector(".progress > div").style.background = "#ef4444";
   }
+}
+
+// Status upload (progress + pesan) di bawah form admin.
+function uploadStatus(html, isError) {
+  const list = $("#upload-list");
+  if (!list) return null;
+  const item = document.createElement("div");
+  item.className = "upload-item";
+  item.innerHTML = '<div class="row"><span class="status">' + html + '</span></div>' +
+    '<div class="progress"><div></div></div>';
+  if (isError) item.querySelector(".progress > div").style.background = "#ef4444";
+  list.prepend(item);
+  return {
+    el: item,
+    setText(t) { item.querySelector(".status").textContent = t; },
+    setPct(p) { item.querySelector(".progress > div").style.width = p + "%"; },
+  };
 }
 
 // ---------- Gerbang masuk: follow TikTok dulu ----------
@@ -670,8 +751,20 @@ function updateGate(admin) {
   const params = new URLSearchParams(location.search);
   if (params.has("admin")) {
     showAdmin(session);
+    // Tab Gratis / Berbayar di atas form — tiap tab menampilkan formnya sendiri.
+    document.querySelectorAll(".upload-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".upload-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const paid = tab.dataset.mode === "paid";
+        $("#upload-form").classList.toggle("hidden", paid);
+        $("#upload-form-paid").classList.toggle("hidden", !paid);
+      });
+    });
     const form = $("#upload-form");
-    if (form) form.addEventListener("submit", handleSkillUpload);
+    if (form) form.addEventListener("submit", (e) => submitSkillUpload(e, false));
+    const formPaid = $("#upload-form-paid");
+    if (formPaid) formPaid.addEventListener("submit", (e) => submitSkillUpload(e, true));
     return;
   }
   // Kembali dari login admin: lanjut ke halaman admin.
@@ -761,10 +854,9 @@ function initCatalogUI() {
 // (callbacks.finish) membawa ?order_id=... sehingga halaman ikut mengecek.
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
-  const btn = document.querySelector("#btn-beli-dynamic-island");
-  const note = document.querySelector("#paid-note-dynamic-island");
+  const btn = document.querySelector("#btn-beli");
+  const note = document.querySelector("#paid-note");
   if (!btn) return;
-  const PRODUCT = "dynamic-island-wa-lirik";
   const POLL_MS = 3000;
   const POLL_MAX = 300; // 15 menit, sama dengan masa berlaku Snap
 
@@ -783,9 +875,9 @@ function initCatalogUI() {
   }
   function resetBuyButton() {
     btn.disabled = false;
-    btn.textContent = "Beli — Rp5.000";
+    btn.textContent = "Beli — " + formatRp(currentPaidPrice);
   }
-  async function poll(orderId) {
+  async function poll(orderId, product) {
     for (let i = 0; i < POLL_MAX; i++) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       let st = {};
@@ -794,7 +886,7 @@ function initCatalogUI() {
         let dl = {};
         try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
-          try { trackStat("download", PRODUCT); } catch (e) {}
+          try { trackStat("download", product); } catch (e) {}
           showNote('Pembayaran berhasil! 🎉 <a href="' + dl.url + '" download>Download skill-nya di sini</a> (link sekali pakai, berlaku 2 menit).');
           btn.textContent = "✅ Sudah dibeli";
           btn.disabled = true;
@@ -819,13 +911,18 @@ function initCatalogUI() {
   fu.set("paid", "1");
   const finishUrl = location.origin + location.pathname + "?" + fu.toString();
   btn.addEventListener("click", async () => {
+    const product = currentPaidProduct;
+    if (!product) {
+      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
+      return;
+    }
     btn.disabled = true;
     btn.textContent = "Membuat pembayaran…";
     let data = {};
     try {
       data = await api("create-payment", {
         method: "POST",
-        body: JSON.stringify({ product: PRODUCT, finish_url: finishUrl }),
+        body: JSON.stringify({ product, finish_url: finishUrl }),
       });
     } catch (e) {}
     if (!data.redirect_url || !data.order_id) {
@@ -833,23 +930,30 @@ function initCatalogUI() {
       resetBuyButton();
       return;
     }
-    try { sessionStorage.setItem("arv-paid-order", data.order_id); } catch (e) {}
+    try {
+      sessionStorage.setItem("arv-paid-order", data.order_id);
+      sessionStorage.setItem("arv-paid-product", product);
+    } catch (e) {}
     showNote("Selesaikan pembayaran di tab Midtrans (QRIS, 15 menit), lalu kembali ke sini — link download muncul otomatis.");
     window.open(data.redirect_url, "_blank", "noopener");
     btn.textContent = "Menunggu pembayaran…";
-    poll(data.order_id);
+    poll(data.order_id, product);
   });
   // Kembali dari Midtrans: finish redirect membawa ?order_id=...
   const params = new URLSearchParams(location.search);
   const retOrder = params.get("order_id");
   let saved = null;
-  try { saved = sessionStorage.getItem("arv-paid-order"); } catch (e) {}
+  let savedProduct = null;
+  try {
+    saved = sessionStorage.getItem("arv-paid-order");
+    savedProduct = sessionStorage.getItem("arv-paid-product");
+  } catch (e) {}
   const toCheck = retOrder || (params.get("paid") ? saved : null);
   if (toCheck) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
     btn.textContent = "Memeriksa pembayaran…";
-    poll(toCheck);
+    poll(toCheck, savedProduct || currentPaidProduct);
   }
 })();
 
