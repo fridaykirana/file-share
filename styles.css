@@ -90,6 +90,13 @@ a { color: inherit; text-decoration: none; }
 .status-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 3px 9px; border-radius: 999px; background: #dbeedf; color: #195c2c; font-size: 10px; font-weight: 700; }
 .status-chip i { width: 5px; height: 5px; border-radius: 50%; background: #28783f; font-style: normal; }
 .btn-unduh { display: block; margin-top: 14px; text-align: center; background: var(--paper); color: #1a1b1a; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 999px; }
+.product-price s { color: #8a8d88; font-weight: 500; margin-left: 4px; }
+.status-chip.paid-chip { background: #fde8d7; color: #8a4b12; }
+.status-chip.paid-chip i { background: #c2701d; }
+.btn-beli { display: block; width: 100%; margin-top: 14px; text-align: center; background: #16a34a; color: #fff; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 999px; border: none; cursor: pointer; }
+.btn-beli:disabled { opacity: .6; cursor: wait; }
+.paid-note { margin-top: 10px; font-size: 12px; line-height: 1.6; color: #c9ccc8; }
+.paid-note a { font-weight: 700; color: #fff; }
 .btn-tutor { display: block; margin-top: 8px; text-align: center; border: 1px solid var(--line); color: #fff; font-weight: 600; font-size: 13px; padding: 12px; border-radius: 999px; }
 #no-results { margin-top: 28px; }
 

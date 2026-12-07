@@ -16,6 +16,14 @@ const ADMIN_EMAIL = "fridaykirana@gmail.com";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
 
+// ---------- Statistik sederhana (gratis, Supabase): gerbang dilihat / lolos / download ----------
+// Fire-and-forget: gagal kirim pun situs tetap jalan normal, tidak ada yang terasa pengunjung.
+function trackStat(event, fileId) {
+  try {
+    sb.from("site_stats").insert({ event, file_id: fileId || null }).then(() => {}, () => {});
+  } catch (e) {}
+}
+
 function randomId(len = 12) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789"; // tanpa huruf/angka yang mirip
   const arr = new Uint32Array(len);
@@ -114,6 +122,7 @@ async function showDownload(id) {
   const btn = $("#dl-button");
   btn.href = url;
   btn.setAttribute("download", data.file_name);
+  btn.addEventListener("click", () => trackStat("download", id), { once: true });
   $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
 }
 
@@ -243,17 +252,17 @@ function updateGate(admin) {
   // Ketukan 1 membuka profil TikTok: Android pakai intent:// (buka aplikasi,
   // fallback ke web kalau aplikasinya tidak ada), iOS pakai skema aplikasi
   // (fallback ke web), sisanya buka tab baru ke profil web.
-  const TIKTOK_WEB_URL = "https://www.tiktok.com/@normaldayinyk";
+  const TIKTOK_WEB_URL = "https://www.tiktok.com/@arvsupply";
   function tiktokDeepLink(ua) {
     ua = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
     if (/Android/i.test(ua)) {
       return {
         type: "intent",
-        url: "intent://www.tiktok.com/@normaldayinyk#Intent;scheme=https;package=com.zhiliaoapp.musically;S.browser_fallback_url=" + encodeURIComponent(TIKTOK_WEB_URL) + ";end",
+        url: "intent://www.tiktok.com/@arvsupply#Intent;scheme=https;package=com.zhiliaoapp.musically;S.browser_fallback_url=" + encodeURIComponent(TIKTOK_WEB_URL) + ";end",
       };
     }
     if (/iPhone|iPad|iPod/i.test(ua)) {
-      return { type: "scheme", url: "snssdk1233://user/profile/@normaldayinyk", fallback: TIKTOK_WEB_URL };
+      return { type: "scheme", url: "snssdk1233://user/profile/@arvsupply", fallback: TIKTOK_WEB_URL };
     }
     return { type: "web", url: TIKTOK_WEB_URL };
   }
@@ -348,11 +357,19 @@ function updateGate(admin) {
       } else {
         try { localStorage.setItem(FOLLOW_KEY, "1"); } catch (e) {}
         try { sessionStorage.removeItem("arv-gate-step"); sessionStorage.removeItem("arv-gate-step-at"); } catch (e) {}
+        trackStat("gate_passed");
         updateGate(false);
       }
     });
   }
   updateGate(false);
+  // Gerbang dilihat (sekali per sesi browser): pengunjung baru yang belum lolos.
+  try {
+    if (!gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
+      sessionStorage.setItem("arv-stat-shown", "1");
+      trackStat("gate_shown");
+    }
+  } catch (e) {}
   sb.auth.getSession().then(({ data }) => {
     if (data && data.session && isAdmin(data.session)) updateGate(true);
   }).catch(() => {});
@@ -448,7 +465,101 @@ function updateGate(admin) {
   }
 })();
 
-// ---------- Tutorial: disembunyikan di balik tombol "Lihat tutorial lengkap" ----------
+// ---------- Beli skill berbayar (Midtrans Sandbox) ----------
+// Alur: klik Beli -> create-payment (Edge Function) -> buka halaman bayar
+// Midtrans (QRIS, 15 menit) di tab baru -> polling check-order sampai lunas
+// -> paid-download memberi link download sekali pakai. Kembali dari Midtrans
+// (callbacks.finish) membawa ?order_id=... sehingga halaman ikut mengecek.
+(function initPaidBuy() {
+  const FN = SUPABASE_URL + "/functions/v1/";
+  const btn = document.querySelector("#btn-beli-dynamic-island");
+  const note = document.querySelector("#paid-note-dynamic-island");
+  if (!btn) return;
+  const PRODUCT = "dynamic-island-wa-lirik";
+  const POLL_MS = 3000;
+  const POLL_MAX = 300; // 15 menit, sama dengan masa berlaku Snap
+
+  function showNote(html) {
+    if (!note) return;
+    note.classList.remove("hidden");
+    note.innerHTML = html;
+  }
+  async function api(path, opts) {
+    const res = await fetch(FN + path, {
+      method: (opts && opts.method) || "GET",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: opts && opts.body,
+    });
+    return res.json().catch(() => ({}));
+  }
+  function resetBuyButton() {
+    btn.disabled = false;
+    btn.textContent = "Beli — Rp5.000";
+  }
+  async function poll(orderId) {
+    for (let i = 0; i < POLL_MAX; i++) {
+      await new Promise((r) => setTimeout(r, POLL_MS));
+      let st = {};
+      try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
+      if (st.status === "paid" && st.download_token) {
+        let dl = {};
+        try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
+        if (dl.url) {
+          try { trackStat("download", PRODUCT); } catch (e) {}
+          showNote('Pembayaran berhasil! 🎉 <a href="' + dl.url + '" download>Download skill-nya di sini</a> (link sekali pakai, berlaku 2 menit).');
+          btn.textContent = "✅ Sudah dibeli";
+          btn.disabled = true;
+          return true;
+        }
+        showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
+        resetBuyButton();
+        return false;
+      }
+      if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
+        showNote("Pembayaran " + st.status + ". Silakan coba beli lagi.");
+        resetBuyButton();
+        return false;
+      }
+    }
+    showNote("Waktu pengecekan habis. Kalau sudah bayar, muat ulang halaman ini — link download muncul otomatis.");
+    resetBuyButton();
+    return false;
+  }
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Membuat pembayaran…";
+    let data = {};
+    try {
+      data = await api("create-payment", {
+        method: "POST",
+        body: JSON.stringify({ product: PRODUCT, finish_url: location.origin + "/?paid=1" }),
+      });
+    } catch (e) {}
+    if (!data.redirect_url || !data.order_id) {
+      showNote("Gagal membuat pembayaran, coba lagi sebentar.");
+      resetBuyButton();
+      return;
+    }
+    try { sessionStorage.setItem("arv-paid-order", data.order_id); } catch (e) {}
+    showNote("Selesaikan pembayaran di tab Midtrans (QRIS, 15 menit), lalu kembali ke sini — link download muncul otomatis.");
+    window.open(data.redirect_url, "_blank", "noopener");
+    btn.textContent = "Menunggu pembayaran…";
+    poll(data.order_id);
+  });
+  // Kembali dari Midtrans: finish redirect membawa ?order_id=...
+  const params = new URLSearchParams(location.search);
+  const retOrder = params.get("order_id");
+  let saved = null;
+  try { saved = sessionStorage.getItem("arv-paid-order"); } catch (e) {}
+  const toCheck = retOrder || (params.get("paid") ? saved : null);
+  if (toCheck) {
+    showNote("Memeriksa pembayaran…");
+    btn.disabled = true;
+    btn.textContent = "Memeriksa pembayaran…";
+    poll(toCheck);
+  }
+})();
+
 (function initTutorialToggle() {
   const btn = $("#btn-lihat-semua");
   const extra = $("#tutor-extra");
