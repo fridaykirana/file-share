@@ -448,7 +448,7 @@ function updateGate(admin) {
   }
 })();
 
-// ---------- Tutorial: daftar disembunyikan di balik tombol "Lihat semua" ----------
+// ---------- Tutorial: disembunyikan di balik tombol "Lihat tutorial lengkap" ----------
 (function initTutorialToggle() {
   const btn = $("#btn-lihat-semua");
   const extra = $("#tutor-extra");
@@ -459,7 +459,7 @@ function updateGate(admin) {
   }
   btn.addEventListener("click", () => {
     if (extra.classList.contains("hidden")) { openList(); }
-    else { extra.classList.add("hidden"); btn.textContent = "Lihat semua tutorial ↓"; }
+    else { extra.classList.add("hidden"); btn.textContent = "Lihat tutorial lengkap ↓"; }
   });
   // Tombol "Lihat Tutorial" di tiap kartu: buka daftar dulu, baru loncat ke tutorialnya
   document.querySelectorAll(".btn-tutor").forEach((b) => {

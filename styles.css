@@ -99,7 +99,6 @@ a { color: inherit; text-decoration: none; }
 .tutorial-block p.lede { margin-top: 12px; color: #8a8d89; font-size: 12px; }
 .tutor-list { margin-top: 32px; }
 .tutor-row { display: flex; gap: 28px; padding: 28px 0; border-bottom: 1px solid #262726; }
-.tutor-gif { width: 150px; flex: none; border-radius: 6px; align-self: flex-start; }
 .tutor-body h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
 .tutor-body p.tutor-desc { margin-top: 6px; color: #8a8d89; font-size: 12px; line-height: 1.7; }
 .tutor-steps { margin-top: 14px; padding-left: 18px; color: #c4c6c0; font-size: 12px; line-height: 1.9; }
@@ -218,7 +217,6 @@ body.gate-locked { overflow: hidden; }
   .product-meta { font-size: 8px; }
   .tutorial-block h2 { font-size: 36px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
-  .tutor-gif { width: 96px; }
   .tutor-alert { flex-direction: column; gap: 16px; padding: 16px; }
   .tutor-alert-shot { width: 180px; }
   .contact-band-inner { flex-direction: column; align-items: flex-start; padding: 48px 16px; }
