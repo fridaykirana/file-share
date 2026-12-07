@@ -1,17 +1,21 @@
 // Berbagi File — static site + Supabase (Storage + tabel shared_files)
 // Etalase publik: pengunjung hanya melihat preview dan mengunduh file skill.
-// Unggah HANYA oleh fridaykirana@gmail.com, lewat login Google (Supabase Auth).
+// Katalog dirender otomatis dari tabel shared_files (baris visible=true),
+// jadi skill yang diunggah lewat form admin langsung muncul tanpa deploy.
+// Unggah HANYA oleh admin (fridaykirana@gmail.com & sayfuddd@gmail.com),
+// lewat login Google (Supabase Auth).
 // Anon key di bawah ini adalah kunci PUBLIK yang memang dirancang untuk
 // disematkan di kode client-side. Jangan taruh service_role key di sini.
 // CATATAN: kunci unggah di sisi UI saja tidak cukup — policy RLS Supabase
 // harus membatasi INSERT (tabel shared_files dan bucket shared-files)
-// ke pengguna terautentikasi fridaykirana@gmail.com agar anon benar-benar
+// ke pengguna terautentikasi admin agar anon benar-benar
 // tidak bisa unggah lewat API langsung.
 const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
 const BUCKET = "shared-files";
 const MAX_BYTES = 100 * 1024 * 1024; // 100 MB per file
-const ADMIN_EMAIL = "fridaykirana@gmail.com";
+const MAX_PREVIEW_BYTES = 3 * 1024 * 1024; // preview di atas 3 MB diberi peringatan
+const ADMIN_EMAILS = ["fridaykirana@gmail.com", "sayfuddd@gmail.com"];
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
@@ -53,6 +57,93 @@ function publicUrl(path) {
   return SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/" + path;
 }
 
+// ---------- Katalog dinamis (dari tabel shared_files) ----------
+const CAT_LABELS = { "video-lirik": "Video Lirik", "mixed-media": "Mixed Media" };
+function catLabel(slug) {
+  if (CAT_LABELS[slug]) return CAT_LABELS[slug];
+  return String(slug || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function catSlug(label) {
+  return (label || "Video Lirik").trim().toLowerCase().replace(/\s+/g, "-") || "video-lirik";
+}
+// Ukuran file gaya kartu lama: koma desimal Indonesia ("12,5 KB").
+function idBytes(n) {
+  return formatBytes(n).replace(".", ",");
+}
+function badgeFor(fileName, mime) {
+  const name = (fileName || "").toLowerCase();
+  if (name.endsWith(".md") || (mime || "").includes("markdown")) return ".MD";
+  if (name.endsWith(".zip") || (mime || "").includes("zip")) return ".ZIP";
+  return "";
+}
+
+// Baris skill yang sudah dimuat (id -> row), dipakai halaman detail.
+let SKILL_ROWS = {};
+
+function buildCard(row, num) {
+  const el = document.createElement("article");
+  el.className = "skill-card";
+  el.dataset.name = (row.title || row.file_name || "").toLowerCase();
+  el.dataset.cat = row.category || "video-lirik";
+  el.dataset.id = row.id;
+  const preview = row.preview_path || "";
+  const badge = badgeFor(row.file_name, row.mime_type);
+  const media = preview
+    ? '<a href="/f/' + row.id + '"><img class="product-image" src="' + escapeHtml(preview) + '" alt="Preview ' + escapeHtml(row.title || "") + '" loading="lazy"></a>'
+    : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
+  // Tombol tutorial hanya untuk skill Video Lirik (tutorial situs memang khusus itu).
+  const tutor = (row.category || "video-lirik") === "video-lirik"
+    ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
+  el.innerHTML =
+    '<div class="product-image-wrap">' + media +
+    (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
+    '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
+    '</button><span class="card-arrow">↗</span></div>' +
+    '<div class="product-info">' +
+    '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
+    '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
+    '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
+    '<div class="product-bottom"><span class="product-price">' + idBytes(row.file_size) + '</span><span class="status-chip"><i></i>FREE</span></div>' +
+    '<a class="btn-unduh" href="/f/' + row.id + '">Unduh File Skill</a>' +
+    tutor +
+    '</div>';
+  return el;
+}
+
+function renderPills(rows) {
+  const wrap = $("#filter-list");
+  if (!wrap) return;
+  const cats = [...new Set(rows.map((r) => r.category || "video-lirik"))];
+  wrap.innerHTML = '<button class="pill active" type="button" data-cat="semua">Semua</button>' +
+    cats.map((c) => '<button class="pill" type="button" data-cat="' + escapeHtml(c) + '">' + escapeHtml(catLabel(c)) + '</button>').join("");
+}
+
+// Muat katalog dari database lalu render kartu gratis (kartu berbayar statis dipertahankan).
+async function loadCatalog() {
+  const grid = $("#skill-grid");
+  if (!grid) return;
+  const paidCard = $("#paid-card");
+  const { data, error } = await sb.from("shared_files")
+    .select("*").eq("visible", true).order("created_at", { ascending: true });
+  if (error || !data) return; // gagal muat: kartu berbayar tetap tampil
+  grid.querySelectorAll(".skill-card:not(#paid-card)").forEach((el) => el.remove());
+  SKILL_ROWS = {};
+  data.forEach((row, i) => {
+    const card = buildCard(row, i + 1);
+    if (paidCard) grid.insertBefore(card, paidCard);
+    else grid.appendChild(card);
+    SKILL_ROWS[row.id] = row;
+  });
+  // Nomor kartu berbayar = setelah kartu gratis.
+  if (paidCard) {
+    const num = paidCard.querySelector(".product-meta span:last-child");
+    if (num) num.textContent = String(data.length + 1).padStart(2, "0");
+  }
+  renderPills(data);
+  initCatalogUI();
+}
+
 async function copyText(text, btn) {
   try {
     await navigator.clipboard.writeText(text);
@@ -68,9 +159,9 @@ async function copyText(text, btn) {
   }
 }
 
-// ---------- Auth (hanya Friday yang boleh unggah) ----------
+// ---------- Auth (hanya admin yang boleh unggah) ----------
 function isAdmin(session) {
-  return session && session.user && session.user.email === ADMIN_EMAIL;
+  return session && session.user && ADMIN_EMAILS.includes(session.user.email);
 }
 
 function updateAuthUI(session) {
@@ -80,7 +171,7 @@ function updateAuthUI(session) {
   $("#auth-logout").classList.toggle("hidden", !admin);
   const status = $("#auth-status");
   if (admin) {
-    status.textContent = "Masuk sebagai " + ADMIN_EMAIL;
+    status.textContent = "Masuk sebagai " + session.user.email;
   } else if (session && session.user) {
     status.textContent = "Masuk sebagai " + session.user.email + " — akun ini tidak bisa mengunggah.";
   } else {
@@ -146,7 +237,8 @@ const SKILL_POINTS = {
 };
 
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
-function fillDetail({ preview, name, meta, desc, points, paid }) {
+// showTutorial: tombol "Lihat Tutorial" hanya untuk skill Video Lirik.
+function fillDetail({ preview, name, meta, desc, points, paid, showTutorial }) {
   document.body.classList.add("detail-mode");
   $("#download-view").classList.remove("hidden");
   const img = $("#dl-preview");
@@ -165,20 +257,13 @@ function fillDetail({ preview, name, meta, desc, points, paid }) {
   $("#dl-points").innerHTML = (points || []).map((p) => "<li>" + escapeHtml(p) + "</li>").join("");
   $("#dl-free").classList.toggle("hidden", !!paid);
   $("#dl-paid").classList.toggle("hidden", !paid);
+  const tutor = $("#dl-tutor");
+  if (tutor) tutor.classList.toggle("hidden", showTutorial === false);
 }
 
 async function showDownload(id) {
   $("#upload-view").classList.add("hidden");
   $("#showcase").classList.add("hidden");
-  // Data katalog (preview, nama, deskripsi) dibaca dari kartu di halaman.
-  let card = null;
-  try {
-    const link = document.querySelector('a[href="/f/' + id + '"]');
-    card = link ? link.closest(".skill-card") : null;
-  } catch (e) {}
-  const preview = card ? (card.querySelector(".product-image") || {}).src || "" : "";
-  const name = card ? (card.querySelector(".product-name") || {}).textContent || "" : "";
-  const desc = card ? (card.querySelector(".product-desc") || {}).textContent || "" : "";
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
   if (error || !data) {
@@ -186,12 +271,25 @@ async function showDownload(id) {
     $("#dl-free").classList.add("hidden");
     return;
   }
+  // Data utama dari baris database; kartu DOM & SKILL_POINTS lama hanya fallback.
+  let card = null;
+  try {
+    const link = document.querySelector('a[href="/f/' + id + '"]');
+    card = link ? link.closest(".skill-card") : null;
+  } catch (e) {}
+  const preview = data.preview_path || (card ? (card.querySelector(".product-image") || {}).src || "" : "");
+  const name = (data.title || "").trim() ||
+    (card ? (card.querySelector(".product-name") || {}).textContent || "" : "") || data.file_name;
+  const desc = (data.description || "").trim() ||
+    (card ? (card.querySelector(".product-desc") || {}).textContent || "" : "");
+  const points = (data.points && data.points.length ? data.points : null) || SKILL_POINTS[id] || [];
   fillDetail({
     preview,
-    name: (name || "").trim() || data.file_name,
-    meta: formatBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at),
-    desc: (desc || "").trim(),
-    points: SKILL_POINTS[id] || [],
+    name,
+    meta: idBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at),
+    desc,
+    points,
+    showTutorial: (data.category || "video-lirik") === "video-lirik",
   });
   const url = publicUrl(data.storage_path) + "?download=" + encodeURIComponent(data.file_name);
   const btn = $("#dl-button");
@@ -262,62 +360,95 @@ function escapeHtml(s) {
   }[c]));
 }
 
-async function handleFiles(files) {
-  for (const file of files) {
-    const item = document.createElement("div");
-    item.className = "upload-item";
-    item.innerHTML =
-      '<div class="row"><span class="name">' + escapeHtml(file.name) + '</span>' +
-      '<span class="status">Menyiapkan…</span></div>' +
-      '<div class="progress"><div></div></div>';
-    $("#upload-list").prepend(item);
-    const statusEl = item.querySelector(".status");
-    const barEl = item.querySelector(".progress > div");
+// ---------- Unggah skill baru (form admin: file + preview + metadata) ----------
+// Satu skill = satu baris shared_files; kartu katalog dirender dari baris itu,
+// jadi skill langsung muncul di katalog tanpa deploy.
+function uploadStatus(html, isError) {
+  const list = $("#upload-list");
+  if (!list) return null;
+  const item = document.createElement("div");
+  item.className = "upload-item";
+  item.innerHTML = '<div class="row"><span class="status">' + html + '</span></div>' +
+    '<div class="progress"><div></div></div>';
+  if (isError) item.querySelector(".progress > div").style.background = "#ef4444";
+  list.prepend(item);
+  return {
+    el: item,
+    setText(t) { item.querySelector(".status").textContent = t; },
+    setPct(p) { item.querySelector(".progress > div").style.width = p + "%"; },
+  };
+}
 
-    if (file.size > MAX_BYTES) {
-      statusEl.textContent = "❌ File lebih dari 100 MB.";
-      barEl.style.background = "#ef4444";
-      continue;
-    }
-    if (file.size === 0) {
-      statusEl.textContent = "❌ File kosong.";
-      barEl.style.background = "#ef4444";
-      continue;
-    }
+async function handleSkillUpload(e) {
+  e.preventDefault();
+  const file = $("#up-file").files[0];
+  const preview = $("#up-preview").files[0] || null;
+  const title = $("#up-title").value.trim();
+  const desc = $("#up-desc").value.trim();
+  const cat = catSlug($("#up-cat").value);
+  const points = $("#up-points").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (!file || !title || !desc) return;
+  if (file.size > MAX_BYTES) {
+    uploadStatus("❌ File skill lebih dari 100 MB.", true);
+    return;
+  }
+  if (file.size === 0) {
+    uploadStatus("❌ File skill kosong.", true);
+    return;
+  }
+  if (preview && preview.size > MAX_PREVIEW_BYTES) {
+    uploadStatus("⚠️ Preview di atas 3 MB (" + idBytes(preview.size) + ") — sebaiknya minta Friday kompres dulu, tapi upload tetap dilanjutkan.", false);
+  }
 
-    const id = randomId();
+  const st = uploadStatus("Menyiapkan…");
+  const id = randomId();
+  try {
+    let previewPath = null;
+    if (preview) {
+      const safePrev = encodeURIComponent(preview.name).replace(/%2F/g, "_");
+      const prevPath = id + "/preview-" + safePrev;
+      st.setText("Mengunggah preview… 0%");
+      await uploadFileXHR(preview, prevPath, (pct) => {
+        st.setPct(pct);
+        st.setText("Mengunggah preview… " + pct + "%");
+      });
+      previewPath = publicUrl(prevPath);
+    }
     const safeName = encodeURIComponent(file.name).replace(/%2F/g, "_");
     const path = id + "/" + safeName;
-    try {
-      statusEl.textContent = "Mengunggah… 0%";
-      await uploadFileXHR(file, path, (pct) => {
-        barEl.style.width = pct + "%";
-        statusEl.textContent = "Mengunggah… " + pct + "%";
-      });
-      statusEl.textContent = "Menyimpan…";
-      const { error } = await sb.from("shared_files").insert({
-        id, file_name: file.name, file_size: file.size,
-        mime_type: file.type || "application/octet-stream", storage_path: path,
-      });
-      if (error) throw new Error(error.message);
-      barEl.style.width = "100%";
-      statusEl.textContent = "✅ Selesai";
-      const link = shareUrl(id);
-      const div = document.createElement("div");
-      div.className = "share-link";
-      div.innerHTML =
-        '<input readonly value="' + link + '">' +
-        '<button class="btn">📋 Salin</button>' +
-        '<a class="btn" href="' + link + '" target="_blank" rel="noopener">Buka</a>';
-      div.querySelector("button").onclick = (e) => copyText(link, e.currentTarget);
-      div.querySelector("input").onclick = (e) => e.currentTarget.select();
-      item.appendChild(div);
-      addHistory(id, file.name);
-      renderHistory();
-    } catch (err) {
-      statusEl.textContent = "❌ " + err.message;
-      barEl.style.background = "#ef4444";
-    }
+    st.setText("Mengunggah file skill… 0%");
+    await uploadFileXHR(file, path, (pct) => {
+      st.setPct(pct);
+      st.setText("Mengunggah file skill… " + pct + "%");
+    });
+    st.setText("Menyimpan…");
+    const { error } = await sb.from("shared_files").insert({
+      id, file_name: file.name, file_size: file.size,
+      mime_type: file.type || "application/octet-stream", storage_path: path,
+      title, description: desc, preview_path: previewPath,
+      category: cat, points: points.length ? points : null, visible: true,
+    });
+    if (error) throw new Error(error.message);
+    st.setPct(100);
+    st.setText("✅ Selesai — sudah muncul di katalog");
+    const link = shareUrl(id);
+    const div = document.createElement("div");
+    div.className = "share-link";
+    div.innerHTML =
+      '<input readonly value="' + link + '">' +
+      '<button class="btn">📋 Salin</button>' +
+      '<a class="btn" href="' + link + '" target="_blank" rel="noopener">Buka</a>';
+    div.querySelector("button").onclick = (ev) => copyText(link, ev.currentTarget);
+    div.querySelector("input").onclick = (ev) => ev.currentTarget.select();
+    st.el.appendChild(div);
+    addHistory(id, title);
+    renderHistory();
+    await loadCatalog();
+    e.target.reset();
+    $("#up-cat").value = "Video Lirik";
+  } catch (err) {
+    st.setText("❌ " + err.message);
+    st.el.querySelector(".progress > div").style.background = "#ef4444";
   }
 }
 
@@ -465,7 +596,7 @@ function updateGate(admin) {
 })();
 
 // ---------- Init ----------
-(function init() {
+(async function init() {
   $("#auth-login").addEventListener("click", () => {
     sb.auth.signInWithOAuth({
       provider: "google",
@@ -479,43 +610,34 @@ function updateGate(admin) {
   const id = getFileId();
   if (id) {
     showDownload(id);
+    initAuth();
     return;
   }
   const skill = new URLSearchParams(location.search).get("skill");
   if (skill === "dynamic-island-wa-lirik") {
     showPaidDetail();
+    initAuth();
+    return;
   }
+  await loadCatalog();
   renderHistory();
-  const dz = $("#dropzone");
-  const input = $("#file-input");
-  dz.addEventListener("click", (e) => {
-    if (e.target.tagName !== "LABEL" && e.target.tagName !== "INPUT") input.click();
-  });
-  input.addEventListener("change", () => {
-    handleFiles([...input.files]);
-    input.value = "";
-  });
-  ["dragenter", "dragover"].forEach((ev) =>
-    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
-  ["dragleave", "drop"].forEach((ev) =>
-    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
-  dz.addEventListener("drop", (e) => {
-    if (e.dataTransfer.files.length) handleFiles([...e.dataTransfer.files]);
-  });
+  const form = $("#upload-form");
+  if (form) form.addEventListener("submit", handleSkillUpload);
   initAuth();
 })();
 
 // ---------- Katalog: cari, filter kategori, favorit ----------
-(function initCatalog() {
+// Dijalankan SETELAH kartu dirender (loadCatalog), karena kartu dibuat dinamis.
+let catalogUIBound = false;
+function initCatalogUI() {
   const grid = $("#skill-grid");
   if (!grid) return;
-  const cards = [...grid.querySelectorAll(".skill-card")];
   const search = $("#skill-search");
-  const pills = [...document.querySelectorAll(".pill")];
   const noResults = $("#no-results");
   let activeCat = "semua";
 
   function applyFilter() {
+    const cards = [...grid.querySelectorAll(".skill-card")];
     const q = (search ? search.value : "").trim().toLowerCase();
     let visible = 0;
     for (const card of cards) {
@@ -530,7 +652,8 @@ function updateGate(admin) {
     if (count) count.textContent = visible + " SKILL";
   }
 
-  if (search) search.addEventListener("input", applyFilter);
+  if (search && !catalogUIBound) search.addEventListener("input", applyFilter);
+  const pills = [...document.querySelectorAll(".pill")];
   for (const pill of pills) {
     pill.addEventListener("click", () => {
       pills.forEach((p) => p.classList.remove("active"));
@@ -539,12 +662,13 @@ function updateGate(admin) {
       applyFilter();
     });
   }
+  catalogUIBound = true;
   applyFilter();
 
   // Favorit disimpan lokal di perangkat pengunjung
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem("arv-fav") || "[]"); } catch (e) {}
-  for (const card of cards) {
+  for (const card of grid.querySelectorAll(".skill-card")) {
     const btn = card.querySelector(".bookmark");
     if (!btn) continue;
     if (favs.includes(card.dataset.id)) btn.classList.add("saved");
@@ -556,7 +680,7 @@ function updateGate(admin) {
       try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
     });
   }
-})();
+}
 
 // ---------- Beli skill berbayar (Midtrans Sandbox) ----------
 // Alur: klik Beli -> create-payment (Edge Function) -> buka halaman bayar
@@ -669,8 +793,8 @@ function updateGate(admin) {
     if (extra.classList.contains("hidden")) { openList(); }
     else { extra.classList.add("hidden"); btn.textContent = "Lihat tutorial lengkap ↓"; }
   });
-  // Tombol "Lihat Tutorial" di tiap kartu: buka daftar dulu, baru loncat ke tutorialnya
-  document.querySelectorAll(".btn-tutor").forEach((b) => {
-    b.addEventListener("click", openList);
+  // Tombol "Lihat Tutorial" di tiap kartu (termasuk kartu dinamis): buka daftar dulu, baru loncat ke tutorialnya
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".btn-tutor")) openList();
   });
 })();

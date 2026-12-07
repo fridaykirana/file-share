@@ -248,3 +248,12 @@ body.detail-mode #history { display: none; }
   .contact-band-right { width: 100%; }
   .footer-inner { flex-wrap: wrap; padding: 20px 16px; }
 }
+
+/* Form upload admin (upload skill baru) */
+.upload-form { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: grid; gap: 14px; max-width: 560px; margin: 0 auto 20px; }
+.upload-form h3 { margin: 0; font-size: 18px; }
+.upload-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.upload-form input[type="text"], .upload-form textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; font-weight: 400; width: 100%; box-sizing: border-box; }
+.upload-form input[type="file"] { font-size: 13px; color: var(--muted); }
+.upload-form textarea { resize: vertical; }
+.upload-form .btn { justify-self: start; }
