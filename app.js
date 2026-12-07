@@ -137,6 +137,12 @@ const SKILL_POINTS = {
     "Bisa custom pakai foto sendiri atau cover lagu",
     "Hasil video 9:16 Full HD 1080×1920, 30fps",
   ],
+  "x4p7xavanvi": [
+    "Video edit kolase zine/poster 16:9 gaya Tyler the Creator",
+    "Kamera 2.5D infinite-canvas — whip-pan, tilt 3D, motion blur",
+    "Cut-out otomatis dari foto + kartu ID & kartu Spotify",
+    "Sinkron beat + SFX transisi whoosh & pop",
+  ],
 };
 
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
@@ -651,7 +657,6 @@ function updateGate(admin) {
   }
 })();
 
-// ---------- Tutorial: disembunyikan di balik tombol "Lihat tutorial lengkap" ----------
 (function initTutorialToggle() {
   const btn = $("#btn-lihat-semua");
   const extra = $("#tutor-extra");
