@@ -14,35 +14,88 @@ body {
   background: var(--bg); color: var(--text); min-height: 100vh;
   display: flex; justify-content: center; padding: 32px 16px;
 }
-.wrap { width: 100%; max-width: 920px; }
-header { text-align: center; margin-bottom: 32px; }
-h1 {
-  font-family: "Archivo Black", system-ui, sans-serif;
-  font-size: clamp(2rem, 6vw, 3.25rem);
-  letter-spacing: .06em; text-transform: uppercase; color: #fff;
-  text-shadow: 0 0 24px rgba(0, 229, 255, .25);
-}
-h1::after {
-  content: ""; display: block; width: 120px; height: 3px; margin: 14px auto 0;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  box-shadow: 0 0 12px var(--accent-glow); border-radius: 99px;
-}
-.tagline { color: var(--muted); margin-top: 14px; }
-.card {
-  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-  padding: 24px; margin-bottom: 16px;
-}
+.wrap { width: 100%; max-width: 1080px; }
 .hidden { display: none; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .center { text-align: center; }
-.dropzone {
-  border: 2px dashed var(--border); border-radius: 16px; padding: 40px 20px;
-  text-align: center; background: var(--card); transition: border-color .2s, background .2s;
+
+/* Header katalog */
+.catalog-header { text-align: left; margin-bottom: 28px; }
+.eyebrow {
+  color: var(--accent); font-size: .8rem; font-weight: 700;
+  letter-spacing: .22em; text-transform: uppercase; margin-bottom: 10px;
 }
-.dropzone.drag { border-color: var(--accent); background: rgba(0, 229, 255, .05); }
-.dz-icon { font-size: 2.5rem; margin-bottom: 8px; }
-.dropzone p { margin: 8px 0; }
+.catalog-header h1 {
+  font-family: "Archivo Black", system-ui, sans-serif;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  letter-spacing: .04em; text-transform: uppercase; color: #fff;
+  text-shadow: 0 0 24px rgba(0, 229, 255, .25);
+}
+.tagline { color: var(--muted); margin-top: 12px; font-size: 1.05rem; line-height: 1.55; }
+
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 24px; margin-bottom: 16px;
+}
+
+/* Pencarian + kategori */
+.search-row { margin-bottom: 16px; }
+.search-row input {
+  width: 100%; padding: 13px 18px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); font-size: 1rem; outline: none;
+}
+.search-row input::placeholder { color: var(--dim); }
+.search-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 229, 255, .12); }
+.pills { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 20px; scrollbar-width: none; }
+.pills::-webkit-scrollbar { display: none; }
+.pill {
+  flex-shrink: 0; padding: 9px 18px; border-radius: 99px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); font-size: .92rem; cursor: pointer; white-space: nowrap;
+}
+.pill:hover { border-color: var(--accent); }
+.pill.active { background: #fff; border-color: #fff; color: #0a0a0a; font-weight: 600; }
+
+/* Grid katalog */
+#skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.skill-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.skill-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent); box-shadow: 0 0 12px var(--accent-glow);
+}
+.cover { position: relative; margin-bottom: 16px; }
+.cover img {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center;
+  border-radius: 12px; display: block; background: #000;
+}
+.md-badge {
+  position: absolute; top: 10px; left: 10px;
+  background: rgba(10, 10, 10, .85); border: 1px solid var(--border);
+  color: #fff; font-size: .78rem; font-weight: 700;
+  padding: 4px 10px; border-radius: 8px;
+}
+.bookmark {
+  position: absolute; top: 10px; right: 10px;
+  width: 34px; height: 34px; border-radius: 9px;
+  background: rgba(10, 10, 10, .85); border: 1px solid var(--border);
+  color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.bookmark:hover { border-color: var(--accent); color: var(--accent); }
+.bookmark.saved { color: var(--accent); border-color: var(--accent); }
+.bookmark.saved svg { fill: var(--accent); }
+.skill-card h2 { font-size: 1.35rem; margin-bottom: 6px; }
+.skill-card .cat { color: var(--muted); font-size: .92rem; margin-bottom: 8px; }
+.skill-card p { margin-bottom: 10px; line-height: 1.5; }
+.skill-card .btn { margin-top: auto; display: block; text-align: center; }
+.skill-card .btn + .btn { margin-top: 8px; }
+
+/* Tombol */
 .btn {
   display: inline-block; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border);
   background: #1a1a1a; color: var(--text); font-size: 1rem; cursor: pointer; text-decoration: none;
@@ -58,25 +111,7 @@ h1::after {
   margin-bottom: 8px; min-height: 32px;
 }
 
-/* Etalase: 1 baris, 2 kartu portrait (desktop + HP sama) */
-#showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.skill-card {
-  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-  padding: 18px; position: relative; overflow: hidden;
-  display: flex; flex-direction: column;
-}
-.skill-card::before {
-  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: var(--accent); box-shadow: 0 0 12px var(--accent-glow);
-}
-.skill-card img {
-  width: 100%; aspect-ratio: 9 / 16; object-fit: cover;
-  border-radius: 12px; display: block; background: #000; margin-bottom: 16px;
-}
-.skill-card h2 { font-size: 1.35rem; text-align: center; margin-bottom: 8px; }
-.skill-card p { text-align: center; margin-bottom: 10px; }
-.skill-card .btn { margin-top: auto; display: block; text-align: center; }
-
+/* Unggahan */
 #upload-list { margin-top: 16px; }
 .upload-item {
   background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -87,9 +122,7 @@ h1::after {
 .upload-item .status { font-size: .85rem; color: var(--muted); white-space: nowrap; }
 .progress { height: 8px; background: var(--border); border-radius: 99px; margin-top: 10px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
-.share-link {
-  display: flex; gap: 8px; margin-top: 10px;
-}
+.share-link { display: flex; gap: 8px; margin-top: 10px; }
 .share-link input {
   flex: 1; min-width: 0; background: #0a0a0a; color: #a5f3fc; border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; font-size: .85rem;
@@ -99,27 +132,18 @@ h1::after {
 #history li { padding: 8px 0; border-top: 1px solid var(--border); word-break: break-all; }
 #history li:first-child { border-top: none; }
 #history a { color: #67e8f9; }
+.dropzone {
+  border: 2px dashed var(--border); border-radius: 16px; padding: 40px 20px;
+  text-align: center; background: var(--card); transition: border-color .2s, background .2s;
+}
+.dropzone.drag { border-color: var(--accent); background: rgba(0, 229, 255, .05); }
+.dz-icon { font-size: 2.5rem; margin-bottom: 8px; }
+.dropzone p { margin: 8px 0; }
 .file-icon { font-size: 3rem; text-align: center; }
 #download-view { text-align: center; }
 #download-view h2 { word-break: break-all; margin: 12px 0 4px; }
 #download-view .btn { margin: 8px 4px 0; }
 #download-view .muted { margin-bottom: 12px; }
-
-/* HP: tetap 1 baris 2 kartu, ukuran diperkecil */
-@media (max-width: 640px) {
-  body { padding: 20px 12px; }
-  header { margin-bottom: 20px; }
-  #showcase { gap: 12px; }
-  .skill-card { padding: 10px; border-radius: 14px; }
-  .skill-card img { margin-bottom: 10px; border-radius: 8px; }
-  .skill-card h2 { font-size: .95rem; margin-bottom: 6px; }
-  .skill-card p { font-size: .78rem; margin-bottom: 8px; }
-  .skill-card .small { font-size: .68rem; }
-  .skill-card .btn { padding: 8px 10px; font-size: .82rem; }
-}
-
-/* Tutorial: tombol kedua di kartu skill */
-.skill-card .btn + .btn { margin-top: 8px; }
 
 /* Halaman tutorial */
 .tutorial-wrap { max-width: 680px; margin: 0 auto; }
@@ -153,3 +177,15 @@ h1::after {
 }
 .tutorial-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
 .tutorial-actions .btn { flex: 1; min-width: 180px; text-align: center; }
+
+/* HP: 1 kolom, ukuran diperkecil */
+@media (max-width: 640px) {
+  body { padding: 20px 12px; }
+  .catalog-header { margin-bottom: 20px; }
+  #skill-grid { grid-template-columns: 1fr; gap: 14px; }
+  .skill-card { padding: 12px; border-radius: 14px; }
+  .cover { margin-bottom: 12px; }
+  .skill-card h2 { font-size: 1.1rem; }
+  .skill-card p { font-size: .9rem; }
+  .skill-card .btn { padding: 9px 12px; font-size: .9rem; }
+}

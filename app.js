@@ -259,3 +259,53 @@ async function handleFiles(files) {
   });
   initAuth();
 })();
+
+// ---------- Katalog: cari, filter kategori, favorit ----------
+(function initCatalog() {
+  const grid = $("#skill-grid");
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll(".skill-card")];
+  const search = $("#skill-search");
+  const pills = [...document.querySelectorAll(".pill")];
+  const noResults = $("#no-results");
+  let activeCat = "semua";
+
+  function applyFilter() {
+    const q = (search ? search.value : "").trim().toLowerCase();
+    let visible = 0;
+    for (const card of cards) {
+      const okCat = activeCat === "semua" || card.dataset.cat === activeCat;
+      const okText = !q || (card.dataset.name + " " + card.textContent.toLowerCase()).includes(q);
+      const show = okCat && okText;
+      card.classList.toggle("hidden", !show);
+      if (show) visible++;
+    }
+    if (noResults) noResults.classList.toggle("hidden", visible > 0);
+  }
+
+  if (search) search.addEventListener("input", applyFilter);
+  for (const pill of pills) {
+    pill.addEventListener("click", () => {
+      pills.forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      activeCat = pill.dataset.cat;
+      applyFilter();
+    });
+  }
+
+  // Favorit disimpan lokal di perangkat pengunjung
+  let favs = [];
+  try { favs = JSON.parse(localStorage.getItem("arv-fav") || "[]"); } catch (e) {}
+  for (const card of cards) {
+    const btn = card.querySelector(".bookmark");
+    if (!btn) continue;
+    if (favs.includes(card.dataset.id)) btn.classList.add("saved");
+    btn.addEventListener("click", () => {
+      const id = card.dataset.id;
+      const i = favs.indexOf(id);
+      if (i >= 0) { favs.splice(i, 1); btn.classList.remove("saved"); }
+      else { favs.push(id); btn.classList.add("saved"); }
+      try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
+    });
+  }
+})();

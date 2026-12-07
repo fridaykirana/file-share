@@ -1,6 +1,8 @@
-# Berbagi File
+# ARV supply
 
-Etalase publik file skill: pengunjung hanya bisa melihat preview hasil dan mengunduh file skill lewat tautan (`/f/<id>`). Unggah file hanya bisa dilakukan Friday, lewat login Google dengan akun `fridaykirana@gmail.com`.
+Katalog skill: pengunjung hanya bisa melihat preview hasil dan mengunduh file skill lewat tautan (`/f/<id>`). Unggah file hanya bisa dilakukan Friday, lewat login Google dengan akun `fridaykirana@gmail.com`. Nama lama: Berbagi File (diganti 7 Des 2026 atas perintah bos; domain Netlify masih berbagi-file.netlify.app).
+
+Desain: katalog gelap ala Skill Library (mockup bos 7 Des 2026) — header "ARV supply", kolom cari, pil kategori, kartu skill dengan cover + badge .MD + bookmark favorit (tersimpan lokal di perangkat pengunjung). Aksen cyan #00e5ff dipertahankan. Tiap skill bisa punya halaman tutorial sendiri (contoh: `/tutorial-lirik-coding.html`, preview GIF + tombol Tonton di TikTok + langkah Cara Pakai).
 
 ## Etalase
 
