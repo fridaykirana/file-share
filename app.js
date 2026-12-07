@@ -651,6 +651,7 @@ function updateGate(admin) {
   }
 })();
 
+// ---------- Tutorial: disembunyikan di balik tombol "Lihat tutorial lengkap" ----------
 (function initTutorialToggle() {
   const btn = $("#btn-lihat-semua");
   const extra = $("#tutor-extra");
