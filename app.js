@@ -110,7 +110,7 @@ async function showDownload(id) {
   $("#dl-name").textContent = data.file_name;
   $("#dl-meta").textContent =
     formatBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at);
-  const url = publicUrl(data.storage_path);
+  const url = publicUrl(data.storage_path) + "?download=" + encodeURIComponent(data.file_name);
   const btn = $("#dl-button");
   btn.href = url;
   btn.setAttribute("download", data.file_name);
