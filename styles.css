@@ -174,8 +174,7 @@ body.gate-locked { overflow: hidden; }
 body.detail-mode .hero-wrap,
 body.detail-mode #showcase,
 body.detail-mode .tutorial-block,
-body.detail-mode .contact-band,
-body.detail-mode #history { display: none; }
+body.detail-mode .contact-band { display: none; }
 .detail-preview { width: 100%; max-width: 300px; border-radius: 12px; border: 1px solid var(--border); margin: 12px auto; display: block; }
 .detail-desc { max-width: 560px; margin: 8px auto 0; color: #d4d4d4; font-size: 14px; line-height: 1.6; }
 .detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
@@ -185,7 +184,6 @@ body.detail-mode #history { display: none; }
 .detail-price s { color: #8a8d88; font-weight: 500; font-size: 15px; margin-left: 6px; }
 #download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
 #download-view .btn-tutor { margin-top: 10px; }
-#upload-view { margin-top: 28px; }
 #upload-list { margin-top: 16px; }
 .upload-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
 .upload-item .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
@@ -196,10 +194,6 @@ body.detail-mode #history { display: none; }
 .share-link { display: flex; gap: 8px; margin-top: 10px; }
 .share-link input { flex: 1; min-width: 0; background: #0a0a0a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .85rem; }
 .share-link .btn { padding: 8px 14px; font-size: .85rem; }
-#history ul { list-style: none; }
-#history li { padding: 8px 0; border-top: 1px solid var(--border); word-break: break-all; }
-#history li:first-child { border-top: none; }
-#history a { color: #f5f5f5; }
 .dropzone { border: 2px dashed var(--border); border-radius: 16px; padding: 40px 20px; text-align: center; background: var(--card); transition: border-color .2s, background .2s; }
 .dropzone.drag { border-color: var(--paper); background: rgba(241,241,238,.05); }
 .dz-icon { font-size: 2.5rem; margin-bottom: 8px; }
@@ -257,3 +251,20 @@ body.detail-mode #history { display: none; }
 .upload-form input[type="file"] { font-size: 13px; color: var(--muted); }
 .upload-form textarea { resize: vertical; }
 .upload-form .btn { justify-self: start; }
+
+/* Halaman admin (?admin) — terpisah dari beranda, tanpa hero/katalog */
+body.admin-mode .hero-wrap,
+body.admin-mode #showcase,
+body.admin-mode .contact-band,
+body.admin-mode .site-footer,
+body.admin-mode .main-nav { display: none; }
+.admin-wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+.admin-wrap h2 { margin: 8px 0 20px; }
+.admin-wrap h3 { margin: 28px 0 8px; }
+.admin-wrap .card { margin-bottom: 16px; }
+.admin-wrap .upload-form { margin-left: 0; margin-right: 0; max-width: 100%; }
+.admin-row { border-bottom: 1px solid var(--border); padding: 12px 0; }
+.admin-row-title { font-weight: 700; }
+.admin-row-title a { color: var(--text); text-decoration: none; }
+.admin-row-title a:hover { text-decoration: underline; }
+.footer-admin { text-decoration: none; }

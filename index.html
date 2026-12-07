@@ -154,45 +154,64 @@
   </section>
 </section>
 
-<!-- Tampilan unggah — hanya untuk admin (fridaykirana@gmail.com & sayfuddd@gmail.com), disembunyikan dari pengunjung -->
-<section id="upload-view" class="hidden container">
-  <form id="upload-form" class="upload-form">
-    <h3>Upload skill baru</h3>
-    <p class="muted small">Skill langsung muncul di katalog — tanpa deploy.</p>
-    <label>File skill (.md / .zip) *
-      <input id="up-file" type="file" accept=".md,.zip" required>
-    </label>
-    <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
-      <input id="up-preview" type="file" accept="image/*">
-    </label>
-    <label>Nama skill *
-      <input id="up-title" type="text" required maxlength="60" placeholder="cth: Lirik Coding">
-    </label>
-    <label>Deskripsi singkat (1 kalimat) *
-      <input id="up-desc" type="text" required maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
-    </label>
-    <label>Kategori
-      <input id="up-cat" type="text" list="cat-list" value="Video Lirik" maxlength="30">
-      <datalist id="cat-list">
-        <option value="Video Lirik"></option>
-        <option value="Mixed Media"></option>
-      </datalist>
-    </label>
-    <label>Kelebihan skill (opsional — satu poin satu baris)
-      <textarea id="up-points" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
-    </label>
-    <button class="btn primary" type="submit">Upload Skill</button>
-    <p class="muted small">Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan. Siapa pun yang punya tautan bisa mengunduh.</p>
-  </form>
+<!-- Halaman admin (?admin) — terpisah dari beranda: tanpa hero/katalog/tutorial -->
+<section id="admin-view" class="hidden">
+  <div class="admin-wrap">
+    <p class="muted small"><a href="/">← Kembali ke beranda</a></p>
+    <h2>Admin — ARV Supply</h2>
 
-  <div id="upload-list"></div>
+    <div id="admin-login" class="card hidden">
+      <h3>Masuk sebagai admin</h3>
+      <p class="muted">Hanya email yang diizinkan bisa masuk: sayfuddd@gmail.com &amp; fridaykirana@gmail.com.</p>
+      <button id="admin-login-btn" class="btn primary" type="button">Masuk dengan Google</button>
+    </div>
 
-  <div id="history" class="card hidden">
-    <h3>Unggahan kamu di perangkat ini</h3>
-    <ul id="history-list"></ul>
+    <div id="admin-rejected" class="card hidden">
+      <h3>Email tidak diizinkan</h3>
+      <p class="muted">Email <strong id="admin-rejected-email"></strong> tidak ada di daftar admin, jadi loginnya ditolak.</p>
+      <p class="muted small"><a href="/">← Kembali ke beranda</a></p>
+    </div>
+
+    <div id="admin-content" class="hidden">
+      <p class="muted small">Masuk sebagai <strong id="admin-email"></strong></p>
+      <form id="upload-form" class="upload-form">
+        <h3>Upload skill baru</h3>
+        <p class="muted small">Skill langsung muncul di katalog — tanpa deploy.</p>
+        <label>File skill (.md / .zip) *
+          <input id="up-file" type="file" accept=".md,.zip" required>
+        </label>
+        <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
+          <input id="up-preview" type="file" accept="image/*">
+        </label>
+        <label>Nama skill *
+          <input id="up-title" type="text" required maxlength="60" placeholder="cth: Lirik Coding">
+        </label>
+        <label>Deskripsi singkat (1 kalimat) *
+          <input id="up-desc" type="text" required maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
+        </label>
+        <label>Kategori
+          <input id="up-cat" type="text" list="cat-list" value="Video Lirik" maxlength="30">
+          <datalist id="cat-list">
+            <option value="Video Lirik"></option>
+            <option value="Mixed Media"></option>
+          </datalist>
+        </label>
+        <label>Kelebihan skill (opsional — satu poin satu baris)
+          <textarea id="up-points" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
+        </label>
+        <button class="btn primary" type="submit">Upload Skill</button>
+        <p class="muted small">Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan. Siapa pun yang punya tautan bisa mengunduh.</p>
+      </form>
+
+      <div id="upload-list"></div>
+
+      <h3>Skill yang sudah tayang</h3>
+      <p id="admin-count" class="muted small"></p>
+      <div id="admin-list"></div>
+
+      <p class="muted small center">File tersimpan aman &amp; tautan tidak kedaluwarsa.</p>
+    </div>
   </div>
-
-  <p class="muted small center">File tersimpan aman &amp; tautan tidak kedaluwarsa.</p>
 </section>
 
 <section class="contact-band"><div class="contact-band-inner">
@@ -203,7 +222,7 @@
 <footer class="site-footer"><div class="footer-inner">
   <span class="footer-wordmark"><img class="footer-logo-img" src="/arv-v2-stacked.png" alt="ARV supply"><span>© 2026</span></span>
   <p>Katalog skill siap pakai. Lihat preview, unduh, dan ikuti tutorialnya.</p>
-  <span class="footer-links"><a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener" style="font-size:10px;color:#8a8d89">TikTok ↗</a><button id="auth-login" class="footer-admin" type="button">Admin</button></span>
+  <span class="footer-links"><a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener" style="font-size:10px;color:#8a8d89">TikTok ↗</a><a id="auth-login" class="footer-admin" href="/?admin">Admin</a></span>
 </div></footer>
 <script src="/app.js"></script>
 </body>

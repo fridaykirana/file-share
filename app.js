@@ -164,17 +164,26 @@ function isAdmin(session) {
   return session && session.user && ADMIN_EMAILS.includes(session.user.email);
 }
 
+// Tolak login dari email di luar allowlist: langsung sign out + catat emailnya,
+// lalu arahkan ke halaman admin yang menampilkan penolakan. RLS Supabase
+// tetap jadi pengaman terakhir kalau ada yang lolos dari UI ini.
 function updateAuthUI(session) {
   const admin = isAdmin(session);
-  $("#upload-view").classList.toggle("hidden", !admin);
-  $("#auth-login").classList.toggle("hidden", admin);
-  $("#auth-logout").classList.toggle("hidden", !admin);
+  const loginBtn = $("#auth-login");
+  if (loginBtn) loginBtn.classList.toggle("hidden", admin);
+  const logoutBtn = $("#auth-logout");
+  if (logoutBtn) logoutBtn.classList.toggle("hidden", !admin);
   const status = $("#auth-status");
   if (admin) {
-    status.textContent = "Masuk sebagai " + session.user.email;
+    if (status) status.textContent = "Masuk sebagai " + session.user.email;
   } else if (session && session.user) {
-    status.textContent = "Masuk sebagai " + session.user.email + " — akun ini tidak bisa mengunggah.";
-  } else {
+    if (status) status.textContent = "Masuk sebagai " + session.user.email + " — akun ini tidak diizinkan.";
+    try { sessionStorage.setItem("arv-rejected-email", session.user.email); } catch (e) {}
+    sb.auth.signOut();
+    if (!new URLSearchParams(location.search).has("admin")) {
+      location.replace("/?admin");
+    }
+  } else if (status) {
     status.textContent = "";
   }
 }
@@ -183,6 +192,60 @@ async function initAuth() {
   const { data } = await sb.auth.getSession();
   updateAuthUI(data.session || null);
   sb.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
+  return data.session || null;
+}
+
+// ---------- Halaman admin (?admin) ----------
+// Terpisah dari beranda: tanpa hero/katalog/tutorial. Di bawah form upload
+// ada daftar sederhana semua skill yang sudah tayang (info lengkap).
+async function loadAdminList() {
+  const wrap = $("#admin-list");
+  const count = $("#admin-count");
+  if (!wrap) return;
+  const { data, error } = await sb.from("shared_files")
+    .select("*").eq("visible", true).order("created_at", { ascending: true });
+  if (error || !data) {
+    wrap.innerHTML = '<p class="muted">Gagal memuat daftar skill.</p>';
+    return;
+  }
+  if (count) count.textContent = data.length + " skill tayang";
+  wrap.innerHTML = data.map((row, i) =>
+    '<div class="admin-row">' +
+    '<div class="admin-row-title"><span class="muted">' + String(i + 1).padStart(2, "0") + '</span> ' +
+    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a></div>' +
+    '<div class="muted small">' + escapeHtml(catLabel(row.category)) + ' • ' + idBytes(row.file_size) +
+    ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
+    ' • File: ' + escapeHtml(row.file_name) + '</div>' +
+    '</div>'
+  ).join("");
+}
+
+function showAdmin(session) {
+  document.body.classList.add("admin-mode");
+  updateGate(true); // halaman admin tidak pakai gerbang follow
+  $("#admin-view").classList.remove("hidden");
+  const loginCard = $("#admin-login");
+  const rejectedCard = $("#admin-rejected");
+  const content = $("#admin-content");
+  let rejectedEmail = null;
+  try { rejectedEmail = sessionStorage.getItem("arv-rejected-email"); } catch (e) {}
+  if (session && isAdmin(session)) {
+    try { sessionStorage.removeItem("arv-rejected-email"); } catch (e) {}
+    loginCard.classList.add("hidden");
+    rejectedCard.classList.add("hidden");
+    content.classList.remove("hidden");
+    $("#admin-email").textContent = session.user.email;
+    loadAdminList();
+  } else if (rejectedEmail) {
+    loginCard.classList.add("hidden");
+    content.classList.add("hidden");
+    $("#admin-rejected-email").textContent = rejectedEmail;
+    rejectedCard.classList.remove("hidden");
+  } else {
+    rejectedCard.classList.add("hidden");
+    content.classList.add("hidden");
+    loginCard.classList.remove("hidden");
+  }
 }
 
 // ---------- Tampilan unduhan (publik) ----------
@@ -262,7 +325,6 @@ function fillDetail({ preview, name, meta, desc, points, paid, showTutorial }) {
 }
 
 async function showDownload(id) {
-  $("#upload-view").classList.add("hidden");
   $("#showcase").classList.add("hidden");
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
@@ -301,7 +363,6 @@ async function showDownload(id) {
 
 // Halaman detail skill berbayar (?skill=dynamic-island-wa-lirik).
 function showPaidDetail() {
-  $("#upload-view").classList.add("hidden");
   $("#showcase").classList.add("hidden");
   fillDetail({
     preview: "/dynamic-island-wa-lirik-preview.gif",
@@ -334,24 +395,6 @@ function uploadFileXHR(file, path, onProgress) {
     xhr.onerror = () => reject(new Error("Koneksi gagal saat mengunggah."));
     xhr.send(file);
   });
-}
-
-function addHistory(id, name) {
-  try {
-    const list = JSON.parse(localStorage.getItem("my-uploads") || "[]");
-    list.unshift({ id, name, at: Date.now() });
-    localStorage.setItem("my-uploads", JSON.stringify(list.slice(0, 20)));
-  } catch (e) { /* abaikan */ }
-}
-
-function renderHistory() {
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem("my-uploads") || "[]"); } catch (e) {}
-  if (!list.length) return;
-  $("#history").classList.remove("hidden");
-  $("#history-list").innerHTML = list
-    .map((it) => '<li><a href="' + shareUrl(it.id) + '">' + escapeHtml(it.name) + "</a></li>")
-    .join("");
 }
 
 function escapeHtml(s) {
@@ -441,9 +484,9 @@ async function handleSkillUpload(e) {
     div.querySelector("button").onclick = (ev) => copyText(link, ev.currentTarget);
     div.querySelector("input").onclick = (ev) => ev.currentTarget.select();
     st.el.appendChild(div);
-    addHistory(id, title);
-    renderHistory();
-    await loadCatalog();
+    // Di halaman admin: segarkan daftar skill; di beranda: segarkan katalog.
+    if (document.body.classList.contains("admin-mode")) await loadAdminList();
+    else await loadCatalog();
     e.target.reset();
     $("#up-cat").value = "Video Lirik";
   } catch (err) {
@@ -584,8 +627,10 @@ function updateGate(admin) {
   }
   updateGate(false);
   // Gerbang dilihat (sekali per sesi browser): pengunjung baru yang belum lolos.
+  // Halaman admin tidak dihitung — admin tidak pernah melihat gerbang.
   try {
-    if (!gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
+    if (!new URLSearchParams(location.search).has("admin") &&
+        !gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
       sessionStorage.setItem("arv-stat-shown", "1");
       trackStat("gate_shown");
     }
@@ -597,33 +642,50 @@ function updateGate(admin) {
 
 // ---------- Init ----------
 (async function init() {
-  $("#auth-login").addEventListener("click", () => {
+  $("#auth-logout").addEventListener("click", async () => {
+    await sb.auth.signOut();
+  });
+  const adminLoginBtn = $("#admin-login-btn");
+  if (adminLoginBtn) adminLoginBtn.addEventListener("click", () => {
+    // Setelah login Google, kembali ke beranda dulu (redirect URL yang
+    // diizinkan Supabase), lalu lanjut otomatis ke halaman admin.
+    try { sessionStorage.setItem("arv-admin-next", "1"); } catch (e) {}
     sb.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: location.origin + "/" },
     });
   });
-  $("#auth-logout").addEventListener("click", async () => {
-    await sb.auth.signOut();
-  });
+
+  const session = await initAuth();
+  const params = new URLSearchParams(location.search);
+  if (params.has("admin")) {
+    showAdmin(session);
+    const form = $("#upload-form");
+    if (form) form.addEventListener("submit", handleSkillUpload);
+    return;
+  }
+  // Kembali dari login admin: lanjut ke halaman admin.
+  let adminNext = false;
+  try {
+    adminNext = sessionStorage.getItem("arv-admin-next") === "1";
+    sessionStorage.removeItem("arv-admin-next");
+  } catch (e) {}
+  if (adminNext && session && isAdmin(session)) {
+    location.replace("/?admin");
+    return;
+  }
 
   const id = getFileId();
   if (id) {
     showDownload(id);
-    initAuth();
     return;
   }
-  const skill = new URLSearchParams(location.search).get("skill");
+  const skill = params.get("skill");
   if (skill === "dynamic-island-wa-lirik") {
     showPaidDetail();
-    initAuth();
     return;
   }
   await loadCatalog();
-  renderHistory();
-  const form = $("#upload-form");
-  if (form) form.addEventListener("submit", handleSkillUpload);
-  initAuth();
 })();
 
 // ---------- Katalog: cari, filter kategori, favorit ----------
