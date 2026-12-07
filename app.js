@@ -240,21 +240,79 @@ function updateGate(admin) {
 }
 (function initGate() {
   // Gerbang 3 ketukan (tanpa deteksi): Follow -> Sudah follow -> centang -> masuk.
+  // Ketukan 1 membuka profil TikTok: Android pakai intent:// (buka aplikasi,
+  // fallback ke web kalau aplikasinya tidak ada), iOS pakai skema aplikasi
+  // (fallback ke web), sisanya buka tab baru ke profil web.
+  const TIKTOK_WEB_URL = "https://www.tiktok.com/@normaldayinyk";
+  function tiktokDeepLink(ua) {
+    ua = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
+    if (/Android/i.test(ua)) {
+      return {
+        type: "intent",
+        url: "intent://www.tiktok.com/@normaldayinyk#Intent;scheme=https;package=com.zhiliaoapp.musically;S.browser_fallback_url=" + encodeURIComponent(TIKTOK_WEB_URL) + ";end",
+      };
+    }
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      return { type: "scheme", url: "snssdk1233://user/profile/@normaldayinyk", fallback: TIKTOK_WEB_URL };
+    }
+    return { type: "web", url: TIKTOK_WEB_URL };
+  }
+  window.__gateDeepLink = tiktokDeepLink; // dipakai tes lokal
+  function openTikTokProfile() {
+    const link = tiktokDeepLink();
+    if (link.type === "intent") {
+      window.location.href = link.url;
+    } else if (link.type === "scheme") {
+      const iframe = document.createElement("iframe");
+      iframe.style.display = "none";
+      iframe.src = link.url;
+      document.body.appendChild(iframe);
+      const t0 = Date.now();
+      setTimeout(() => {
+        iframe.remove();
+        // Kalau aplikasi kebuka, timer ini tertahan saat halaman di-background
+        // jadi fallback dilewati; kalau tidak, buka profil web di tab ini.
+        if (Date.now() - t0 < 2500) window.location.href = link.fallback;
+      }, 1200);
+    } else {
+      window.open(link.url, "_blank", "noopener");
+    }
+  }
   const btn = $("#gate-btn");
   let step = 0;
+  try { step = parseInt(sessionStorage.getItem("arv-gate-step") || "0", 10) || 0; } catch (e) {}
+  function renderStep() {
+    if (!btn) return;
+    if (step === 1) {
+      btn.textContent = "Sudah follow";
+      btn.classList.remove("primary");
+      btn.classList.remove("gate-check");
+    } else if (step === 2) {
+      btn.textContent = "✓";
+      btn.classList.remove("primary");
+      btn.classList.add("gate-check");
+    } else {
+      btn.textContent = "Follow di TikTok ↗";
+      btn.classList.add("primary");
+      btn.classList.remove("gate-check");
+    }
+  }
+  function saveStep() { try { sessionStorage.setItem("arv-gate-step", String(step)); } catch (e) {} }
   if (btn) {
+    renderStep();
     btn.addEventListener("click", () => {
       if (step === 0) {
-        window.open("https://www.tiktok.com/@normaldayinyk", "_blank", "noopener");
-        btn.textContent = "Sudah follow";
-        btn.classList.remove("primary");
+        openTikTokProfile();
         step = 1;
+        saveStep();
+        renderStep();
       } else if (step === 1) {
-        btn.textContent = "✓";
-        btn.classList.add("gate-check");
         step = 2;
+        saveStep();
+        renderStep();
       } else {
         try { localStorage.setItem(FOLLOW_KEY, "1"); } catch (e) {}
+        try { sessionStorage.removeItem("arv-gate-step"); } catch (e) {}
         updateGate(false);
       }
     });
