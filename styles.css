@@ -132,6 +132,28 @@ a { color: inherit; text-decoration: none; }
 .footer-admin { background: none; border: none; padding: 0; font-size: 10px; color: #8a8d89; cursor: pointer; font-family: inherit; }
 .footer-admin:hover { color: #fff; }
 
+/* Gerbang masuk: follow TikTok dulu */
+.entry-gate { position: fixed; inset: 0; z-index: 100; background: #0a0a0a; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.entry-gate.hidden { display: none; }
+.entry-gate-card { max-width: 420px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.entry-gate-logo { height: 72px; width: auto; }
+.entry-gate-card h2 { font-size: 30px; line-height: 1.15; margin: 0; }
+.entry-gate-card p { margin: 0; font-size: 14px; }
+.entry-gate-card .btn { display: block; width: 100%; text-align: center; }
+.gate-input { width: 100%; box-sizing: border-box; background: #141414; border: 1px solid var(--line); border-radius: 10px; color: #fff; font: inherit; font-size: 14px; padding: 12px 14px; text-align: center; outline: none; }
+.gate-input:focus { border-color: #fff; }
+.gate-input::placeholder { color: #8a8d89; }
+.gate-error { color: #ef4444 !important; font-size: 12px !important; margin: 0; }
+.gate-main { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.gate-main.hidden { display: none; }
+.gate-fail { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; text-align: center; }
+.gate-fail.hidden { display: none; }
+.gate-fail .btn { display: block; width: 100%; text-align: center; }
+.gate-x { width: 84px; height: 84px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 44px; font-weight: 800; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.gate-fail-title { font-size: 20px; font-weight: 800; margin: 0; }
+.gate-fail p { margin: 0; font-size: 14px; }
+body.gate-locked { overflow: hidden; }
+
 /* Tampilan unduhan + unggah (fungsional, hanya Friday) */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
 .btn { display: inline-block; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); background: #1a1a1a; color: var(--text); font: inherit; font-size: 1rem; cursor: pointer; text-decoration: none; }

@@ -13,6 +13,26 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
+<div id="entry-gate" class="entry-gate">
+  <div class="entry-gate-card">
+    <div id="gate-main" class="gate-main">
+      <img class="entry-gate-logo" src="/arv-v2-stacked.png" alt="ARV supply">
+      <h2>Follow dulu,<br>baru masuk.</h2>
+      <p class="muted">Semua skill di sini gratis — cukup follow TikTok <strong>@normaldayinyk</strong>, terus pintunya kebuka.</p>
+      <a class="btn primary" href="https://www.tiktok.com/@normaldayinyk" target="_blank" rel="noopener">Follow di TikTok ↗</a>
+      <input id="gate-username" class="gate-input" type="text" placeholder="Username TikTok kamu (tanpa @)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="gate-error" class="gate-error hidden">Isi dulu username TikTok kamu.</p>
+      <button id="gate-enter" class="btn" type="button">Cek &amp; masuk →</button>
+    </div>
+    <div id="gate-fail" class="gate-fail hidden">
+      <div class="gate-x">✕</div>
+      <p id="gate-fail-title" class="gate-fail-title">Username tidak ditemukan</p>
+      <p class="muted">Akun TikTok itu nggak ketemu. Cek lagi username-nya, terus follow dulu biar kebuka.</p>
+      <a class="btn primary" href="https://www.tiktok.com/@normaldayinyk" target="_blank" rel="noopener">Follow di TikTok ↗</a>
+      <button id="gate-retry" class="btn" type="button">Coba lagi</button>
+    </div>
+  </div>
+</div>
 <header class="site-header"><div class="site-header-inner">
   <a class="brand-lockup" href="/"><img class="brand-logo-img" src="/arv-v1-horizontal.png" alt="ARV supply"></a>
   <nav class="main-nav"><a href="#showcase">Katalog</a><a href="#tutorial">Tutorial</a></nav>
