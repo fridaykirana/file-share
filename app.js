@@ -86,8 +86,7 @@ function badgeFor(fileName, mime) {
 // Baris skill yang sudah dimuat (id -> row), dipakai halaman detail.
 let SKILL_ROWS = {};
 
-// Produk berbayar yang sedang dibuka di halaman detail (id baris DB atau
-// "dynamic-island-wa-lirik" untuk produk pilot) — dipakai tombol Beli.
+// Produk berbayar yang sedang dibuka di halaman detail (id baris DB) — dipakai tombol Beli.
 let currentPaidProduct = null;
 let currentPaidPrice = 5000;
 
@@ -180,30 +179,23 @@ function renderPills(rows) {
     cats.map((c) => '<button class="pill" type="button" data-cat="' + escapeHtml(c) + '">' + escapeHtml(catLabel(c)) + '</button>').join("");
 }
 
-// Muat katalog dari database lalu render kartu gratis (kartu berbayar statis dipertahankan).
+// Muat katalog dari database lalu render kartu.
 async function loadCatalog() {
   const grid = $("#skill-grid");
   if (!grid) return;
-  const paidCard = $("#paid-card");
   const { data, error } = await sb.from("shared_files")
     .select("*").eq("visible", true).order("created_at", { ascending: true });
-  if (error || !data) return; // gagal muat: kartu berbayar tetap tampil
-  grid.querySelectorAll(".skill-card:not(#paid-card)").forEach((el) => el.remove());
+  if (error || !data) return; // gagal muat
+  grid.querySelectorAll(".skill-card").forEach((el) => el.remove());
   SKILL_ROWS = {};
   data.forEach((row, i) => {
     const card = buildCard(row, i + 1);
     // Stiker BARU! mengikuti skill terbaru (created_at terbesar = baris
     // terakhir karena query order ascending). Bukan hardcode id lagi.
     if (i === data.length - 1) card.classList.add("is-newest");
-    if (paidCard) grid.insertBefore(card, paidCard);
-    else grid.appendChild(card);
+    grid.appendChild(card);
     SKILL_ROWS[row.id] = row;
   });
-  // Nomor kartu berbayar = setelah kartu gratis.
-  if (paidCard) {
-    const num = paidCard.querySelector(".product-meta span:last-child");
-    if (num) num.textContent = String(data.length + 1).padStart(2, "0");
-  }
   renderPills(data);
   initCatalogUI();
   // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
@@ -287,14 +279,10 @@ async function loadAdminList() {
   // Cache baris untuk edit / hapus / ganti status (tanpa fetch ulang).
   ADMIN_ROWS = {};
   data.forEach((r) => { ADMIN_ROWS[r.id] = r; });
-  // skill berbayar tidak ada di tabel shared_files (filenya di bucket privat
-  // paid-files + checkout Midtrans), jadi ditampilkan sebagai baris statis
-  // supaya daftar "sudah tayang" lengkap: 5 gratis + 1 berbayar.
-  // Baris statis ini TIDAK bisa diedit/dihapus/diubah statusnya (produk pilot).
   if (count) {
     const paidDb = data.filter((r) => r.is_paid).length;
     const freeDb = data.length - paidDb;
-    count.textContent = (data.length + 1) + " skill tayang (" + freeDb + " gratis + " + (paidDb + 1) + " berbayar)";
+    count.textContent = data.length + " skill tayang (" + freeDb + " gratis + " + paidDb + " berbayar)";
   }
   wrap.innerHTML = data.map((row, i) => {
     const paidTag = row.is_paid
@@ -315,18 +303,10 @@ async function loadAdminList() {
     '</div>' +
     '<div class="admin-edit-slot"></div>' +
     '</div>';
-  }).join("") +
-  '<div class="admin-row">' +
-  '<div class="admin-row-title"><span class="admin-num">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
-  '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip disc-chip"><i></i>-80%</span> <span class="admin-tag">📷 Custom Foto</span></div>' +
-  '<div class="muted small">Video Lirik • 6,5 KB • Rp5.000 <s>Rp25.000</s> • Tayang 7 Des 2026' +
-  '<br>ID: dynamic-island-wa-lirik • File: dynamic-island-wa-lirik/SKILL.md (bucket privat paid-files)' +
-  '<br>Detail: /?skill=dynamic-island-wa-lirik</div>' +
-  '</div>';
+  }).join("");
 }
 
 // ---------- Edit / Hapus / Ganti status skill (halaman admin) ----------
-// Hanya baris database yang punya tombol. Baris statis pilot tidak bisa.
 
 // Ambil path object di bucket shared-files dari preview_path. preview_path
 // bisa berupa URL publik penuh, path root situs ("/...gif"), atau kosong.
@@ -642,14 +622,6 @@ const SKILL_POINTS = {
     "Cocok buat lagu upbeat",
     "Hasil 9:16 Full HD, cocok buat TikTok & Reels",
   ],
-  "dynamic-island-wa-lirik": [
-    "Lirik muncul kayak notifikasi WhatsApp di Dynamic Island iPhone",
-    "Kamera mini-drone 3D mengorbit & nge-zoom ngikutin lirik",
-    "Bodi iPhone Pro proporsi asli + Lock Screen & Now Playing",
-    "Lirik sinkron vokal presisi 10ms — kata nyala pas dinyanyiin",
-    "Bisa custom pakai foto sendiri atau cover lagu",
-    "Hasil video 9:16 Full HD 1080×1920, 30fps",
-  ],
   "x4p7xavanvi": [
     "Video edit kolase zine/poster 16:9 gaya Tyler the Creator",
     "Kamera 2.5D infinite-canvas — whip-pan, tilt 3D, motion blur",
@@ -681,15 +653,15 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
   $("#dl-paid").classList.toggle("hidden", !paid);
   if (paid) {
     // Harga besar di blok berbayar diisi dari produk yang dibuka
-    // (bukan harga statis pilot) — pilot tetap Rp5.000/Rp25.000.
+    // (bukan harga statis) — diisi dari baris yang dibuka.
     const priceEl = $("#detail-price");
     if (priceEl) {
       priceEl.innerHTML = formatRp(price) + (strike ? " <s>" + formatRp(strike) + "</s>" : "") +
         ' ' + discChip(price, strike);
     }
   } else {
-    // Detail gratis: kosongkan harga statis pilot supaya tidak ada
-    // teks Rp5.000 yang nyangkut di blok tersembunyi.
+    // Detail gratis: kosongkan harga supaya tidak ada
+    // teks harga yang nyangkut di blok tersembunyi.
     const priceEl = $("#detail-price");
     if (priceEl) priceEl.innerHTML = "";
   }
@@ -752,23 +724,6 @@ async function showDownload(id) {
   const btn = $("#dl-button");
   btn.textContent = "Beli — Rp0";
   btn.onclick = () => freeDownload(id, btn);
-}
-
-// Halaman detail skill berbayar (?skill=dynamic-island-wa-lirik).
-function showPaidDetail() {
-  $("#showcase").classList.add("hidden");
-  currentPaidProduct = "dynamic-island-wa-lirik";
-  currentPaidPrice = 5000;
-  fillDetail({
-    preview: "/dynamic-island-wa-lirik-preview.gif",
-    name: "Dynamic Island WA Lirik",
-    meta: "6,5 KB • File .MD • Sekali bayar, file jadi milikmu",
-    desc: "Video lirik 9:16 gaya notifikasi WhatsApp di Dynamic Island iPhone — bisa custom pake foto sendiri.",
-    points: SKILL_POINTS["dynamic-island-wa-lirik"],
-    paid: true,
-    price: 5000,
-    strike: 25000,
-  });
 }
 
 // ---------- Unggah (hanya Friday, pakai token sesi login) ----------
@@ -1116,7 +1071,7 @@ function updateGate(admin) {
         const btn = e.target.closest("[data-act]");
         if (!btn) return;
         const rowEl = btn.closest(".admin-row");
-        if (!rowEl || !rowEl.dataset.id) return; // baris pilot tidak punya tombol
+        if (!rowEl || !rowEl.dataset.id) return; // klik di luar baris
         const act = btn.dataset.act;
         if (act === "cancel-edit") {
           const slot = rowEl.querySelector(".admin-edit-slot");
@@ -1152,11 +1107,6 @@ function updateGate(admin) {
   const id = getFileId();
   if (id) {
     showDownload(id);
-    return;
-  }
-  const skill = params.get("skill");
-  if (skill === "dynamic-island-wa-lirik") {
-    showPaidDetail();
     return;
   }
   await loadCatalog();

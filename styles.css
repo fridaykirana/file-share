@@ -153,7 +153,6 @@ html { scroll-behavior: smooth; }
 .contact-band { position: relative; }
 .deco-boom { width: 130px; position: absolute; top: -64px; right: 48px; transform: rotate(10deg); z-index: 3; pointer-events: none; }
 .deco-crash { width: 120px; position: absolute; bottom: -34px; right: 24px; transform: rotate(-8deg); z-index: 3; pointer-events: none; }
-#paid-card { position: relative; }
 .gate-mascot { position: absolute; top: -42px; right: -28px; width: 110px; transform: rotate(8deg); z-index: 2; pointer-events: none; }
 .gate-mascot-left { position: absolute; top: -42px; left: -28px; width: 110px; transform: rotate(-8deg); z-index: 2; pointer-events: none; }
 /* Wajah anak kucing ngintip di atas contact band */
