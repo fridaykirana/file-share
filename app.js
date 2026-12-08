@@ -66,6 +66,56 @@ function catLabel(slug) {
 function catSlug(label) {
   return (label || "Video Lirik").trim().toLowerCase().replace(/\s+/g, "-") || "video-lirik";
 }
+// Kategori di form upload/edit: <select> (bisa diklik, jalan di iOS —
+// datalist <input list> panahnya tidak bisa diklik di Safari iPhone) +
+// opsi "＋ Kategori baru…" yang memunculkan kolom ketik sendiri.
+// readCatValue: kalau pilih "baru", pakai isi kolom ketik; kalau tidak,
+// pakai nilai select. bindCatSelect: tampilkan/sembunyikan kolom ketik.
+function readCatValue(selectId, customId) {
+  const sel = $(selectId);
+  if (!sel) return "video-lirik";
+  if (sel.value === "__new__") {
+    const custom = $(customId);
+    return catSlug(custom ? custom.value : "");
+  }
+  return catSlug(sel.value);
+}
+function bindCatSelect(selectId, customId) {
+  const sel = $(selectId);
+  const custom = $(customId);
+  if (!sel || !custom) return;
+  sel.addEventListener("change", () => {
+    const isNew = sel.value === "__new__";
+    custom.classList.toggle("hidden", !isNew);
+    if (isNew) custom.focus();
+  });
+}
+// Opsi <select> kategori untuk form edit: kategori yang sudah ada +
+// kategori baris ini + "＋ Kategori baru…".
+function catSelectOptions(currentLabel) {
+  const labels = [...new Set(Object.values(ADMIN_ROWS || {}).map((r) => catLabel(r.category || "video-lirik")))];
+  if (!labels.includes("Video Lirik")) labels.unshift("Video Lirik");
+  if (!labels.includes("Mixed Media")) labels.push("Mixed Media");
+  if (currentLabel && !labels.includes(currentLabel)) labels.push(currentLabel);
+  return labels.map((l) => '<option value="' + escapeHtml(l) + '"' + (l === currentLabel ? " selected" : "") + '>' + escapeHtml(l) + '</option>').join("") +
+    '<option value="__new__">＋ Kategori baru…</option>';
+}
+// Isi ulang semua <select> kategori dengan kategori yang sudah ada di
+// database (supaya kategori baru yang bos buat muncul sebagai pilihan),
+// sambil mempertahankan opsi "＋ Kategori baru…" di akhir.
+function refreshCatSelects(cats) {
+  const labels = [...new Set((cats || []).map((c) => catLabel(c)))];
+  if (!labels.includes("Video Lirik")) labels.unshift("Video Lirik");
+  if (!labels.includes("Mixed Media")) labels.push("Mixed Media");
+  ["#up-cat", "#up-cat-paid"].forEach((id) => {
+    const sel = $(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = labels.map((l) => '<option value="' + escapeHtml(l) + '"' + (l === catLabel(cur) ? " selected" : "") + '>' + escapeHtml(l) + '</option>').join("") +
+      '<option value="__new__">＋ Kategori baru…</option>';
+    if (cur === "__new__") sel.value = "__new__";
+  });
+}
 // Kategori yang punya tombol tutorial: Video Lirik dan Mixed Media —
 // keduanya dipasang dan dipanggil lewat Gemini (menu Tugas) dengan cara
 // yang sama, hanya perintahnya yang beda.
@@ -90,10 +140,11 @@ let SKILL_ROWS = {};
 let currentPaidProduct = null;
 let currentPaidPrice = 5000;
 
-// Harga rupiah gaya Indonesia: 5000 -> "Rp5.000".
+// Harga rupiah gaya bos: R besar, p kecil, titik setelah Rp, angka polos
+// tanpa pemisah ribuan: 5000 -> "Rp.5000", 0 -> "Rp.0".
 function formatRp(n) {
   const v = Math.round(Number(n) || 0);
-  return "Rp" + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return "Rp." + String(v);
 }
 
 // Chip diskon gaya starburst FREE: "80%" dari harga coret. Tanpa harga
@@ -161,11 +212,11 @@ function buildCard(row, num) {
     '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
     '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
     // Kartu gratis: tampilkan HARGA (bukan ukuran file — bos 12:44 WIB:
-    // 'size file itu gak penting'). Harga Rp0 + coret Rp25.000, sama
-    // seperti pola kartu berbayar (Rp5.000 coret Rp25.000). Coret 25k
+    // 'size file itu gak penting'). Harga Rp.0 + coret Rp.25000, sama
+    // seperti pola kartu berbayar (Rp.5000 coret Rp.25000). Coret 25k
     // disamakan untuk semua skill gratis.
     '<div class="product-bottom"><span class="product-price">' + formatRp(0) + ' <s>' + formatRp(25000) + '</s></span><span class="status-chip"><i></i>FREE</span></div>' + soldHtml +
-    '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp0</a>' +
+    '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp.0</a>' +
     tutor +
     '</div>';
   return el;
@@ -234,8 +285,11 @@ function isAdmin(session) {
 // tetap jadi pengaman terakhir kalau ada yang lolos dari UI ini.
 function updateAuthUI(session) {
   const admin = isAdmin(session);
+  // Link "Admin" di footer SELALU tampil (jangan disembunyikan saat sudah
+  // login) — supaya admin yang sedang di halaman utama bisa kembali ke
+  // halaman admin. Kalau belum login, link yang sama membuka halaman login.
   const loginBtn = $("#auth-login");
-  if (loginBtn) loginBtn.classList.toggle("hidden", admin);
+  if (loginBtn) loginBtn.classList.remove("hidden");
   const logoutBtn = $("#auth-logout");
   if (logoutBtn) logoutBtn.classList.toggle("hidden", !admin);
   const status = $("#auth-status");
@@ -304,6 +358,8 @@ async function loadAdminList() {
     '<div class="admin-edit-slot"></div>' +
     '</div>';
   }).join("");
+  // Isi ulang pilihan kategori di form upload (supaya kategori baru muncul).
+  refreshCatSelects(data.map((r) => r.category || "video-lirik"));
 }
 
 // ---------- Edit / Hapus / Ganti status skill (halaman admin) ----------
@@ -350,7 +406,8 @@ function openEditForm(rowEl, row) {
     '<form class="admin-edit">' +
     '<label>Nama skill *<input type="text" data-f="title" maxlength="60" value="' + escapeHtml(row.title || "") + '"></label>' +
     '<label>Deskripsi singkat (1 kalimat) *<input type="text" data-f="desc" maxlength="140" value="' + escapeHtml(row.description || "") + '"></label>' +
-    '<label>Kategori<input type="text" data-f="cat" list="cat-list" maxlength="30" value="' + escapeHtml(catLabel(row.category)) + '"></label>' +
+    '<label>Kategori<select data-f="cat">' + catSelectOptions(catLabel(row.category)) + '</select>' +
+    '<input type="text" data-f="cat-custom" maxlength="30" placeholder="Tulis kategori baru" class="hidden" style="margin-top:6px"></label>' +
     '<label class="check-row"><input type="checkbox" data-f="custom-foto"' + (row.custom_foto ? " checked" : "") + '> Bisa custom pakai foto sendiri</label>' +
     '<label>Kelebihan skill (satu poin satu baris)<textarea data-f="points" rows="3" maxlength="600">' + escapeHtml(points) + '</textarea></label>' +
     '<label>Gambar preview baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="preview" accept="image/*"></label>' +
@@ -363,6 +420,16 @@ function openEditForm(rowEl, row) {
     '<p class="admin-edit-status"></p>' +
     '</form>';
   slot.querySelector("form").addEventListener("submit", (e) => submitEditForm(e, rowEl, row));
+  // Dropdown kategori di form edit (select + kolom ketik untuk kategori baru).
+  const editCatSel = slot.querySelector('[data-f="cat"]');
+  const editCatCustom = slot.querySelector('[data-f="cat-custom"]');
+  if (editCatSel && editCatCustom) {
+    editCatSel.addEventListener("change", () => {
+      const isNew = editCatSel.value === "__new__";
+      editCatCustom.classList.toggle("hidden", !isNew);
+      if (isNew) editCatCustom.focus();
+    });
+  }
 }
 
 async function submitEditForm(e, rowEl, row) {
@@ -373,7 +440,9 @@ async function submitEditForm(e, rowEl, row) {
   const setErr = (msg) => { status.textContent = "❌ " + msg; status.classList.add("err"); };
   const title = q("title").value.trim();
   const desc = q("desc").value.trim();
-  const cat = catSlug(q("cat").value);
+  const catSel = q("cat");
+  const catCustom = q("cat-custom");
+  const cat = catSel.value === "__new__" ? catSlug(catCustom ? catCustom.value : "") : catSlug(catSel.value);
   const points = q("points").value.split("\n").map((s) => s.trim()).filter(Boolean);
   const customFoto = q("custom-foto").checked;
   const newPreview = q("preview").files[0] || null;
@@ -510,7 +579,7 @@ function openToggleForm(rowEl, row) {
   const body = toPaid
     ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" placeholder="cth: 5000"></label>' +
       '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" placeholder="cth: 25000"></label>'
-    : '<p style="font-weight:700">Jadikan skill ini GRATIS? Pengunjung bisa mengunduhnya lewat tombol Beli — Rp0 (tanpa bayar).</p>';
+    : '<p style="font-weight:700">Jadikan skill ini GRATIS? Pengunjung bisa mengunduhnya lewat tombol Beli — Rp.0 (tanpa bayar).</p>';
   const submitLabel = toPaid ? "Jadikan Berbayar" : "Ya, jadikan gratis";
   slot.innerHTML =
     '<form class="admin-edit">' + body +
@@ -722,7 +791,7 @@ async function showDownload(id) {
   // skill gratis diunduh lewat signed URL dari free-download (file tinggal
   // di bucket privat paid-files, bukan URL publik langsung).
   const btn = $("#dl-button");
-  btn.textContent = "Beli — Rp0";
+  btn.textContent = "Beli — Rp.0";
   btn.onclick = () => freeDownload(id, btn);
 }
 
@@ -770,7 +839,7 @@ async function submitSkillUpload(e, paid) {
   const preview = $("#up-preview" + p).files[0] || null;
   const title = $("#up-title" + p).value.trim();
   const desc = $("#up-desc" + p).value.trim();
-  const cat = catSlug($("#up-cat" + p).value);
+  const cat = readCatValue("#up-cat" + p, "#up-cat" + p + "-custom");
   const points = $("#up-points" + p).value.split("\n").map((s) => s.trim()).filter(Boolean);
   const customFoto = $("#up-custom-foto" + p).checked;
   let price = null;
@@ -855,6 +924,8 @@ async function submitSkillUpload(e, paid) {
     else await loadCatalog();
     e.target.reset();
     $("#up-cat" + p).value = "Video Lirik";
+    const customReset = $("#up-cat" + p + "-custom");
+    if (customReset) { customReset.classList.add("hidden"); customReset.value = ""; }
   } catch (err) {
     st.setText("❌ " + err.message);
     st.el.querySelector(".progress > div").style.background = "#ef4444";
@@ -1063,6 +1134,9 @@ function updateGate(admin) {
     if (form) form.addEventListener("submit", (e) => submitSkillUpload(e, false));
     const formPaid = $("#upload-form-paid");
     if (formPaid) formPaid.addEventListener("submit", (e) => submitSkillUpload(e, true));
+    // Dropdown kategori (select + kolom ketik untuk kategori baru).
+    bindCatSelect("#up-cat", "#up-cat-custom");
+    bindCatSelect("#up-cat-paid", "#up-cat-paid-custom");
     // Delegasi klik tombol Edit / Hapus / Jadikan Berbayar / Jadikan Gratis
     // di daftar admin (baris dirender ulang tiap loadAdminList).
     const adminList = $("#admin-list");
@@ -1144,9 +1218,9 @@ function initCatalogUI() {
   }
 
   if (search && !catalogUIBound) search.addEventListener("input", applyFilter);
-  // Tombol "Beli — Rp0" di kartu katalog kini tautan ke halaman detail
-  // (sama seperti "Beli — Rp5.000"); unduhan gratis hanya dari tombol
-  // "Beli — Rp0" di halaman detail (#dl-button, onclick freeDownload).
+  // Tombol "Beli — Rp.0" di kartu katalog kini tautan ke halaman detail
+  // (sama seperti "Beli — Rp.5000"); unduhan gratis hanya dari tombol
+  // "Beli — Rp.0" di halaman detail (#dl-button, onclick freeDownload).
   const pills = [...document.querySelectorAll(".pill")];
   for (const pill of pills) {
     pill.addEventListener("click", () => {
@@ -1176,7 +1250,7 @@ function initCatalogUI() {
   }
 }
 
-// ---------- Unduh skill GRATIS (Beli Rp0) ----------
+// ---------- Unduh skill GRATIS (Beli Rp.0) ----------
 // File skill gratis tinggal di bucket PRIVAT paid-files (sama seperti
 // berbayar) — unduhan lewat signed URL 10 menit dari Edge Function
 // free-download, tanpa Midtrans dan tanpa pembayaran. Gerbang follow

@@ -56,11 +56,11 @@
   <p id="dl-desc" class="detail-desc"></p>
   <ul id="dl-points" class="detail-points"></ul>
   <div id="dl-free">
-    <button id="dl-button" class="btn-beli" type="button">Beli — Rp0</button>
+    <button id="dl-button" class="btn-beli" type="button">Beli — Rp.0</button>
   </div>
   <div id="dl-paid" class="hidden">
-    <p class="detail-price" id="detail-price">Rp5.000 <s>Rp25.000</s> <span class="status-chip disc-chip"><i></i>-80%</span></p>
-    <button class="btn-beli" id="btn-beli" type="button">Beli — Rp5.000</button>
+    <p class="detail-price" id="detail-price">Rp.5000 <s>Rp.25000</s> <span class="status-chip disc-chip"><i></i>-80%</span></p>
+    <button class="btn-beli" id="btn-beli" type="button">Beli — Rp.5000</button>
     <p class="paid-note hidden" id="paid-note"></p>
   </div>
   <a class="btn-tutor" id="dl-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
@@ -113,7 +113,7 @@
         <h3>Cara pakai skill</h3>
         <p class="tutor-desc">Berlaku untuk semua skill Video Lirik dan Mixed Media.</p>
         <ol class="tutor-steps">
-          <li>Ketuk <strong>Beli — Rp0</strong> di katalog untuk buka halaman detail, lalu ketuk <strong>Beli — Rp0</strong> di sana — file langsung terunduh.<br><img class="tutor-step-img" src="/tutorial-step-download.jpg" alt="Ketuk tombol Beli di katalog" loading="lazy"><br>Skill berbayar: ketuk Beli di halaman detail, bayar via QRIS, lalu unduh.</li>
+          <li>Ketuk <strong>Beli — Rp.0</strong> di katalog untuk buka halaman detail, lalu ketuk <strong>Beli — Rp.0</strong> di sana — file langsung terunduh.<br><img class="tutor-step-img" src="/tutorial-step-download.jpg" alt="Ketuk tombol Beli di katalog" loading="lazy"><br>Skill berbayar: ketuk Beli di halaman detail, bayar via QRIS, lalu unduh.</li>
           <li>Di Gemini, ketuk <strong>Tugas</strong> (bukan Obrolan).<br><img class="tutor-step-img" src="/tutorial-step-tugas.jpg" alt="Ketuk menu Tugas di aplikasi Gemini" loading="lazy"></li>
           <li>Kirim file skill (.md) ke Gemini, lalu ketik: <span class="prompt-box">install skill ini</span></li>
           <li>Siapkan bahannya: lagu (Lirik Coding); lirik + foto/wallpaper (UI Lirik, Dreamcore, Dynamic Island); lagu + foto (Mixed Kinetik Media).</li>
@@ -172,11 +172,12 @@
           <input id="up-desc" type="text" maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
         </label>
         <label>Kategori
-          <input id="up-cat" type="text" list="cat-list" value="Video Lirik" maxlength="30">
-          <datalist id="cat-list">
-            <option value="Video Lirik"></option>
-            <option value="Mixed Media"></option>
-          </datalist>
+          <select id="up-cat">
+            <option value="Video Lirik">Video Lirik</option>
+            <option value="Mixed Media">Mixed Media</option>
+            <option value="__new__">＋ Kategori baru…</option>
+          </select>
+          <input id="up-cat-custom" type="text" maxlength="30" placeholder="Tulis kategori baru" class="hidden" style="margin-top:6px">
         </label>
         <label class="check-row"><input id="up-custom-foto" type="checkbox"> Bisa custom pakai foto sendiri</label>
         <label>Kelebihan skill (opsional — satu poin satu baris)
@@ -201,7 +202,12 @@
           <input id="up-desc-paid" type="text" maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
         </label>
         <label>Kategori
-          <input id="up-cat-paid" type="text" list="cat-list" value="Video Lirik" maxlength="30">
+          <select id="up-cat-paid">
+            <option value="Video Lirik">Video Lirik</option>
+            <option value="Mixed Media">Mixed Media</option>
+            <option value="__new__">＋ Kategori baru…</option>
+          </select>
+          <input id="up-cat-paid-custom" type="text" maxlength="30" placeholder="Tulis kategori baru" class="hidden" style="margin-top:6px">
         </label>
         <label class="check-row"><input id="up-custom-foto-paid" type="checkbox"> Bisa custom pakai foto sendiri</label>
         <label>Harga tayang (Rp) *

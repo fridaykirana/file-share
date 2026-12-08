@@ -241,7 +241,7 @@ html { scroll-behavior: smooth; }
 .product-desc { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.5; }
 .product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 0; }
 .product-bottom .status-chip { margin-left: auto; }
-.product-price { font-family: "Bangers", "Comic Neue", cursive; font-size: 22px; letter-spacing: .03em; white-space: nowrap; }
+.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700; font-size: 22px; letter-spacing: .03em; white-space: nowrap; }
 .product-price s { color: var(--dim); font-size: 15px; margin-left: 4px; }
 /* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga.
    Baris sendiri di bawah harga, mepet (margin kecil). */
@@ -284,7 +284,7 @@ html { scroll-behavior: smooth; }
   border-radius: 12px; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; width: 100%;
 }
 .btn-unduh { background: var(--mint); color: var(--ink); }
-.btn-beli { background: var(--gold); color: var(--ink); }
+.btn-beli { background: var(--gold); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700; }
 .btn-tutor { background: var(--paper); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-size: 14px; font-weight: 700; }
 .btn-unduh:hover, .btn-beli:hover, .btn-tutor:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .btn-unduh:active, .btn-beli:active, .btn-tutor:active { transform: translate(3px, 3px); box-shadow: none; }
@@ -411,7 +411,7 @@ body.detail-mode .contact-band { display: none; }
 .detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
 .detail-points li { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--text); padding-left: 26px; position: relative; }
 .detail-points li::before { content: "★"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
-.detail-price { font-family: "Bangers", "Comic Neue", cursive; font-size: 30px; letter-spacing: .03em; margin: 16px 0 4px; }
+.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700; font-size: 30px; letter-spacing: .03em; margin: 16px 0 4px; }
 .detail-price s { color: var(--dim); font-size: 18px; margin-left: 6px; }
 #download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
 #download-view .btn-tutor { margin-top: 10px; }
