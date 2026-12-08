@@ -36,6 +36,8 @@ function randomId(len = 12) {
 }
 
 function formatBytes(n) {
+  // Null / bukan angka (baris DB tidak lengkap) jangan jadi "null B".
+  if (n == null || isNaN(n)) return "—";
   if (n < 1024) return n + " B";
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
   if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " MB";
@@ -43,7 +45,11 @@ function formatBytes(n) {
 }
 
 function formatDate(iso) {
-  return new Date(iso).toLocaleString("id-ID", {
+  // Null / tanggal tidak valid jangan jadi "1 Jan 1970" (epoch).
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleString("id-ID", {
     day: "numeric", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
@@ -767,9 +773,17 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
   if (preview) {
     img.src = preview;
     img.hidden = false;
+    img.style.display = "block";
     icon.style.display = "none";
   } else {
+    // Sembunyikan gambar pakai style.display, BUKAN cuma atribut hidden:
+    // CSS .detail-preview punya display:block yang menimpa atribut hidden,
+    // sehingga <img> tanpa src tetap tampil sebagai gambar rusak di halaman
+    // "File tidak ditemukan" (bug 2026-12-08). Hapus juga src lama supaya
+    // tidak ada gambar skill lain yang nyangkut dari halaman sebelumnya.
+    img.removeAttribute("src");
     img.hidden = true;
+    img.style.display = "none";
     icon.style.display = "";
   }
   $("#dl-name").textContent = name;
@@ -841,7 +855,12 @@ async function showDownload(id) {
       showTutorial: hasTutorial(data.category),
     });
     const buyBtn = $("#btn-beli");
-    if (buyBtn) buyBtn.textContent = "Beli — " + formatRp(data.price);
+    // Jangan timpa teks tombol kalau sedang ada pengecekan/pembayaran
+    // berjalan (tombol disabled). Kalau tidak, showDownload yang async
+    // akan menimpa "Memeriksa pembayaran…" jadi "Beli — Rp.5000" padahal
+    // tombolnya tetap disabled — kelihatan bisa diklik padahal tidak
+    // (bug 2026-12-08).
+    if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
     return;
   }
   currentPaidProduct = null;
@@ -886,7 +905,9 @@ function uploadFileXHR(file, path, onProgress, bucket) {
 }
 
 function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({
+  // Null-safe: satu baris dengan title DAN file_name null tidak boleh
+  // meledakkan seluruh katalog (bug 2026-12-08: escapeHtml(null) throw).
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
 }
@@ -1406,10 +1427,29 @@ async function freeDownload(fileId, btn) {
     btn.textContent = "Beli — " + formatRp(currentPaidPrice);
   }
   async function poll(orderId, product) {
+    // Gagal cek berturut-turut (backend mati / order tidak ada): jangan
+    // polling diam-diam sampai 15 menit tanpa kabar (kelemahan 2026-12-08).
+    let failCount = 0;
     for (let i = 0; i < POLL_MAX; i++) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       let st = {};
       try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
+      if (!st || typeof st.status === "undefined") {
+        // Order tidak ditemukan = pasti, tidak usah ditunggu.
+        if (st && st.error === "order_not_found") {
+          showNote("Order tidak ditemukan. Silakan coba beli lagi.");
+          resetBuyButton();
+          return false;
+        }
+        failCount++;
+        if (failCount >= 3) {
+          showNote("Tidak bisa memeriksa pembayaran (server tidak merespons). Coba muat ulang halaman ini.");
+          resetBuyButton();
+          return false;
+        }
+        continue;
+      }
+      failCount = 0;
       if (st.status === "paid" && st.download_token) {
         // Pastikan order ini untuk skill di halaman ini (check-order
         // mengembalikan product; kalau belum ada, pakai product yang
@@ -1495,6 +1535,13 @@ async function freeDownload(fileId, btn) {
       return;
     }
     try {
+      // Simpan order PER PRODUK (map JSON), supaya beli 2 skill dalam satu
+      // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
+      // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
+      // Kunci tunggal lama tetap ditulis sebagai fallback.
+      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+      orders[product] = data.order_id;
+      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
       sessionStorage.setItem("arv-paid-order", data.order_id);
       sessionStorage.setItem("arv-paid-product", product);
     } catch (e) {}
@@ -1507,29 +1554,34 @@ async function freeDownload(fileId, btn) {
   // Kembali dari Midtrans: finish redirect membawa ?order_id=...
   const params = new URLSearchParams(location.search);
   const retOrder = params.get("order_id");
-  let saved = null;
-  let savedProduct = null;
-  try {
-    saved = sessionStorage.getItem("arv-paid-order");
-    savedProduct = sessionStorage.getItem("arv-paid-product");
-  } catch (e) {}
+  const pageProduct = getFileId();
   // Pulihkan pembelian dari tab ini juga kalau halaman di-refresh polos
   // (?f=... tanpa ?order_id= / ?paid=1): order tersimpan di sessionStorage
   // saat klik Beli, jadi tetap bisa dicek. Sebelumnya syarat ?paid=1 bikin
   // refresh polos tidak pulih sama sekali (bos 2026-12-08).
-  // Hanya pulihkan order tersimpan kalau order itu memang untuk skill di
-  // halaman ini. Kalau tidak, pembelian skill A akan membuat halaman skill B
-  // tampil "Sudah dibeli" dan mengunduh file skill A (bug 2026-12-08).
-  // Pakai getFileId() (id dari URL, tersedia sinkron) — currentPaidProduct
-  // masih null saat initPaidBuy jalan karena showDownload-nya async.
-  const pageProduct = getFileId();
-  const savedForThisProduct = saved && savedProduct === pageProduct;
-  const toCheck = retOrder || (savedForThisProduct ? saved : null);
+  // Cari order untuk skill di halaman ini dari map per-produk; fallback ke
+  // kunci tunggal lama (order sebelum perubahan ini). Hanya pulihkan kalau
+  // order itu memang untuk skill ini — kalau tidak, pembelian skill A akan
+  // membuat halaman skill B tampil "Sudah dibeli" dan mengunduh file skill A
+  // (bug 2026-12-08). Pakai getFileId() (id dari URL, tersedia sinkron) —
+  // currentPaidProduct masih null saat initPaidBuy jalan karena showDownload-nya async.
+  let saved = null;
+  try {
+    const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+    if (orders && orders[pageProduct]) {
+      saved = orders[pageProduct];
+    } else {
+      const oldSaved = sessionStorage.getItem("arv-paid-order");
+      const oldProduct = sessionStorage.getItem("arv-paid-product");
+      if (oldSaved && oldProduct === pageProduct) saved = oldSaved;
+    }
+  } catch (e) {}
+  const toCheck = retOrder || saved;
   if (toCheck) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
     btn.textContent = "Memeriksa pembayaran…";
-    poll(toCheck, savedProduct || currentPaidProduct);
+    poll(toCheck, pageProduct || currentPaidProduct);
   }
 })();
 
