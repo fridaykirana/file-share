@@ -192,6 +192,9 @@ async function loadCatalog() {
   SKILL_ROWS = {};
   data.forEach((row, i) => {
     const card = buildCard(row, i + 1);
+    // Stiker BARU! mengikuti skill terbaru (created_at terbesar = baris
+    // terakhir karena query order ascending). Bukan hardcode id lagi.
+    if (i === data.length - 1) card.classList.add("is-newest");
     if (paidCard) grid.insertBefore(card, paidCard);
     else grid.appendChild(card);
     SKILL_ROWS[row.id] = row;
@@ -284,7 +287,7 @@ async function loadAdminList() {
   // Cache baris untuk edit / hapus / ganti status (tanpa fetch ulang).
   ADMIN_ROWS = {};
   data.forEach((r) => { ADMIN_ROWS[r.id] = r; });
-  // Skill berbayar tidak ada di tabel shared_files (filenya di bucket privat
+  // skill berbayar tidak ada di tabel shared_files (filenya di bucket privat
   // paid-files + checkout Midtrans), jadi ditampilkan sebagai baris statis
   // supaya daftar "sudah tayang" lengkap: 5 gratis + 1 berbayar.
   // Baris statis ini TIDAK bisa diedit/dihapus/diubah statusnya (produk pilot).
@@ -315,7 +318,7 @@ async function loadAdminList() {
   }).join("") +
   '<div class="admin-row">' +
   '<div class="admin-row-title"><span class="admin-num">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
-  '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip disc-chip"><i></i>-80%</span></div>' +
+  '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip disc-chip"><i></i>-80%</span> <span class="admin-tag">📷 Custom Foto</span></div>' +
   '<div class="muted small">Video Lirik • 6,5 KB • Rp5.000 <s>Rp25.000</s> • Tayang 7 Des 2026' +
   '<br>ID: dynamic-island-wa-lirik • File: dynamic-island-wa-lirik/SKILL.md (bucket privat paid-files)' +
   '<br>Detail: /?skill=dynamic-island-wa-lirik</div>' +
@@ -360,13 +363,13 @@ function openEditForm(rowEl, row) {
   if (!slot) return;
   const points = (row.points || []).join("\n");
   const priceFields = row.is_paid
-    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" required min="1000" step="500" value="' + (row.price || "") + '"></label>' +
-      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" min="0" step="500" value="' + (row.strike_price || "") + '"></label>'
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" value="' + (row.price || "") + '"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" value="' + (row.strike_price || "") + '"></label>'
     : "";
   slot.innerHTML =
     '<form class="admin-edit">' +
-    '<label>Nama skill *<input type="text" data-f="title" required maxlength="60" value="' + escapeHtml(row.title || "") + '"></label>' +
-    '<label>Deskripsi singkat (1 kalimat) *<input type="text" data-f="desc" required maxlength="140" value="' + escapeHtml(row.description || "") + '"></label>' +
+    '<label>Nama skill *<input type="text" data-f="title" maxlength="60" value="' + escapeHtml(row.title || "") + '"></label>' +
+    '<label>Deskripsi singkat (1 kalimat) *<input type="text" data-f="desc" maxlength="140" value="' + escapeHtml(row.description || "") + '"></label>' +
     '<label>Kategori<input type="text" data-f="cat" list="cat-list" maxlength="30" value="' + escapeHtml(catLabel(row.category)) + '"></label>' +
     '<label class="check-row"><input type="checkbox" data-f="custom-foto"' + (row.custom_foto ? " checked" : "") + '> Bisa custom pakai foto sendiri</label>' +
     '<label>Kelebihan skill (satu poin satu baris)<textarea data-f="points" rows="3" maxlength="600">' + escapeHtml(points) + '</textarea></label>' +
@@ -405,6 +408,7 @@ async function submitEditForm(e, rowEl, row) {
   }
   if (!title || !desc) { setErr("Nama dan deskripsi wajib diisi."); return; }
   if (newFile) {
+    if (!/\.(md|zip)$/i.test(newFile.name)) { setErr("File harus .md atau .zip."); return; }
     if (newFile.size > MAX_BYTES) { setErr("File skill lebih dari 100 MB."); return; }
     if (newFile.size === 0) { setErr("File skill kosong."); return; }
   }
@@ -475,9 +479,20 @@ async function deleteSkill(rowEl, row) {
   if (!btn.classList.contains("armed")) {
     document.querySelectorAll(".admin-btn.del.armed").forEach((b) => {
       b.classList.remove("armed"); b.textContent = "🗑 Hapus";
+      const c = b.parentElement.querySelector('[data-act="cancel-del"]');
+      if (c) c.remove();
     });
     btn.classList.add("armed");
     btn.textContent = "Yakin hapus?";
+    // Tombol Batal di sampingnya (batalkan persenjataan).
+    if (!rowEl.querySelector('[data-act="cancel-del"]')) {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "admin-btn";
+      cancel.dataset.act = "cancel-del";
+      cancel.textContent = "Batal";
+      btn.after(cancel);
+    }
     return;
   }
   btn.disabled = true;
@@ -490,6 +505,8 @@ async function deleteSkill(rowEl, row) {
     btn.disabled = false;
     btn.classList.remove("armed");
     btn.textContent = "🗑 Hapus";
+    const c = rowEl.querySelector('[data-act="cancel-del"]');
+    if (c) c.remove();
     return;
   }
   const warns = [];
@@ -511,8 +528,8 @@ function openToggleForm(rowEl, row) {
   if (!slot) return;
   const toPaid = !row.is_paid;
   const body = toPaid
-    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" required min="1000" step="500" placeholder="cth: 5000"></label>' +
-      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" min="0" step="500" placeholder="cth: 25000"></label>'
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" placeholder="cth: 5000"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" placeholder="cth: 25000"></label>'
     : '<p style="font-weight:700">Jadikan skill ini GRATIS? Pengunjung bisa mengunduhnya lewat tombol Beli — Rp0 (tanpa bayar).</p>';
   const submitLabel = toPaid ? "Jadikan Berbayar" : "Ya, jadikan gratis";
   slot.innerHTML =
@@ -670,6 +687,11 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
       priceEl.innerHTML = formatRp(price) + (strike ? " <s>" + formatRp(strike) + "</s>" : "") +
         ' ' + discChip(price, strike);
     }
+  } else {
+    // Detail gratis: kosongkan harga statis pilot supaya tidak ada
+    // teks Rp5.000 yang nyangkut di blok tersembunyi.
+    const priceEl = $("#detail-price");
+    if (priceEl) priceEl.innerHTML = "";
   }
   const tutor = $("#dl-tutor");
   if (tutor) tutor.classList.toggle("hidden", showTutorial === false);
@@ -696,7 +718,7 @@ async function showDownload(id) {
   const desc = (data.description || "").trim() ||
     (card ? (card.querySelector(".product-desc") || {}).textContent || "" : "");
   const points = (data.points && data.points.length ? data.points : null) || SKILL_POINTS[id] || [];
-  // Skill berbayar dari database: tampilkan blok Beli (bukan Unduh) dengan
+  // skill berbayar dari database: tampilkan blok Beli (bukan Unduh) dengan
   // harga dari baris. File-nya TIDAK pernah ditautkan langsung ke publik.
   if (data.is_paid) {
     currentPaidProduct = id;
@@ -725,7 +747,7 @@ async function showDownload(id) {
     points,
     showTutorial: hasTutorial(data.category),
   });
-  // Skill gratis diunduh lewat signed URL dari free-download (file tinggal
+  // skill gratis diunduh lewat signed URL dari free-download (file tinggal
   // di bucket privat paid-files, bukan URL publik langsung).
   const btn = $("#dl-button");
   btn.textContent = "Beli — Rp0";
@@ -811,7 +833,14 @@ async function submitSkillUpload(e, paid) {
       return;
     }
   }
-  if (!file || !title || !desc) return;
+  if (!file || !title || !desc) {
+    uploadStatus("❌ File, nama, dan deskripsi wajib diisi.", true);
+    return;
+  }
+  if (!/\.(md|zip)$/i.test(file.name)) {
+    uploadStatus("❌ File harus .md atau .zip.", true);
+    return;
+  }
   if (file.size > MAX_BYTES) {
     uploadStatus("❌ File skill lebih dari 100 MB.", true);
     return;
@@ -1041,8 +1070,14 @@ function updateGate(admin) {
 
 // ---------- Init ----------
 (async function init() {
+  // Keluar: sesudah sign-out, kembalikan tampilan admin ke kartu login.
+  // (Bug audit admin 2026-12-08: sebelumnya panel admin tetap terlihat
+  // dan interaktif setelah logout, karena updateAuthUI tidak memanggil
+  // showAdmin. Data tetap aman — aksi tanpa sesi ditolak RLS — tapi UI
+  // menyesatkan.)
   $("#auth-logout").addEventListener("click", async () => {
     await sb.auth.signOut();
+    if (new URLSearchParams(location.search).has("admin")) showAdmin(null);
   });
   const adminLoginBtn = $("#admin-login-btn");
   if (adminLoginBtn) adminLoginBtn.addEventListener("click", () => {
@@ -1086,6 +1121,12 @@ function updateGate(admin) {
         if (act === "cancel-edit") {
           const slot = rowEl.querySelector(".admin-edit-slot");
           if (slot) slot.innerHTML = "";
+          return;
+        }
+        if (act === "cancel-del") {
+          const delBtn = rowEl.querySelector('[data-act="del"].armed');
+          if (delBtn) { delBtn.classList.remove("armed"); delBtn.textContent = "🗑 Hapus"; }
+          btn.remove();
           return;
         }
         const row = ADMIN_ROWS[rowEl.dataset.id];

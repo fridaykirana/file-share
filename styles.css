@@ -94,14 +94,14 @@ html { scroll-behavior: smooth; }
 .hero-wrap { padding: 0 32px; }
 .hero-panel {
   position: relative; overflow: hidden; max-width: 960px; margin: 28px auto 0;
-  aspect-ratio: 16 / 9; background: var(--ink);
+  aspect-ratio: 16 / 9; background: var(--ink) url("/assets/comic/hero_poster_frame.jpg") center / cover no-repeat;
   border: 3px solid var(--ink); border-radius: 20px;
   box-shadow: 8px 8px 0 var(--ink);
 }
 /* Video + tombol bergerak sebagai satu lapis (data-speed di .hero-video);
    video dibesarkan 108% supaya tidak ada celah di tepi saat bergeser */
 .hero-video { position: absolute; inset: 0; will-change: transform; }
-.hero-video-el { position: absolute; left: 50%; top: 50%; width: 108%; height: 108%; object-fit: cover; transform: translate(-50%, -50%); display: block; background: var(--ink); }
+.hero-video-el { position: absolute; left: 50%; top: 50%; width: 108%; height: 108%; object-fit: cover; transform: translate(-50%, -50%); display: block; background: var(--ink) url("/assets/comic/hero_poster_frame.jpg") center / cover no-repeat; }
 .hero-video-btns { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: center; gap: 14px; padding: 0 16px; }
 /* Tombol komik di atas video — awalan .hero-panel supaya menang atas aturan
    .btn-tutor (display:block; width:100%; font 14px) */
@@ -202,9 +202,9 @@ html { scroll-behavior: smooth; }
 .skill-card:nth-child(odd) { transform: rotate(-.8deg); }
 .skill-card:nth-child(even) { transform: rotate(.7deg); }
 .skill-card:nth-child(odd):hover, .skill-card:nth-child(even):hover { transform: translate(-2px, -2px) rotate(0deg); }
-/* Stiker BARU! di kartu Mixed Kinetik Media (skill terbaru) */
-.skill-card[data-id="x4p7xavanvi"] { position: relative; }
-.skill-card[data-id="x4p7xavanvi"]::after {
+/* Stiker BARU! di kartu skill terbaru (berdasarkan created_at — kelas is-newest dipasang di app.js) */
+.skill-card.is-newest { position: relative; }
+.skill-card.is-newest::after {
   content: ""; position: absolute; top: 46px; right: 8px; width: 74px; height: 74px;
   background: url("/assets/comic/burst_baru.png") center / contain no-repeat;
   transform: rotate(10deg); z-index: 5; pointer-events: none;
@@ -396,7 +396,7 @@ body.gate-locked { overflow: hidden; }
 .btn:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn.small { padding: 6px 14px; font-size: .85rem; }
 #download-view { text-align: center; margin-top: 28px; }
-#download-view h2 { word-break: break-all; margin: 12px 0 4px; font-size: 44px; }
+#download-view h2 { word-break: normal; overflow-wrap: break-word; margin: 12px 0 4px; font-size: 44px; }
 #download-view .btn { margin: 8px 4px 0; }
 #download-view .muted { margin-bottom: 12px; }
 .file-icon { font-size: 3rem; text-align: center; }
@@ -488,7 +488,8 @@ body.detail-mode .contact-band { display: none; }
   .deco-kitten-face { width: 56px; top: -16px; left: 12px; }
   .deco-mascot { width: 84px; right: 8px; }
   .deco-kitten { width: 72px; right: 12px; bottom: 64px; top: auto; }
-  .skill-card[data-id="x4p7xavanvi"]::after { width: 48px; height: 48px; top: 46px; bottom: auto; left: auto; right: 8px; }
+  .skill-card.is-newest::after { width: 48px; height: 48px; top: 46px; bottom: auto; left: auto; right: 8px; }
+  #download-view h2 { font-size: 32px; }
   .tutorial-block h2 { font-size: 40px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
   .tutor-alert { flex-direction: column; gap: 16px; padding: 16px; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARV supply — Katalog Skill</title>
+<title>ARV supply — Katalog skill</title>
 <meta name="description" content="ARV supply — Supply buat bahan estetikmu. Skill video lirik siap pakai, tinggal comot, langsung gas.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="stylesheet" href="/styles.css">
@@ -35,7 +35,7 @@
   <h1 class="visually-hidden">ARV Supply — Skill video lirik siap pakai</h1>
   <!-- Hero video (16:9) — video + tombol bergerak sebagai satu lapis saat scroll -->
   <div class="hero-video" data-speed="0.08">
-    <video class="hero-video-el" src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-video.mp4" poster="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-poster-frame.jpg" autoplay muted loop playsinline preload="auto" aria-label="Video intro ARV Supply — skill video lirik siap pakai"></video>
+    <video class="hero-video-el" src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-video.mp4" poster="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-poster-frame.jpg" autoplay muted loop playsinline preload="auto" aria-label="Video intro ARV Supply — Skill video lirik siap pakai"></video>
     <div class="hero-video-btns">
       <a class="hero-btn hero-btn-katalog" href="#showcase">KATALOG</a>
       <a class="hero-btn hero-btn-tutorial btn-tutor" href="#tutorial">TUTORIAL</a>
@@ -44,12 +44,12 @@
 </div></section>
 
 <!-- Pita berjalan gaya komik -->
-<div class="ticker" aria-hidden="true"><div class="ticker-track"><span>SKILL GRATIS ✦ DOWNLOAD LANGSUNG ✦ GAS! ✦ BIKIN VIDEO LIRIK ✦ MIXED MEDIA ✦&nbsp;</span><span>SKILL GRATIS ✦ DOWNLOAD LANGSUNG ✦ GAS! ✦ BIKIN VIDEO LIRIK ✦ MIXED MEDIA ✦&nbsp;</span></div></div>
+<div class="ticker" aria-hidden="true"><div class="ticker-track"><span>MOTION GRAFIK ✦ VIDEO LIRIK ✦ INSTALL SKILL AI ✦ TUTORIAL ✦&nbsp;</span><span>MOTION GRAFIK ✦ VIDEO LIRIK ✦ INSTALL SKILL AI ✦ TUTORIAL ✦&nbsp;</span></div></div>
 
 <!-- Halaman detail skill (kalau URL berisi /f/ID, ?f=ID, atau ?skill=...) -->
 <section id="download-view" class="card hidden container">
   <p class="muted small"><a href="/">← Lihat semua skill</a></p>
-  <img id="dl-preview" class="detail-preview" src="" alt="Preview skill" hidden>
+  <img id="dl-preview" class="detail-preview" alt="Preview skill" hidden>
   <div class="file-icon" id="dl-fileicon">📄</div>
   <h2 id="dl-name">Memuat…</h2>
   <p id="dl-meta" class="muted"></p>
@@ -138,12 +138,13 @@
           <li>Di Gemini, ketuk <strong>Tugas</strong> (bukan Obrolan).<br><img class="tutor-step-img" src="/tutorial-step-tugas.jpg" alt="Ketuk menu Tugas di aplikasi Gemini" loading="lazy"></li>
           <li>Kirim file skill (.md) ke Gemini, lalu ketik: <span class="prompt-box">install skill ini</span></li>
           <li>Siapkan bahannya: lagu (Lirik Coding); lirik + foto/wallpaper (UI Lirik, Dreamcore, Dynamic Island); lagu + foto (Mixed Kinetik Media).</li>
-          <li>Ketik perintahnya — sama untuk semua skill lirik, tinggal ganti nama skillnya:<br><span class="prompt-box">@nama-skill bikin video lirik pake lagu ini mulai dari reff pertama (atau detik sekian) sampai 30 detik ke depan (atau sesuai selera). Makin panjang durasi, makin lama prosesnya.</span><br><span class="tutor-note">Nama skill: @lirik-coding, @lirik-coding-jj, @ui-lirik, @dreamcore-poster-lirik, @dynamic-island-wa-lirik</span><br>Buat Mixed Kinetik Media, perintahnya beda:<br><span class="prompt-box">@mixed-kinetik-media bikin video pake lagu dan foto ini</span></li>
+          <li>Ketik perintahnya — sama untuk semua skill lirik, tinggal ganti nama skill-nya:<br><span class="prompt-box">@nama-skill bikin video lirik pake lagu ini mulai dari reff pertama (atau detik sekian) sampai 30 detik ke depan (atau sesuai selera). Makin panjang durasi, makin lama prosesnya.</span><br><span class="tutor-note">Nama skill: @lirik-coding, @lirik-coding-jj, @ui-lirik, @dreamcore-poster-lirik, @dynamic-island-wa-lirik</span><br>Buat Mixed Kinetik Media, perintahnya beda:<br><span class="prompt-box">@mixed-kinetik-media bikin video pake lagu dan foto ini</span></li>
           <li>Gemini me-render videonya (video lirik 9:16; Mixed Kinetik Media 16:9).</li>
           <li>Kalau videonya sudah jadi, unduh file MP4-nya.</li>
         </ol>
         <div class="tutor-actions"><a class="a-primary" href="https://vt.tiktok.com/ZSs3r8M3w/" target="_blank" rel="noopener">▶ Tonton di TikTok</a></div>
         <p class="tutor-note">Tidak harus Gemini Plus — Plus hanya perlu kalau menu Tugas tidak ketemu di aplikasi maupun di web.</p>
+        <p class="tutor-note">Skill ini juga bisa dipakai di AI lain selain Gemini, tapi hasilnya tidak dijamin sama — skill ini dibuat dan diuji khusus untuk Gemini.</p>
       </div>
     </article>
       </div>
@@ -180,16 +181,16 @@
         <h3>Upload skill gratis</h3>
         <p class="muted small">Skill langsung muncul di katalog sebagai GRATIS — tanpa deploy.</p>
         <label>File skill (.md / .zip) *
-          <input id="up-file" type="file" accept=".md,.zip" required>
+          <input id="up-file" type="file" accept=".md,.zip">
         </label>
         <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
           <input id="up-preview" type="file" accept="image/*">
         </label>
         <label>Nama skill *
-          <input id="up-title" type="text" required maxlength="60" placeholder="cth: Lirik Coding">
+          <input id="up-title" type="text" maxlength="60" placeholder="cth: Lirik Coding">
         </label>
         <label>Deskripsi singkat (1 kalimat) *
-          <input id="up-desc" type="text" required maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
+          <input id="up-desc" type="text" maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
         </label>
         <label>Kategori
           <input id="up-cat" type="text" list="cat-list" value="Video Lirik" maxlength="30">
@@ -202,38 +203,38 @@
         <label>Kelebihan skill (opsional — satu poin satu baris)
           <textarea id="up-points" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
         </label>
-        <button class="btn primary" type="submit">Upload Skill Gratis</button>
+        <button class="btn primary" type="submit">Upload skill Gratis</button>
         <p class="muted small">File skill disimpan privat — pengunjung mengunduh lewat link sementara dari situs (bukan tautan publik). Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan.</p>
       </form>
       <form id="upload-form-paid" class="upload-form hidden">
         <h3>Upload skill berbayar</h3>
         <p class="muted small">Skill langsung muncul di katalog sebagai BERBAYAR — tanpa deploy. File disimpan privat, hanya bisa diunduh setelah bayar.</p>
         <label>File skill (.md / .zip) *
-          <input id="up-file-paid" type="file" accept=".md,.zip" required>
+          <input id="up-file-paid" type="file" accept=".md,.zip">
         </label>
         <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
           <input id="up-preview-paid" type="file" accept="image/*">
         </label>
         <label>Nama skill *
-          <input id="up-title-paid" type="text" required maxlength="60" placeholder="cth: Lirik Coding">
+          <input id="up-title-paid" type="text" maxlength="60" placeholder="cth: Lirik Coding">
         </label>
         <label>Deskripsi singkat (1 kalimat) *
-          <input id="up-desc-paid" type="text" required maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
+          <input id="up-desc-paid" type="text" maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
         </label>
         <label>Kategori
           <input id="up-cat-paid" type="text" list="cat-list" value="Video Lirik" maxlength="30">
         </label>
         <label class="check-row"><input id="up-custom-foto-paid" type="checkbox"> Bisa custom pakai foto sendiri</label>
         <label>Harga tayang (Rp) *
-          <input id="up-price" type="number" required min="1000" step="500" placeholder="cth: 5000">
+          <input id="up-price" type="number" step="500" placeholder="cth: 5000">
         </label>
         <label>Harga coret (Rp) — opsional, kosongkan kalau tidak ada diskon
-          <input id="up-strike" type="number" min="0" step="500" placeholder="cth: 25000">
+          <input id="up-strike" type="number" step="500" placeholder="cth: 25000">
         </label>
         <label>Kelebihan skill (opsional — satu poin satu baris)
           <textarea id="up-points-paid" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
         </label>
-        <button class="btn primary" type="submit">Upload Skill Berbayar</button>
+        <button class="btn primary" type="submit">Upload skill Berbayar</button>
         <p class="muted small">Harga minimal Rp1.000. Pembeli bayar via QRIS, file dikirim otomatis setelah bayar. Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan.</p>
       </form>
 
