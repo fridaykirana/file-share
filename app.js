@@ -97,6 +97,17 @@ function formatRp(n) {
   return "Rp" + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
+// Chip diskon gaya starburst FREE: "80%" dari harga coret. Tanpa harga
+// coret (atau coret <= harga) tidak ada chip — hanya harga yang tampil.
+function discChip(price, strike) {
+  const p = Number(price) || 0;
+  const s = Number(strike) || 0;
+  if (!s || s <= p) return "";
+  const pct = Math.round((1 - p / s) * 100);
+  if (pct <= 0) return "";
+  return '<span class="status-chip disc-chip"><i></i>-' + pct + '%</span>';
+}
+
 function buildCard(row, num) {
   const el = document.createElement("article");
   el.className = "skill-card";
@@ -110,7 +121,7 @@ function buildCard(row, num) {
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
   const tutor = hasTutorial(row.category)
     ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
-  // Kartu berbayar: harga + chip BERBAYAR + tombol Beli (bukan Unduh).
+  // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
   if (row.is_paid) {
     const strike = row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "";
     el.innerHTML =
@@ -123,7 +134,7 @@ function buildCard(row, num) {
       '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
       '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
       '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
-      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span><span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>' +
+      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' +
       '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
       tutor +
       '</div>';
@@ -253,7 +264,7 @@ async function loadAdminList() {
   }
   wrap.innerHTML = data.map((row, i) => {
     const paidTag = row.is_paid
-      ? ' <span class="status-chip paid-chip"><i></i>BERBAYAR</span> ' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "")
+      ? ' ' + discChip(row.price, row.strike_price) + ' ' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "")
       : "";
     return '<div class="admin-row">' +
     '<div class="admin-row-title"><span class="muted">' + String(i + 1).padStart(2, "0") + '</span> ' +
@@ -265,7 +276,7 @@ async function loadAdminList() {
   }).join("") +
   '<div class="admin-row">' +
   '<div class="admin-row-title"><span class="muted">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
-  '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>' +
+  '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip disc-chip"><i></i>-80%</span></div>' +
   '<div class="muted small">Video Lirik • 6,5 KB • Rp5.000 <s>Rp25.000</s> • Tayang 7 Des 2026' +
   '<br>ID: dynamic-island-wa-lirik • File: dynamic-island-wa-lirik/SKILL.md (bucket privat paid-files)' +
   '<br>Detail: /?skill=dynamic-island-wa-lirik</div>' +
@@ -378,7 +389,7 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
     const priceEl = $("#detail-price");
     if (priceEl) {
       priceEl.innerHTML = formatRp(price) + (strike ? " <s>" + formatRp(strike) + "</s>" : "") +
-        ' <span class="status-chip paid-chip"><i></i>BERBAYAR</span>';
+        ' ' + discChip(price, strike);
     }
   }
   const tutor = $("#dl-tutor");
@@ -1001,4 +1012,41 @@ function initCatalogUI() {
   document.addEventListener("click", (e) => {
     if (e.target.closest(".btn-tutor")) openList();
   });
+})();
+
+// ---------- Parallax scroll hero komik ----------
+// Tiap layer [data-speed] di dalam .hero-panel digeser saat scroll; makin
+// besar speed makin cepat geraknya. Bintang/burst (data-spin) ikut berputar
+// sedikit. Headline naik pelan + memudar halus. Hanya transform/opacity,
+// jadi tidak mengubah layout. Hormati prefers-reduced-motion.
+(function initHeroParallax() {
+  const panel = document.querySelector(".hero-panel");
+  if (!panel) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layers = Array.from(panel.querySelectorAll("[data-speed]"));
+  const copy = panel.querySelector(".hero-copy");
+  if (!layers.length && !copy) return;
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const y = window.scrollY || 0;
+    const rect = panel.getBoundingClientRect();
+    // Hero sudah lewat dari layar: tidak perlu dihitung lagi.
+    if (rect.bottom < 0) return;
+    layers.forEach((el) => {
+      const speed = parseFloat(el.dataset.speed) || 0;
+      const dy = y * speed;
+      const extra = el.hasAttribute("data-spin") ? (dy * 0.06).toFixed(2) : "0";
+      el.style.transform = "translateY(" + dy.toFixed(1) + "px) rotate(calc(var(--rot, 0deg) + " + extra + "deg))";
+    });
+    if (copy) {
+      copy.style.transform = "translateY(" + (y * -0.08).toFixed(1) + "px)";
+      copy.style.opacity = String(Math.max(0, 1 - y / 650));
+    }
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  update();
 })();

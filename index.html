@@ -6,15 +6,14 @@
 <title>ARV supply — Katalog Skill</title>
 <meta name="description" content="ARV supply — Supply buat bahan estetikmu. Skill video lirik siap pakai, tinggal comot, langsung gas.">
 <link rel="icon" href="/favicon.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div id="entry-gate" class="entry-gate">
   <div class="entry-gate-card">
+    <img class="gate-mascot" src="/assets/comic/cat_pixel.webp" alt="" aria-hidden="true">
+    <img class="gate-mascot-left" src="/assets/comic/cat_shush.webp" alt="" aria-hidden="true">
     <img class="entry-gate-logo" src="/arv-v2-stacked.png" alt="ARV supply">
     <h2>Follow dulu,<br>baru masuk.</h2>
     <p class="muted">Skill di sini gratis, kecuali satu yang berbayar — cukup follow TikTok <strong>@arvsupply</strong>, terus pintunya kebuka.</p>
@@ -33,25 +32,36 @@
 
 <main>
 <section class="hero-wrap"><div class="hero-panel">
-  <img class="hero-bg" src="/hero-bos-ai.jpg" alt="">
-  <div class="hero-shade"></div>
-  <div class="hero-code-card">
-    <div class="code-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="code-file">lirik-coding.ts</span></div>
-    <pre><span class="k">const</span> lirik = <span class="k">await</span> gemini.<span class="f">render</span>({
-  lagu: <span class="s">"reff pertama"</span>,
-  durasi: <span class="s">"30 detik"</span>,
-});</pre>
-  </div>
+  <!-- Kolase komik berlapis — tiap layer bergerak sendiri saat scroll (data-speed) -->
+  <img class="hero-layer hl-halftone-left" src="/assets/comic/halftone_left.png" alt="" aria-hidden="true" data-speed="0.05">
+  <img class="hero-layer hl-halftone-right" src="/assets/comic/halftone_right.png" alt="" aria-hidden="true" data-speed="0.05">
+  <img class="hero-layer hl-char" src="/assets/comic/cat_cool.webp" alt="Kucing cool ARV Supply" data-speed="0.15">
+  <img class="hero-layer hl-zap" src="/assets/comic/comic_burst_zap.png" alt="" aria-hidden="true" data-speed="0.45" data-spin="1">
+  <img class="hero-layer hl-swag" src="/assets/comic/comic_burst_swag.png" alt="" aria-hidden="true" data-speed="0.55" data-spin="1">
+  <img class="hero-layer hl-gas" src="/assets/comic/speech_gas.png" alt="" aria-hidden="true" data-speed="0.35">
+  <img class="hero-layer hl-bam" src="/assets/comic/comic_burst_bam.png" alt="" aria-hidden="true" data-speed="0.5" data-spin="1">
+  <img class="hero-layer hl-snap" src="/assets/comic/comic_burst_snap.png" alt="" aria-hidden="true" data-speed="0.6" data-spin="1">
+  <img class="hero-layer hl-star-gold" src="/assets/comic/star_gold.png" alt="" aria-hidden="true" data-speed="0.4" data-spin="1">
+  <img class="hero-layer hl-star-red" src="/assets/comic/star_red.png" alt="" aria-hidden="true" data-speed="0.5" data-spin="1">
+  <img class="hero-layer hl-star-navy" src="/assets/comic/star_navy.png" alt="" aria-hidden="true" data-speed="0.3" data-spin="1">
+  <img class="hero-layer hl-stamp" src="/assets/comic/stamp_arv_supply.png" alt="" aria-hidden="true" data-speed="0.25">
+  <img class="hero-layer hl-idcard" src="/assets/comic/id_card.webp" alt="" aria-hidden="true" data-speed="0.3">
+  <img class="hero-layer hl-smile" src="/assets/comic/cat_shush.webp" alt="" aria-hidden="true" data-speed="0.4">
+  <img class="hero-layer hl-tongue" src="/assets/comic/cat_kitten_face.webp" alt="" aria-hidden="true" data-speed="0.45">
+  <img class="hero-layer hl-toaster" src="/assets/comic/prop_toaster_toast.webp" alt="" aria-hidden="true" data-speed="0.2">
   <div class="hero-copy">
     <p class="eyebrow">KATALOG SKILL</p>
-    <h1>Supply buat<br><em>bahan estetikmu.</em></h1>
-    <p class="hero-lede">Skill video lirik siap pakai — tinggal comot, langsung gas.</p>
+    <h1><span class="h-arv">ARV</span><br><span class="h-supply">SUPPLY</span></h1>
+    <p class="hero-lede">Supply buat bahan estetikmu — skill video lirik siap pakai, tinggal comot, langsung gas.</p>
     <div class="hero-actions">
       <a class="button-light" href="#showcase">Jelajahi katalog ↓</a>
       <a class="hero-text-link" href="#tutorial">LIHAT TUTORIAL ↗</a>
     </div>
   </div>
 </div></section>
+
+<!-- Pita berjalan gaya komik -->
+<div class="ticker" aria-hidden="true"><div class="ticker-track"><span>SKILL GRATIS ✦ DOWNLOAD LANGSUNG ✦ GAS! ✦ BIKIN VIDEO LIRIK ✦ MIXED MEDIA ✦&nbsp;</span><span>SKILL GRATIS ✦ DOWNLOAD LANGSUNG ✦ GAS! ✦ BIKIN VIDEO LIRIK ✦ MIXED MEDIA ✦&nbsp;</span></div></div>
 
 <!-- Halaman detail skill (kalau URL berisi /f/ID, ?f=ID, atau ?skill=...) -->
 <section id="download-view" class="card hidden container">
@@ -67,7 +77,7 @@
     <button id="dl-copy" class="btn">Salin Tautan</button>
   </div>
   <div id="dl-paid" class="hidden">
-    <p class="detail-price" id="detail-price">Rp5.000 <s>Rp25.000</s> <span class="status-chip paid-chip"><i></i>BERBAYAR</span></p>
+    <p class="detail-price" id="detail-price">Rp5.000 <s>Rp25.000</s> <span class="status-chip disc-chip"><i></i>-80%</span></p>
     <button class="btn-beli" id="btn-beli" type="button">Beli — Rp5.000</button>
     <p class="paid-note hidden" id="paid-note"></p>
   </div>
@@ -78,6 +88,7 @@
 <section id="showcase" class="catalog-section container">
   <div class="catalog-title-row">
     <div><h2>Katalog Terbaru</h2><p class="section-subtitle">Jelajahi skill yang tersedia dalam katalog.</p></div>
+    <img class="deco-burst deco-pow" src="/assets/comic/burst_pow.png" alt="" aria-hidden="true">
     <label class="search-box">⌕ <input id="skill-search" type="search" placeholder="Cari skill" aria-label="Cari skill"></label>
   </div>
   <div class="catalog-controls">
@@ -99,11 +110,12 @@
         </button>
         <span class="card-arrow">↗</span>
       </div>
+      <img class="deco-omg" src="/assets/comic/cloud_omg.png" alt="" aria-hidden="true">
       <div class="product-info">
         <div class="product-meta"><span>Video Lirik</span><span>05</span></div>
         <a class="product-name" href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a>
         <p class="product-desc">Video lirik 9:16 gaya notifikasi WhatsApp di Dynamic Island iPhone — bisa custom pake foto sendiri.</p>
-        <div class="product-bottom"><span class="product-price">Rp5.000 <s>Rp25.000</s></span><span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>
+        <div class="product-bottom"><span class="product-price">Rp5.000 <s>Rp25.000</s></span><span class="status-chip disc-chip"><i></i>-80%</span></div>
         <a class="btn-beli" href="/?skill=dynamic-island-wa-lirik">Beli — Rp5.000</a>
         <a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>
       </div>
@@ -116,6 +128,9 @@
   <section class="tutorial-block" id="tutorial">
     <p class="eyebrow" style="color:#71736e">TUTORIAL</p>
     <h2>Tutorial</h2>
+    <span class="ono ono-zoom" aria-hidden="true">ZOOM!</span>
+    <img class="deco-burst deco-crash" src="/assets/comic/burst_crash.png" alt="" aria-hidden="true">
+    <img class="deco-kitten" src="/assets/comic/cat_kitten.webp" alt="" aria-hidden="true">
     <p class="lede">Cara pakai skill — langkahnya sama untuk semua skill, langsung dari HP.</p>
     <div class="tutor-alert">
       <img class="tutor-alert-shot" src="/tutorial-tugas-menu.jpg" alt="Menu Obrolan dan Tugas di aplikasi Gemini — ketuk Tugas">
@@ -248,7 +263,12 @@
   </div>
 </section>
 
-<section class="contact-band"><div class="contact-band-inner">
+<div class="torn-divider" aria-hidden="true"></div>
+<section class="contact-band">
+  <img class="deco-burst deco-boom" src="/assets/comic/burst_boom.png" alt="" aria-hidden="true">
+  <img class="deco-mascot" src="/assets/comic/mascot_bolt.webp" alt="" aria-hidden="true">
+  <img class="deco-kitten-face" src="/assets/comic/cat_kitten_face.webp" alt="" aria-hidden="true">
+  <div class="contact-band-inner">
   <div><p class="eyebrow">BUTUH SKILL LAIN?</p><h2>Request skill<br><em>baru.</em></h2></div>
   <div class="contact-band-right"><p>Punya ide skill yang mau dibagikan atau dibuatkan tutorialnya? DM langsung lewat TikTok.</p><a class="button-light" href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener">DM TikTok ↗</a><span class="contact-number">@ARVSUPPLY</span></div>
 </div></section>
