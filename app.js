@@ -155,7 +155,7 @@ function buildCard(row, num) {
     '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
     '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
     '<div class="product-bottom"><span class="product-price">' + idBytes(row.file_size) + '</span><span class="status-chip"><i></i>FREE</span></div>' +
-    '<button class="btn-beli" type="button" data-free-dl="' + row.id + '">Beli — Rp0</button>' +
+    '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp0</a>' +
     tutor +
     '</div>';
   return el;
@@ -192,6 +192,15 @@ async function loadCatalog() {
   }
   renderPills(data);
   initCatalogUI();
+  // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
+  // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
+  // bergeser turun saat kartu muncul (balapan scroll vs render, audit
+  // 2026-12-08: mendarat 591px kurang). Scroll ulang setelah katalog
+  // selesai dirender supaya mendarat tepat.
+  if (location.hash === "#tutorial") {
+    const t = document.querySelector("#tutorial");
+    if (t) t.scrollIntoView();
+  }
 }
 
 async function copyText(text, btn) {
@@ -1104,12 +1113,17 @@ function updateGate(admin) {
 // ---------- Katalog: cari, filter kategori, favorit ----------
 // Dijalankan SETELAH kartu dirender (loadCatalog), karena kartu dibuat dinamis.
 let catalogUIBound = false;
+// activeCat di level modul (bukan lokal initCatalogUI): listener search
+// diikat SEKALI dan menutup variabel ini, sementara pil diikat ulang tiap
+// loadCatalog — kalau activeCat lokal, search membaca nilai lama setelah
+// katalog di-reload (bug stale-closure, audit 2026-12-08).
+let activeCat = "semua";
 function initCatalogUI() {
   const grid = $("#skill-grid");
   if (!grid) return;
   const search = $("#skill-search");
   const noResults = $("#no-results");
-  let activeCat = "semua";
+  activeCat = "semua";
 
   function applyFilter() {
     const cards = [...grid.querySelectorAll(".skill-card")];
@@ -1128,11 +1142,9 @@ function initCatalogUI() {
   }
 
   if (search && !catalogUIBound) search.addEventListener("input", applyFilter);
-  // Tombol "Beli — Rp0" di kartu gratis: unduh langsung via free-download.
-  if (!catalogUIBound) grid.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-free-dl]");
-    if (b) freeDownload(b.getAttribute("data-free-dl"), b);
-  });
+  // Tombol "Beli — Rp0" di kartu katalog kini tautan ke halaman detail
+  // (sama seperti "Beli — Rp5.000"); unduhan gratis hanya dari tombol
+  // "Beli — Rp0" di halaman detail (#dl-button, onclick freeDownload).
   const pills = [...document.querySelectorAll(".pill")];
   for (const pill of pills) {
     pill.addEventListener("click", () => {
@@ -1333,6 +1345,14 @@ async function freeDownload(fileId, btn) {
   document.addEventListener("click", (e) => {
     if (e.target.closest(".btn-tutor")) openList();
   });
+  // Dari halaman detail, tombol Tutorial menaut ke /#tutorial (muat ulang
+  // homepage) — kliknya tidak sempat membuka lipatan karena halaman
+  // di-reload. Buka lipatan saat hash #tutorial supaya tidak tertutup.
+  if (location.hash === "#tutorial") {
+    openList();
+    const t = document.querySelector("#tutorial");
+    if (t) t.scrollIntoView();
+  }
 })();
 
 // ---------- Parallax scroll hero komik ----------

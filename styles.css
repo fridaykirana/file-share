@@ -400,6 +400,7 @@ body.gate-locked { overflow: hidden; }
 
 /* Halaman detail skill: sembunyikan hero, katalog, tutorial, kontak */
 body.detail-mode .hero-wrap,
+body.detail-mode .ticker,
 body.detail-mode #showcase,
 body.detail-mode .tutorial-block,
 body.detail-mode .contact-band { display: none; }
@@ -520,6 +521,7 @@ body.detail-mode .contact-band { display: none; }
 
 /* Halaman admin (?admin) — terpisah dari beranda, tanpa hero/katalog */
 body.admin-mode .hero-wrap,
+body.admin-mode .ticker,
 body.admin-mode #showcase,
 body.admin-mode .contact-band,
 body.admin-mode .site-footer,
