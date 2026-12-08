@@ -278,7 +278,7 @@ h2, .catalog-title-row h2, .tutorial-block h2, .contact-band h2 {
   font-family: "Bangers", "Comic Neue", cursive; font-size: 23px; letter-spacing: .02em;
   color: var(--ink); line-height: 64px; text-align: center; vertical-align: middle;
 }
-.admin-row .status-chip.disc-chip { width: 40px; height: 40px; font-size: 14px; line-height: 40px; }
+.admin-row .status-chip.disc-chip { width: 32px; height: 32px; font-size: 12px; line-height: 32px; }
 .btn-unduh, .btn-beli, .btn-tutor {
   display: block; margin-top: 10px; text-align: center; font-family: "Bangers", "Comic Neue", cursive;
   font-size: 20px; letter-spacing: .05em; padding: 10px 12px; border: 3px solid var(--ink);
@@ -527,10 +527,40 @@ body.admin-mode .main-nav { display: none; }
 .admin-wrap h3 { margin: 28px 0 8px; font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .03em; }
 .admin-wrap .card { margin-bottom: 16px; }
 .admin-wrap .upload-form { margin-left: 0; margin-right: 0; max-width: 100%; }
-.admin-row { border-bottom: 2px dashed rgba(13, 13, 13, .3); padding: 12px 0; }
-.admin-row-title { font-weight: 700; }
+/* Daftar admin: tiap baris jadi kartu kertas supaya teks terbaca penuh
+   di atas gradasi komik yang gelap (merah/marun/navy). */
+.admin-row { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); padding: 14px 16px; margin-bottom: 14px; }
+.admin-row-title { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-price { white-space: nowrap; }
 .admin-row-title a { color: var(--text); text-decoration: none; }
 .admin-row-title a:hover { text-decoration: underline; color: var(--red); }
+/* Nomor urut: lencana kotak menonjol, bukan teks kecil polos. */
+.admin-num { display: inline-grid; place-items: center; flex: none; min-width: 34px; height: 34px; padding: 0 6px; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); font-family: "Bangers", "Comic Neue", cursive; font-size: 20px; letter-spacing: .03em; transform: rotate(-2deg); }
+.admin-row:nth-child(3n+2) .admin-num { background: var(--red); color: var(--paper); }
+.admin-row:nth-child(3n+3) .admin-num { background: var(--mint); }
+/* Judul + hitungan daftar: stiker/kertas kontras supaya terbaca. */
+#admin-content > h3 { display: inline-block; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-1deg); }
+#admin-count { display: inline-block; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 6px 12px; box-shadow: 3px 3px 0 var(--ink); font-weight: 700; margin-bottom: 14px; }
+#admin-content > p.muted.small.center { display: table; margin: 4px auto 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 8px 14px; box-shadow: 3px 3px 0 var(--ink); font-weight: 700; }
+/* Tombol aksi per baris (Edit / Hapus / Jadikan Berbayar / Jadikan Gratis). */
+.admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.admin-btn { font-family: "Comic Neue", "Comic Sans MS", cursive; font-size: 13px; font-weight: 700; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.admin-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.admin-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.admin-btn.edit { background: var(--gold); }
+.admin-btn.toggle { background: var(--mint); }
+.admin-btn.del { background: var(--red); color: var(--paper); }
+.admin-btn.del.armed { background: var(--deep-red); }
+.admin-btn:disabled { opacity: .55; cursor: wait; }
+/* Form edit inline di bawah baris (juga dipakai form mini pindah berbayar/gratis). */
+.admin-edit { margin-top: 12px; background: #fffdf2; border: 3px solid var(--ink); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.admin-edit label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.admin-edit input[type="text"], .admin-edit textarea, .admin-edit input[type="number"] { background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 700; width: 100%; box-sizing: border-box; color: var(--text); }
+.admin-edit input[type="file"] { font-size: 12px; color: var(--muted); }
+.admin-edit textarea { resize: vertical; }
+.admin-edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-edit-status { font-size: 13px; font-weight: 700; line-height: 1.5; }
+.admin-edit-status.err { color: var(--red); }
 .footer-admin { text-decoration: none; }
 
 /* Tab Gratis / Berbayar di atas form upload admin */

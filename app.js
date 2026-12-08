@@ -151,7 +151,7 @@ function buildCard(row, num) {
     '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
     '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
     '<div class="product-bottom"><span class="product-price">' + idBytes(row.file_size) + '</span><span class="status-chip"><i></i>FREE</span></div>' +
-    '<a class="btn-unduh" href="/f/' + row.id + '">Unduh File Skill</a>' +
+    '<button class="btn-beli" type="button" data-free-dl="' + row.id + '">Beli — Rp0</button>' +
     tutor +
     '</div>';
   return el;
@@ -244,6 +244,9 @@ async function initAuth() {
 // ---------- Halaman admin (?admin) ----------
 // Terpisah dari beranda: tanpa hero/katalog/tutorial. Di bawah form upload
 // ada daftar sederhana semua skill yang sudah tayang (info lengkap).
+// Baris admin yang sudah dimuat (id -> row), dipakai form edit / hapus / ganti status.
+let ADMIN_ROWS = {};
+
 async function loadAdminList() {
   const wrap = $("#admin-list");
   const count = $("#admin-count");
@@ -254,9 +257,13 @@ async function loadAdminList() {
     wrap.innerHTML = '<p class="muted">Gagal memuat daftar skill.</p>';
     return;
   }
+  // Cache baris untuk edit / hapus / ganti status (tanpa fetch ulang).
+  ADMIN_ROWS = {};
+  data.forEach((r) => { ADMIN_ROWS[r.id] = r; });
   // Skill berbayar tidak ada di tabel shared_files (filenya di bucket privat
   // paid-files + checkout Midtrans), jadi ditampilkan sebagai baris statis
   // supaya daftar "sudah tayang" lengkap: 5 gratis + 1 berbayar.
+  // Baris statis ini TIDAK bisa diedit/dihapus/diubah statusnya (produk pilot).
   if (count) {
     const paidDb = data.filter((r) => r.is_paid).length;
     const freeDb = data.length - paidDb;
@@ -264,18 +271,25 @@ async function loadAdminList() {
   }
   wrap.innerHTML = data.map((row, i) => {
     const paidTag = row.is_paid
-      ? ' ' + discChip(row.price, row.strike_price) + ' ' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "")
+      ? ' ' + discChip(row.price, row.strike_price) + ' <span class="admin-price">' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "") + '</span>'
       : "";
-    return '<div class="admin-row">' +
-    '<div class="admin-row-title"><span class="muted">' + String(i + 1).padStart(2, "0") + '</span> ' +
+    const toggleLabel = row.is_paid ? "Jadikan Gratis" : "Jadikan Berbayar";
+    return '<div class="admin-row" data-id="' + escapeHtml(row.id) + '">' +
+    '<div class="admin-row-title"><span class="admin-num">' + String(i + 1).padStart(2, "0") + '</span> ' +
     '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + '</div>' +
     '<div class="muted small">' + escapeHtml(catLabel(row.category)) + ' • ' + idBytes(row.file_size) +
     ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
     ' • File: ' + escapeHtml(row.file_name) + '</div>' +
+    '<div class="admin-row-actions">' +
+    '<button type="button" class="admin-btn edit" data-act="edit">✏️ Edit</button>' +
+    '<button type="button" class="admin-btn toggle" data-act="toggle">' + toggleLabel + '</button>' +
+    '<button type="button" class="admin-btn del" data-act="del">🗑 Hapus</button>' +
+    '</div>' +
+    '<div class="admin-edit-slot"></div>' +
     '</div>';
   }).join("") +
   '<div class="admin-row">' +
-  '<div class="admin-row-title"><span class="muted">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
+  '<div class="admin-row-title"><span class="admin-num">' + String(data.length + 1).padStart(2, "0") + '</span> ' +
   '<a href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a> <span class="status-chip disc-chip"><i></i>-80%</span></div>' +
   '<div class="muted small">Video Lirik • 6,5 KB • Rp5.000 <s>Rp25.000</s> • Tayang 7 Des 2026' +
   '<br>ID: dynamic-island-wa-lirik • File: dynamic-island-wa-lirik/SKILL.md (bucket privat paid-files)' +
@@ -283,6 +297,243 @@ async function loadAdminList() {
   '</div>';
 }
 
+// ---------- Edit / Hapus / Ganti status skill (halaman admin) ----------
+// Hanya baris database yang punya tombol. Baris statis pilot tidak bisa.
+
+// Ambil path object di bucket shared-files dari preview_path. preview_path
+// bisa berupa URL publik penuh, path root situs ("/...gif"), atau kosong.
+// Hanya URL publik yang mengarah ke storage yang bisa dihapus.
+function previewStoragePath(previewPath) {
+  if (!previewPath) return null;
+  const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
+  if (previewPath.indexOf(prefix) === 0) return previewPath.slice(prefix.length);
+  return null;
+}
+
+// Hapus satu file dari bucket lewat Storage API (best effort).
+async function removeStorageFile(bucket, path) {
+  if (!path) return true;
+  try {
+    const { error } = await sb.storage.from(bucket).remove([path]);
+    return !error;
+  } catch (e) { return false; }
+}
+
+// Tutup form inline di baris ini + batalkan persenjataan tombol hapus.
+function closeRowForms(rowEl) {
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (slot) slot.innerHTML = "";
+  const del = rowEl.querySelector('[data-act="del"]');
+  if (del) { del.classList.remove("armed"); del.textContent = "🗑 Hapus"; }
+}
+
+// Buka form edit inline di bawah baris, terisi data skill saat ini.
+// Tidak bisa mengubah gratis <-> berbayar (pakai tombol Jadikan Berbayar/Gratis).
+function openEditForm(rowEl, row) {
+  closeRowForms(rowEl);
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (!slot) return;
+  const points = (row.points || []).join("\n");
+  const priceFields = row.is_paid
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" required min="1000" step="500" value="' + (row.price || "") + '"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" min="0" step="500" value="' + (row.strike_price || "") + '"></label>'
+    : "";
+  slot.innerHTML =
+    '<form class="admin-edit">' +
+    '<label>Nama skill *<input type="text" data-f="title" required maxlength="60" value="' + escapeHtml(row.title || "") + '"></label>' +
+    '<label>Deskripsi singkat (1 kalimat) *<input type="text" data-f="desc" required maxlength="140" value="' + escapeHtml(row.description || "") + '"></label>' +
+    '<label>Kategori<input type="text" data-f="cat" list="cat-list" maxlength="30" value="' + escapeHtml(catLabel(row.category)) + '"></label>' +
+    '<label>Kelebihan skill (satu poin satu baris)<textarea data-f="points" rows="3" maxlength="600">' + escapeHtml(points) + '</textarea></label>' +
+    '<label>Gambar preview baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="preview" accept="image/*"></label>' +
+    '<label>File skill baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="file" accept=".md,.zip"></label>' +
+    priceFields +
+    '<div class="admin-edit-actions">' +
+    '<button type="submit" class="admin-btn edit">💾 Simpan Perubahan</button>' +
+    '<button type="button" class="admin-btn" data-act="cancel-edit">Batal</button>' +
+    '</div>' +
+    '<p class="admin-edit-status"></p>' +
+    '</form>';
+  slot.querySelector("form").addEventListener("submit", (e) => submitEditForm(e, rowEl, row));
+}
+
+async function submitEditForm(e, rowEl, row) {
+  e.preventDefault();
+  const form = e.target;
+  const status = form.querySelector(".admin-edit-status");
+  const q = (f) => form.querySelector('[data-f="' + f + '"]');
+  const setErr = (msg) => { status.textContent = "❌ " + msg; status.classList.add("err"); };
+  const title = q("title").value.trim();
+  const desc = q("desc").value.trim();
+  const cat = catSlug(q("cat").value);
+  const points = q("points").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const newPreview = q("preview").files[0] || null;
+  const newFile = q("file").files[0] || null;
+  let price = row.price, strike = row.strike_price;
+  if (row.is_paid) {
+    price = parseInt(q("price").value, 10);
+    const sv = q("strike").value.trim();
+    strike = sv ? parseInt(sv, 10) : null;
+    if (!price || price < 1000) { setErr("Harga tayang minimal Rp1.000."); return; }
+    if (strike !== null && strike <= price) { setErr("Harga coret harus lebih besar dari harga tayang."); return; }
+  }
+  if (!title || !desc) { setErr("Nama dan deskripsi wajib diisi."); return; }
+  if (newFile) {
+    if (newFile.size > MAX_BYTES) { setErr("File skill lebih dari 100 MB."); return; }
+    if (newFile.size === 0) { setErr("File skill kosong."); return; }
+  }
+  if (newPreview && newPreview.size > MAX_PREVIEW_BYTES) {
+    status.textContent = "⚠️ Preview di atas 3 MB (" + idBytes(newPreview.size) + ") — sebaiknya minta Friday kompres dulu, tapi penyimpanan tetap dilanjutkan.";
+    status.classList.remove("err");
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  status.textContent = "Menyimpan…";
+  status.classList.remove("err");
+  const bucket = "paid-files"; // semua file skill di bucket privat paid-files
+  const oldPreviewPath = previewStoragePath(row.preview_path);
+  let previewPath = row.preview_path || null;
+  let storagePath = row.storage_path;
+  let fileName = row.file_name, fileSize = row.file_size, mimeType = row.mime_type;
+  try {
+    if (newPreview) {
+      const safePrev = encodeURIComponent(newPreview.name).replace(/%2F/g, "_");
+      let prevPath = row.id + "/preview-" + safePrev;
+      // Nama sama dengan preview lama -> path bentrok (x-upsert: false):
+      // beri suffix waktu supaya upload tidak gagal.
+      if (oldPreviewPath && prevPath === oldPreviewPath) prevPath = row.id + "/preview-" + Date.now() + "-" + safePrev;
+      status.textContent = "Mengunggah preview baru…";
+      await uploadFileXHR(newPreview, prevPath, () => {});
+      previewPath = publicUrl(prevPath);
+    }
+    if (newFile) {
+      const safeName = encodeURIComponent(newFile.name).replace(/%2F/g, "_");
+      let path = row.id + "/" + safeName;
+      if (row.storage_path && path === row.storage_path) path = row.id + "/" + Date.now() + "-" + safeName;
+      status.textContent = "Mengunggah file skill baru…";
+      await uploadFileXHR(newFile, path, () => {}, bucket);
+      storagePath = path; fileName = newFile.name; fileSize = newFile.size;
+      mimeType = newFile.type || "application/octet-stream";
+    }
+    const upd = {
+      title, description: desc, category: cat,
+      points: points.length ? points : null,
+      preview_path: previewPath, storage_path: storagePath,
+      file_name: fileName, file_size: fileSize, mime_type: mimeType,
+    };
+    if (row.is_paid) { upd.price = price; upd.strike_price = strike; }
+    const { error } = await sb.from("shared_files").update(upd).eq("id", row.id);
+    if (error) throw new Error(error.message);
+    // Hapus file lama yang sudah diganti (best effort, hanya kalau path beda).
+    if (newPreview && oldPreviewPath && previewPath && previewStoragePath(previewPath) !== oldPreviewPath) {
+      await removeStorageFile(BUCKET, oldPreviewPath);
+    }
+    if (newFile && row.storage_path && row.storage_path !== storagePath) {
+      await removeStorageFile(bucket, row.storage_path);
+    }
+    uploadStatus("✅ '" + title + "' sudah diperbarui.");
+    await loadAdminList();
+    await loadCatalog();
+  } catch (err) {
+    setErr(err.message);
+    btn.disabled = false;
+  }
+}
+
+// Hapus: klik pertama mempersenjatai ("Yakin hapus?"), klik kedua mengeksekusi.
+// Baris DB dihapus dulu supaya katalog langsung bersih, lalu file (best effort).
+async function deleteSkill(rowEl, row) {
+  const btn = rowEl.querySelector('[data-act="del"]');
+  if (!btn) return;
+  if (!btn.classList.contains("armed")) {
+    document.querySelectorAll(".admin-btn.del.armed").forEach((b) => {
+      b.classList.remove("armed"); b.textContent = "🗑 Hapus";
+    });
+    btn.classList.add("armed");
+    btn.textContent = "Yakin hapus?";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "Menghapus…";
+  const bucket = "paid-files"; // semua file skill di bucket privat paid-files
+  const previewPath = previewStoragePath(row.preview_path);
+  const { error } = await sb.from("shared_files").delete().eq("id", row.id);
+  if (error) {
+    uploadStatus("❌ Gagal menghapus '" + (row.title || row.id) + "': " + error.message, true);
+    btn.disabled = false;
+    btn.classList.remove("armed");
+    btn.textContent = "🗑 Hapus";
+    return;
+  }
+  const warns = [];
+  if (!(await removeStorageFile(bucket, row.storage_path))) warns.push("file skill lama gagal dihapus dari storage");
+  if (previewPath && !(await removeStorageFile(BUCKET, previewPath))) warns.push("preview lama gagal dihapus dari storage");
+  uploadStatus("✅ '" + (row.title || row.id) + "' sudah dihapus." +
+    (warns.length ? " (Catatan: " + warns.join("; ") + ".)" : ""));
+  await loadAdminList();
+  await loadCatalog();
+}
+
+// Ganti status gratis <-> berbayar: form mini inline di baris.
+// Ke berbayar minta harga dulu; ke gratis hanya konfirmasi.
+// Hanya ubah flag DB — file TIDAK pindah (semua file sudah di satu
+// bucket privat paid-files).
+function openToggleForm(rowEl, row) {
+  closeRowForms(rowEl); // toggle tidak jalan saat form edit sedang terbuka
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (!slot) return;
+  const toPaid = !row.is_paid;
+  const body = toPaid
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" required min="1000" step="500" placeholder="cth: 5000"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" min="0" step="500" placeholder="cth: 25000"></label>'
+    : '<p style="font-weight:700">Jadikan skill ini GRATIS? Pengunjung bisa mengunduhnya lewat tombol Beli — Rp0 (tanpa bayar).</p>';
+  const submitLabel = toPaid ? "Jadikan Berbayar" : "Ya, jadikan gratis";
+  slot.innerHTML =
+    '<form class="admin-edit">' + body +
+    '<div class="admin-edit-actions">' +
+    '<button type="submit" class="admin-btn toggle">' + submitLabel + '</button>' +
+    '<button type="button" class="admin-btn" data-act="cancel-edit">Batal</button>' +
+    '</div>' +
+    '<p class="admin-edit-status"></p>' +
+    '</form>';
+  slot.querySelector("form").addEventListener("submit", (e) => submitToggleForm(e, rowEl, row, toPaid));
+}
+
+// Ganti status = UPDATE flag DB saja (is_paid + price/strike_price).
+// File TIDAK pindah: semua file skill sudah di satu bucket privat
+// (paid-files), jadi tidak ada download/upload/hapus file di sini.
+async function submitToggleForm(e, rowEl, row, toPaid) {
+  e.preventDefault();
+  const form = e.target;
+  const status = form.querySelector(".admin-edit-status");
+  const q = (f) => form.querySelector('[data-f="' + f + '"]');
+  const setErr = (msg) => { status.textContent = "❌ " + msg; status.classList.add("err"); };
+  let price = null, strike = null;
+  if (toPaid) {
+    price = parseInt(q("price").value, 10);
+    const sv = q("strike").value.trim();
+    strike = sv ? parseInt(sv, 10) : null;
+    if (!price || price < 1000) { setErr("Harga tayang minimal Rp1.000."); return; }
+    if (strike !== null && strike <= price) { setErr("Harga coret harus lebih besar dari harga tayang."); return; }
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  status.textContent = "Menyimpan…";
+  status.classList.remove("err");
+  const upd = toPaid
+    ? { is_paid: true, price: price, strike_price: strike }
+    : { is_paid: false, price: null, strike_price: null };
+  const { error } = await sb.from("shared_files").update(upd).eq("id", row.id);
+  if (error) {
+    setErr("Gagal mengubah status: " + error.message);
+    btn.disabled = false;
+    return;
+  }
+  uploadStatus(toPaid
+    ? "✅ '" + (row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
+    : "✅ '" + (row.title || row.id) + "' sekarang gratis.");
+  await loadAdminList();
+  await loadCatalog();
+}
 function showAdmin(session) {
   document.body.classList.add("admin-mode");
   updateGate(true); // halaman admin tidak pakai gerbang follow
@@ -435,7 +686,6 @@ async function showDownload(id) {
     });
     const buyBtn = $("#btn-beli");
     if (buyBtn) buyBtn.textContent = "Beli — " + formatRp(data.price);
-    $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
     return;
   }
   currentPaidProduct = null;
@@ -447,12 +697,11 @@ async function showDownload(id) {
     points,
     showTutorial: hasTutorial(data.category),
   });
-  const url = publicUrl(data.storage_path) + "?download=" + encodeURIComponent(data.file_name);
+  // Skill gratis diunduh lewat signed URL dari free-download (file tinggal
+  // di bucket privat paid-files, bukan URL publik langsung).
   const btn = $("#dl-button");
-  btn.href = url;
-  btn.setAttribute("download", data.file_name);
-  btn.addEventListener("click", () => trackStat("download", id), { once: true });
-  $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
+  btn.textContent = "Beli — Rp0";
+  btn.onclick = () => freeDownload(id, btn);
 }
 
 // Halaman detail skill berbayar (?skill=dynamic-island-wa-lirik).
@@ -504,11 +753,11 @@ function escapeHtml(s) {
 }
 
 // ---------- Unggah skill baru (dua form admin, dua jalur berbeda) ----------
-// Jalur GRATIS: file skill -> bucket publik shared-files, baris is_paid=false.
-// Jalur BERBAYAR: file skill -> bucket PRIVAT paid-files (tidak bisa diunduh
-// tanpa bayar), baris is_paid=true + harga. Preview SELALU ke bucket publik
-// (preview memang untuk dilihat semua orang). Harga checkout dibaca server
-// dari baris database, bukan dari browser.
+// SEMUA file skill -> bucket PRIVAT paid-files (gratis maupun berbayar).
+// Gratis diunduh lewat signed URL dari Edge Function free-download;
+// berbayar lewat checkout Midtrans + paid-download. Preview SELALU ke
+// bucket publik shared-files (preview memang untuk dilihat semua orang).
+// Harga checkout dibaca server dari baris database, bukan dari browser.
 async function submitSkillUpload(e, paid) {
   e.preventDefault();
   const p = paid ? "-paid" : "";
@@ -566,7 +815,7 @@ async function submitSkillUpload(e, paid) {
     await uploadFileXHR(file, path, (pct) => {
       st.setPct(pct);
       st.setText("Mengunggah file skill… " + pct + "%");
-    }, paid ? "paid-files" : BUCKET);
+    }, "paid-files");
     st.setText("Menyimpan…");
     const { error } = await sb.from("shared_files").insert({
       id, file_name: file.name, file_size: file.size,
@@ -795,6 +1044,28 @@ function updateGate(admin) {
     if (form) form.addEventListener("submit", (e) => submitSkillUpload(e, false));
     const formPaid = $("#upload-form-paid");
     if (formPaid) formPaid.addEventListener("submit", (e) => submitSkillUpload(e, true));
+    // Delegasi klik tombol Edit / Hapus / Jadikan Berbayar / Jadikan Gratis
+    // di daftar admin (baris dirender ulang tiap loadAdminList).
+    const adminList = $("#admin-list");
+    if (adminList) {
+      adminList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        const rowEl = btn.closest(".admin-row");
+        if (!rowEl || !rowEl.dataset.id) return; // baris pilot tidak punya tombol
+        const act = btn.dataset.act;
+        if (act === "cancel-edit") {
+          const slot = rowEl.querySelector(".admin-edit-slot");
+          if (slot) slot.innerHTML = "";
+          return;
+        }
+        const row = ADMIN_ROWS[rowEl.dataset.id];
+        if (!row) return;
+        if (act === "edit") openEditForm(rowEl, row);
+        else if (act === "del") deleteSkill(rowEl, row);
+        else if (act === "toggle") openToggleForm(rowEl, row);
+      });
+    }
     return;
   }
   // Kembali dari login admin: lanjut ke halaman admin.
@@ -848,6 +1119,11 @@ function initCatalogUI() {
   }
 
   if (search && !catalogUIBound) search.addEventListener("input", applyFilter);
+  // Tombol "Beli — Rp0" di kartu gratis: unduh langsung via free-download.
+  if (!catalogUIBound) grid.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-free-dl]");
+    if (b) freeDownload(b.getAttribute("data-free-dl"), b);
+  });
   const pills = [...document.querySelectorAll(".pill")];
   for (const pill of pills) {
     pill.addEventListener("click", () => {
@@ -874,6 +1150,42 @@ function initCatalogUI() {
       else { favs.push(id); btn.classList.add("saved"); }
       try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
     });
+  }
+}
+
+// ---------- Unduh skill GRATIS (Beli Rp0) ----------
+// File skill gratis tinggal di bucket PRIVAT paid-files (sama seperti
+// berbayar) — unduhan lewat signed URL 10 menit dari Edge Function
+// free-download, tanpa Midtrans dan tanpa pembayaran. Gerbang follow
+// 3 ketukan di pintu masuk TIDAK berubah; tombol ini hanya muncul setelah
+// pengunjung lolos gerbang. Event download tetap dicatat ke site_stats.
+async function freeDownload(fileId, btn) {
+  if (!fileId) return;
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Menyiapkan…"; }
+  try {
+    const res = await fetch(SUPABASE_URL + "/functions/v1/free-download", {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ file_id: fileId }),
+    });
+    const dl = await res.json().catch(() => ({}));
+    if (!res.ok || !dl.url) throw new Error(dl.error || "gagal");
+    try { trackStat("download", fileId); } catch (e) {}
+    if (btn) btn.textContent = label;
+    const a = document.createElement("a");
+    a.href = dl.url;
+    a.download = dl.file_name || "skill";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    if (btn) {
+      btn.textContent = "Gagal, coba lagi";
+      setTimeout(() => { btn.textContent = label; }, 3000);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
