@@ -66,6 +66,12 @@ function catLabel(slug) {
 function catSlug(label) {
   return (label || "Video Lirik").trim().toLowerCase().replace(/\s+/g, "-") || "video-lirik";
 }
+// Kategori yang punya tombol tutorial: Video Lirik dan Mixed Media —
+// keduanya dipasang dan dipanggil lewat Gemini (menu Tugas) dengan cara
+// yang sama, hanya perintahnya yang beda.
+function hasTutorial(cat) {
+  return ["video-lirik", "mixed-media"].includes(cat || "video-lirik");
+}
 // Ukuran file gaya kartu lama: koma desimal Indonesia ("12,5 KB").
 function idBytes(n) {
   return formatBytes(n).replace(".", ",");
@@ -102,7 +108,7 @@ function buildCard(row, num) {
   const media = preview
     ? '<a href="/f/' + row.id + '"><img class="product-image" src="' + escapeHtml(preview) + '" alt="Preview ' + escapeHtml(row.title || "") + '" loading="lazy"></a>'
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
-  const tutor = (row.category || "video-lirik") === "video-lirik"
+  const tutor = hasTutorial(row.category)
     ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
   // Kartu berbayar: harga + chip BERBAYAR + tombol Beli (bukan Unduh).
   if (row.is_paid) {
@@ -414,7 +420,7 @@ async function showDownload(id) {
       paid: true,
       price: data.price,
       strike: data.strike_price,
-      showTutorial: (data.category || "video-lirik") === "video-lirik",
+      showTutorial: hasTutorial(data.category),
     });
     const buyBtn = $("#btn-beli");
     if (buyBtn) buyBtn.textContent = "Beli — " + formatRp(data.price);
@@ -428,7 +434,7 @@ async function showDownload(id) {
     meta: idBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at),
     desc,
     points,
-    showTutorial: (data.category || "video-lirik") === "video-lirik",
+    showTutorial: hasTutorial(data.category),
   });
   const url = publicUrl(data.storage_path) + "?download=" + encodeURIComponent(data.file_name);
   const btn = $("#dl-button");
