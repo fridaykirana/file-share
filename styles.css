@@ -61,6 +61,10 @@ body {
 }
 a { color: inherit; text-decoration: none; }
 .hidden { display: none; }
+/* Kartu yang difilter harus benar-benar hilang — .skill-card di bawah (mobile:
+   display:block) punya spesifisitas sama dan didefinisikan belakangan, jadi
+   mengalahkan .hidden. Pola yang sama seperti .upload-form.hidden. */
+.skill-card.hidden { display: none; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .center { text-align: center; }
@@ -497,6 +501,21 @@ body.detail-mode .contact-band { display: none; }
 .upload-form input[type="text"], .upload-form textarea { background: #fffdf2; border: 2px solid var(--ink); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; font-weight: 700; width: 100%; box-sizing: border-box; }
 .upload-form input[type="file"] { font-size: 13px; color: var(--muted); }
 .upload-form textarea { resize: vertical; }
+/* Checkbox "Custom Foto" di form upload/edit admin: baris horizontal,
+   kotak centang besar gaya komik (bukan grid seperti label lainnya). */
+.upload-form label.check-row, .admin-edit label.check-row {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+}
+.upload-form input[type="checkbox"], .admin-edit input[type="checkbox"] {
+  width: 22px; height: 22px; flex: none; accent-color: var(--red); cursor: pointer;
+}
+/* Penanda "Custom Foto" di daftar admin: pill emas kecil di samping judul. */
+.admin-tag {
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 12px; letter-spacing: .05em;
+  background: var(--gold); color: var(--ink);
+  padding: 2px 8px; border: 2px solid var(--ink); border-radius: 8px;
+  white-space: nowrap;
+}
 .upload-form .btn { justify-self: start; }
 
 /* Halaman admin (?admin) — terpisah dari beranda, tanpa hero/katalog */

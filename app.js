@@ -121,7 +121,9 @@ function buildCard(row, num) {
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
   const tutor = hasTutorial(row.category)
     ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
-  const customFoto = CUSTOM_FOTO_IDS.has(row.id)
+  // Badge "Custom Foto" dari kolom database custom_foto (diatur lewat
+  // centang di form upload/edit admin) — bukan daftar hardcoded lagi.
+  const customFoto = row.custom_foto === true
     ? '<span class="custom-foto-badge">Custom Foto</span>' : "";
   // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
   if (row.is_paid) {
@@ -275,10 +277,11 @@ async function loadAdminList() {
     const paidTag = row.is_paid
       ? ' ' + discChip(row.price, row.strike_price) + ' <span class="admin-price">' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "") + '</span>'
       : "";
+    const fotoTag = row.custom_foto ? ' <span class="admin-tag">📷 Custom Foto</span>' : "";
     const toggleLabel = row.is_paid ? "Jadikan Gratis" : "Jadikan Berbayar";
     return '<div class="admin-row" data-id="' + escapeHtml(row.id) + '">' +
     '<div class="admin-row-title"><span class="admin-num">' + String(i + 1).padStart(2, "0") + '</span> ' +
-    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + '</div>' +
+    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + fotoTag + '</div>' +
     '<div class="muted small">' + escapeHtml(catLabel(row.category)) + ' • ' + idBytes(row.file_size) +
     ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
     ' • File: ' + escapeHtml(row.file_name) + '</div>' +
@@ -345,6 +348,7 @@ function openEditForm(rowEl, row) {
     '<label>Nama skill *<input type="text" data-f="title" required maxlength="60" value="' + escapeHtml(row.title || "") + '"></label>' +
     '<label>Deskripsi singkat (1 kalimat) *<input type="text" data-f="desc" required maxlength="140" value="' + escapeHtml(row.description || "") + '"></label>' +
     '<label>Kategori<input type="text" data-f="cat" list="cat-list" maxlength="30" value="' + escapeHtml(catLabel(row.category)) + '"></label>' +
+    '<label class="check-row"><input type="checkbox" data-f="custom-foto"' + (row.custom_foto ? " checked" : "") + '> Bisa custom pakai foto sendiri</label>' +
     '<label>Kelebihan skill (satu poin satu baris)<textarea data-f="points" rows="3" maxlength="600">' + escapeHtml(points) + '</textarea></label>' +
     '<label>Gambar preview baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="preview" accept="image/*"></label>' +
     '<label>File skill baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="file" accept=".md,.zip"></label>' +
@@ -368,6 +372,7 @@ async function submitEditForm(e, rowEl, row) {
   const desc = q("desc").value.trim();
   const cat = catSlug(q("cat").value);
   const points = q("points").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const customFoto = q("custom-foto").checked;
   const newPreview = q("preview").files[0] || null;
   const newFile = q("file").files[0] || null;
   let price = row.price, strike = row.strike_price;
@@ -421,6 +426,7 @@ async function submitEditForm(e, rowEl, row) {
       points: points.length ? points : null,
       preview_path: previewPath, storage_path: storagePath,
       file_name: fileName, file_size: fileSize, mime_type: mimeType,
+      custom_foto: customFoto,
     };
     if (row.is_paid) { upd.price = price; upd.strike_price = strike; }
     const { error } = await sb.from("shared_files").update(upd).eq("id", row.id);
@@ -615,13 +621,6 @@ const SKILL_POINTS = {
   ],
 };
 
-// Skill yang bisa custom pakai foto pengguna — dapat badge "Custom Foto" di kartu.
-// Dynamic Island: bisa custom pakai foto sendiri/cover lagu. Mixed: cut-out dari
-// 1–3 foto karakter pengguna. UI Lirik: wallpaper/avatar bisa pakai foto sendiri.
-// Lirik Coding/JJ (ketik kode, tanpa foto) dan Dreamcore (jendela fotonya pakai
-// cover art lagu, bukan foto pengguna) sengaja TIDAK masuk daftar ini.
-const CUSTOM_FOTO_IDS = new Set(["dynamic-island-wa-lirik", "x4p7xavanvi", "ui-lirik-skill"]);
-
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
 // showTutorial: tombol "Lihat Tutorial" hanya untuk skill Video Lirik.
 function fillDetail({ preview, name, meta, desc, points, paid, price, strike, showTutorial }) {
@@ -776,6 +775,7 @@ async function submitSkillUpload(e, paid) {
   const desc = $("#up-desc" + p).value.trim();
   const cat = catSlug($("#up-cat" + p).value);
   const points = $("#up-points" + p).value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const customFoto = $("#up-custom-foto" + p).checked;
   let price = null;
   let strike = null;
   if (paid) {
@@ -831,7 +831,7 @@ async function submitSkillUpload(e, paid) {
       mime_type: file.type || "application/octet-stream", storage_path: path,
       title, description: desc, preview_path: previewPath,
       category: cat, points: points.length ? points : null, visible: true,
-      is_paid: paid, price, strike_price: strike,
+      is_paid: paid, price, strike_price: strike, custom_foto: customFoto,
     });
     if (error) throw new Error(error.message);
     st.setPct(100);
