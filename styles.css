@@ -240,12 +240,13 @@ html { scroll-behavior: smooth; }
 }
 .product-name:hover { color: var(--red); }
 .product-desc { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.5; }
-.product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 0; }
 .product-bottom .status-chip { margin-left: auto; }
 .product-price { font-family: "Bangers", "Comic Neue", cursive; font-size: 22px; letter-spacing: .03em; white-space: nowrap; }
 .product-price s { color: var(--dim); font-size: 15px; margin-left: 4px; }
-/* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga. */
-.sold-count { font-family: "Bangers", "Comic Neue", cursive; font-size: 15px; letter-spacing: .04em; color: var(--maroon); white-space: nowrap; }
+/* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga.
+   Baris sendiri di bawah harga, mepet (margin kecil). */
+.sold-count { font-family: "Bangers", "Comic Neue", cursive; font-size: 15px; letter-spacing: .04em; color: var(--maroon); white-space: nowrap; margin-top: 0; }
 /* Chip FREE: starburst emas bikinan sendiri (teks FREE sudah di gambarnya) */
 .status-chip {
   display: inline-block; width: 54px; height: 54px; flex: none;
@@ -464,7 +465,7 @@ body.detail-mode .contact-band { display: none; }
   .product-price { font-size: 15px; }
   .product-price s { font-size: 11px; }
   .sold-count { font-size: 12px; }
-  .product-bottom { gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .product-bottom { gap: 6px; flex-wrap: wrap; margin-top: 0; }
   .status-chip { width: 32px; height: 32px; }
   .status-chip.disc-chip { width: 34px; height: 34px; font-size: 13px; line-height: 34px; }
   .status-chip.paid-chip { font-size: 11px; padding: 5px 8px; }
