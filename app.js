@@ -929,6 +929,10 @@ function initCatalogUI() {
       showNote("Produk tidak ditemukan, muat ulang halaman ini.");
       return;
     }
+    // Buka tab pembayaran SEGERA (sinkron, saat klik) supaya tidak diblokir
+    // popup-blocker — window.open setelah await sering dianggap bukan gestur
+    // pengguna. URL-nya diisi setelah create-payment berhasil.
+    const payWin = window.open("", "_blank", "noopener");
     btn.disabled = true;
     btn.textContent = "Membuat pembayaran…";
     let data = {};
@@ -939,6 +943,7 @@ function initCatalogUI() {
       });
     } catch (e) {}
     if (!data.redirect_url || !data.order_id) {
+      try { if (payWin) payWin.close(); } catch (e) {}
       showNote("Gagal membuat pembayaran, coba lagi sebentar.");
       resetBuyButton();
       return;
@@ -948,7 +953,8 @@ function initCatalogUI() {
       sessionStorage.setItem("arv-paid-product", product);
     } catch (e) {}
     showNote("Selesaikan pembayaran di tab Midtrans (QRIS, 15 menit), lalu kembali ke sini — link download muncul otomatis.");
-    window.open(data.redirect_url, "_blank", "noopener");
+    if (payWin) payWin.location.href = data.redirect_url;
+    else window.open(data.redirect_url, "_blank", "noopener");
     btn.textContent = "Menunggu pembayaran…";
     poll(data.order_id, product);
   });
