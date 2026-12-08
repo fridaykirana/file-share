@@ -932,7 +932,10 @@ function initCatalogUI() {
     // Buka tab pembayaran SEGERA (sinkron, saat klik) supaya tidak diblokir
     // popup-blocker — window.open setelah await sering dianggap bukan gestur
     // pengguna. URL-nya diisi setelah create-payment berhasil.
-    const payWin = window.open("", "_blank", "noopener");
+    // TANPA "noopener": dengan noopener, window.open mengembalikan null
+    // (per spec) sehingga tab kosong tidak bisa dinavigasi ke URL Snap.
+    // Tab ini langsung diarahkan ke Midtrans (penyedia pembayaran tepercaya).
+    const payWin = window.open("", "_blank");
     btn.disabled = true;
     btn.textContent = "Membuat pembayaran…";
     let data = {};
