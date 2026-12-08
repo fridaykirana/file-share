@@ -1411,6 +1411,17 @@ async function freeDownload(fileId, btn) {
       let st = {};
       try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
       if (st.status === "paid" && st.download_token) {
+        // Pastikan order ini untuk skill di halaman ini (check-order
+        // mengembalikan product; kalau belum ada, pakai product yang
+        // diteruskan ke poll). Kalau bukan, jangan tampilkan link download
+        // — pembeli skill A tidak boleh dapat file skill B (bug 2026-12-08:
+        // Mixed Kinetik menampilkan file UI Lirik setelah beli UI Lirik).
+        const orderProduct = st.product || product;
+        if (orderProduct !== currentPaidProduct) {
+          note.classList.add("hidden");
+          resetBuyButton();
+          return false;
+        }
         let dl = {};
         try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
@@ -1506,7 +1517,14 @@ async function freeDownload(fileId, btn) {
   // (?f=... tanpa ?order_id= / ?paid=1): order tersimpan di sessionStorage
   // saat klik Beli, jadi tetap bisa dicek. Sebelumnya syarat ?paid=1 bikin
   // refresh polos tidak pulih sama sekali (bos 2026-12-08).
-  const toCheck = retOrder || saved;
+  // Hanya pulihkan order tersimpan kalau order itu memang untuk skill di
+  // halaman ini. Kalau tidak, pembelian skill A akan membuat halaman skill B
+  // tampil "Sudah dibeli" dan mengunduh file skill A (bug 2026-12-08).
+  // Pakai getFileId() (id dari URL, tersedia sinkron) — currentPaidProduct
+  // masih null saat initPaidBuy jalan karena showDownload-nya async.
+  const pageProduct = getFileId();
+  const savedForThisProduct = saved && savedProduct === pageProduct;
+  const toCheck = retOrder || (savedForThisProduct ? saved : null);
   if (toCheck) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
