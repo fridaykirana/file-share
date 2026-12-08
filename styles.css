@@ -241,14 +241,14 @@ html { scroll-behavior: smooth; }
 .product-desc { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.5; }
 .product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 0; }
 .product-bottom .status-chip { margin-left: auto; }
-.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700; font-size: 22px; letter-spacing: .03em; white-space: nowrap; }
+.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 24px; letter-spacing: .03em; white-space: nowrap; }
 .product-price s { color: var(--dim); font-size: 15px; margin-left: 4px; }
 /* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga.
    Baris sendiri di bawah harga, mepet (margin kecil). */
 .sold-count { font-family: "Bangers", "Comic Neue", cursive; font-size: 15px; letter-spacing: .04em; color: var(--maroon); white-space: nowrap; margin-top: 0; }
 /* Chip FREE: starburst emas bikinan sendiri (teks FREE sudah di gambarnya) */
 .status-chip {
-  display: inline-block; width: 54px; height: 54px; flex: none;
+  display: inline-block; width: 64px; height: 64px; flex: none;
   background: url("/assets/comic/badge_free.png") center / contain no-repeat;
   font-size: 0; line-height: 0; color: transparent; overflow: hidden;
 }
@@ -263,9 +263,9 @@ html { scroll-behavior: smooth; }
 /* Chip diskon: starburst emas kosong + angka % (gayanya sama kayak FREE) */
 .status-chip.disc-chip {
   background-image: url("/assets/comic/badge_disc.png");
-  width: 64px; height: 64px;
-  font-family: "Bangers", "Comic Neue", cursive; font-size: 23px; letter-spacing: .02em;
-  color: var(--ink); line-height: 64px; text-align: center; vertical-align: middle;
+  width: 76px; height: 76px;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 27px; letter-spacing: .02em;
+  color: var(--ink); line-height: 76px; text-align: center; vertical-align: middle;
 }
 /* Badge "Custom Foto": label kecil di sudut bawah gambar, hanya untuk skill
    yang bisa custom pakai foto pengguna (Dynamic Island, Mixed, UI Lirik). */
@@ -284,7 +284,7 @@ html { scroll-behavior: smooth; }
   border-radius: 12px; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; width: 100%;
 }
 .btn-unduh { background: var(--mint); color: var(--ink); }
-.btn-beli { background: var(--gold); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700; }
+.btn-beli { background: var(--gold); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; }
 .btn-tutor { background: var(--paper); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-size: 14px; font-weight: 700; }
 .btn-unduh:hover, .btn-beli:hover, .btn-tutor:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .btn-unduh:active, .btn-beli:active, .btn-tutor:active { transform: translate(3px, 3px); box-shadow: none; }
@@ -411,7 +411,7 @@ body.detail-mode .contact-band { display: none; }
 .detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
 .detail-points li { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--text); padding-left: 26px; position: relative; }
 .detail-points li::before { content: "★"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
-.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700; font-size: 30px; letter-spacing: .03em; margin: 16px 0 4px; }
+.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 34px; letter-spacing: .03em; margin: 16px 0 4px; }
 .detail-price s { color: var(--dim); font-size: 18px; margin-left: 6px; }
 #download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
 #download-view .btn-tutor { margin-top: 10px; }
@@ -461,12 +461,12 @@ body.detail-mode .contact-band { display: none; }
   .product-name { font-size: 19px; margin-top: 4px; line-height: 1.05; }
   .product-desc { display: none; }
   .product-info { padding: 8px 10px 10px; }
-  .product-price { font-size: 15px; }
+  .product-price { font-size: 17px; }
   .product-price s { font-size: 11px; }
   .sold-count { font-size: 12px; }
   .product-bottom { gap: 6px; flex-wrap: wrap; margin-top: 0; }
-  .status-chip { width: 32px; height: 32px; }
-  .status-chip.disc-chip { width: 34px; height: 34px; font-size: 13px; line-height: 34px; }
+  .status-chip { width: 44px; height: 44px; }
+  .status-chip.disc-chip { width: 48px; height: 48px; font-size: 16px; line-height: 48px; }
   .status-chip.paid-chip { font-size: 11px; padding: 5px 8px; }
   .custom-foto-badge { font-size: 11px; padding: 2px 7px; left: 6px; bottom: 6px; }
   .btn-unduh, .btn-beli { font-size: 15px; padding: 8px 6px; margin-top: 8px; }
