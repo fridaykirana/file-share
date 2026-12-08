@@ -1349,7 +1349,9 @@ async function freeDownload(fileId, btn) {
         try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
           try { trackStat("download", product); } catch (e) {}
-          const dlDeadline = Date.now() + DL_TTL_S * 1000;
+          // Pakai expires_at dari server kalau ada: link hasil refresh atau
+          // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
+          const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
           showNote('Pembayaran berhasil! 🎉 <a id="dl-link" href="' + dl.url + '" download>Download skill-nya di sini</a><br>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br>⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.');
           btn.textContent = "✅ Sudah dibeli";
           btn.disabled = true;
