@@ -1364,7 +1364,14 @@ async function freeDownload(fileId, btn) {
           });
           return true;
         }
-        showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
+        // Link tidak bisa dibuat: bedakan kadaluarsa (token sudah dipakai dan
+        // link 10 menitnya habis — muat ulang tidak membantu) dari gagal
+        // sesaat (gangguan jaringan/server — muat ulang boleh dicoba).
+        if (dl.error === "invalid_or_expired_link") {
+          showNote("⏱ Link download sudah kadaluarsa dan TIDAK bisa dipakai lagi. Kalau belum sempat unduh, hubungi kami lewat TikTok @arvsupply.");
+        } else {
+          showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
+        }
         resetBuyButton();
         return false;
       }
@@ -1429,7 +1436,11 @@ async function freeDownload(fileId, btn) {
     saved = sessionStorage.getItem("arv-paid-order");
     savedProduct = sessionStorage.getItem("arv-paid-product");
   } catch (e) {}
-  const toCheck = retOrder || (params.get("paid") ? saved : null);
+  // Pulihkan pembelian dari tab ini juga kalau halaman di-refresh polos
+  // (?f=... tanpa ?order_id= / ?paid=1): order tersimpan di sessionStorage
+  // saat klik Beli, jadi tetap bisa dicek. Sebelumnya syarat ?paid=1 bikin
+  // refresh polos tidak pulih sama sekali (bos 2026-12-08).
+  const toCheck = retOrder || saved;
   if (toCheck) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
