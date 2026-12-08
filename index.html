@@ -3,18 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARV supply — Katalog Skill</title>
+<title>ARV supply — Katalog skill</title>
 <meta name="description" content="ARV supply — Supply buat bahan estetikmu. Skill video lirik siap pakai, tinggal comot, langsung gas.">
 <link rel="icon" href="/favicon.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div id="entry-gate" class="entry-gate">
   <div class="entry-gate-card">
+    <img class="gate-mascot" src="/assets/comic/cat_pixel.webp" alt="" aria-hidden="true">
+    <img class="gate-mascot-left" src="/assets/comic/cat_shush.webp" alt="" aria-hidden="true">
     <img class="entry-gate-logo" src="/arv-v2-stacked.png" alt="ARV supply">
     <h2>Follow dulu,<br>baru masuk.</h2>
     <p class="muted">Skill di sini gratis, kecuali satu yang berbayar — cukup follow TikTok <strong>@arvsupply</strong>, terus pintunya kebuka.</p>
@@ -33,156 +32,57 @@
 
 <main>
 <section class="hero-wrap"><div class="hero-panel">
-  <img class="hero-bg" src="/hero-bos-ai.jpg" alt="">
-  <div class="hero-shade"></div>
-  <div class="hero-code-card">
-    <div class="code-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="code-file">lirik-coding.ts</span></div>
-    <pre><span class="k">const</span> lirik = <span class="k">await</span> gemini.<span class="f">render</span>({
-  lagu: <span class="s">"reff pertama"</span>,
-  durasi: <span class="s">"30 detik"</span>,
-});</pre>
-  </div>
-  <div class="hero-copy">
-    <p class="eyebrow">KATALOG SKILL</p>
-    <h1>Supply buat<br><em>bahan estetikmu.</em></h1>
-    <p class="hero-lede">Skill video lirik siap pakai — tinggal comot, langsung gas.</p>
-    <div class="hero-actions">
-      <a class="button-light" href="#showcase">Jelajahi katalog ↓</a>
-      <a class="hero-text-link" href="#tutorial">LIHAT TUTORIAL ↗</a>
+  <h1 class="visually-hidden">ARV Supply — Skill video lirik siap pakai</h1>
+  <!-- Hero video (16:9) — video + tombol bergerak sebagai satu lapis saat scroll -->
+  <div class="hero-video" data-speed="0.08">
+    <video class="hero-video-el" src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-video.mp4" poster="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-poster-frame.jpg" autoplay muted loop playsinline preload="auto" aria-label="Video intro ARV Supply — Skill video lirik siap pakai"></video>
+    <div class="hero-video-btns">
+      <a class="hero-btn hero-btn-katalog" href="#showcase">KATALOG</a>
+      <a class="hero-btn hero-btn-tutorial btn-tutor" href="#tutorial">TUTORIAL</a>
     </div>
   </div>
 </div></section>
 
+<!-- Pita berjalan gaya komik -->
+<div class="ticker" aria-hidden="true"><div class="ticker-track"><span>MOTION GRAFIK ✦ VIDEO LIRIK ✦ INSTALL SKILL AI ✦ TUTORIAL ✦&nbsp;</span><span>MOTION GRAFIK ✦ VIDEO LIRIK ✦ INSTALL SKILL AI ✦ TUTORIAL ✦&nbsp;</span></div></div>
+
 <!-- Halaman detail skill (kalau URL berisi /f/ID, ?f=ID, atau ?skill=...) -->
 <section id="download-view" class="card hidden container">
   <p class="muted small"><a href="/">← Lihat semua skill</a></p>
-  <img id="dl-preview" class="detail-preview" src="" alt="Preview skill" hidden>
+  <img id="dl-preview" class="detail-preview" alt="Preview skill" hidden>
   <div class="file-icon" id="dl-fileicon">📄</div>
   <h2 id="dl-name">Memuat…</h2>
   <p id="dl-meta" class="muted"></p>
   <p id="dl-desc" class="detail-desc"></p>
   <ul id="dl-points" class="detail-points"></ul>
   <div id="dl-free">
-    <a id="dl-button" class="btn primary" href="#" download>Unduh File</a>
-    <button id="dl-copy" class="btn">Salin Tautan</button>
+    <button id="dl-button" class="btn-beli" type="button">Beli — Rp.0</button>
   </div>
   <div id="dl-paid" class="hidden">
-    <p class="detail-price">Rp5.000 <s>Rp25.000</s> <span class="status-chip paid-chip"><i></i>BERBAYAR</span></p>
-    <button class="btn-beli" id="btn-beli-dynamic-island" type="button">Beli — Rp5.000</button>
-    <p class="paid-note hidden" id="paid-note-dynamic-island"></p>
+    <p class="detail-price" id="detail-price"></p>
+    <button class="btn-beli" id="btn-beli" type="button">Beli — Rp.5000</button>
+    <p class="paid-note hidden" id="paid-note"></p>
   </div>
-  <a class="btn-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
+  <a class="btn-tutor" id="dl-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
 </section>
 
 <!-- Etalase skill (halaman utama) -->
 <section id="showcase" class="catalog-section container">
   <div class="catalog-title-row">
     <div><h2>Katalog Terbaru</h2><p class="section-subtitle">Jelajahi skill yang tersedia dalam katalog.</p></div>
+    <img class="deco-burst deco-pow" src="/assets/comic/burst_pow.png" alt="" aria-hidden="true">
     <label class="search-box">⌕ <input id="skill-search" type="search" placeholder="Cari skill" aria-label="Cari skill"></label>
   </div>
   <div class="catalog-controls">
-    <div class="filter-list" role="group" aria-label="Kategori skill">
+    <div class="filter-list" id="filter-list" role="group" aria-label="Kategori skill">
       <button class="pill active" type="button" data-cat="semua">Semua</button>
       <button class="pill" type="button" data-cat="video-lirik">Video Lirik</button>
+      <button class="pill" type="button" data-cat="mixed-media">Mixed Media</button>
     </div>
-    <span class="product-count" id="skill-count">3 SKILL</span>
+    <span class="product-count" id="skill-count">MEMUAT…</span>
   </div>
 
   <div id="skill-grid">
-    <article class="skill-card" data-name="lirik coding" data-cat="video-lirik" data-id="lirik-coding">
-      <div class="product-image-wrap">
-        <a href="/f/lirik-coding-skill"><img class="product-image" src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/lirik-coding-preview/lirik-coding-preview.gif" alt="Preview video lirik coding" loading="lazy"></a>
-        <span class="md-badge">.MD</span>
-        <button class="bookmark" type="button" aria-label="Simpan Lirik Coding ke favorit">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-        </button>
-        <span class="card-arrow">↗</span>
-      </div>
-      <div class="product-info">
-        <div class="product-meta"><span>Video Lirik</span><span>01</span></div>
-        <a class="product-name" href="/f/lirik-coding-skill">Lirik Coding</a>
-        <p class="product-desc">Video lirik gaya VS Code / TypeScript 9:16 — typing sinkron vokal.</p>
-        <div class="product-bottom"><span class="product-price">4,9 KB</span><span class="status-chip"><i></i>FREE</span></div>
-        <a class="btn-unduh" href="/f/lirik-coding-skill">Unduh File Skill</a>
-        <a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>
-      </div>
-    </article>
-
-    <article class="skill-card" data-name="ui lirik" data-cat="video-lirik" data-id="ui-lirik">
-      <div class="product-image-wrap">
-        <a href="/f/ui-lirik-skill"><img class="product-image" src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/ui-lirik-preview/ui-lirik-preview.gif" alt="Preview video UI lirik" loading="lazy"></a>
-        <span class="md-badge">.MD</span>
-        <button class="bookmark" type="button" aria-label="Simpan UI Lirik ke favorit">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-        </button>
-        <span class="card-arrow">↗</span>
-      </div>
-      <div class="product-info">
-        <div class="product-meta"><span>Video Lirik</span><span>02</span></div>
-        <a class="product-name" href="/f/ui-lirik-skill">UI Lirik</a>
-        <p class="product-desc">Video lirik motion graphics UI aplikasi.</p>
-        <div class="product-bottom"><span class="product-price">9,3 KB</span><span class="status-chip"><i></i>FREE</span></div>
-        <a class="btn-unduh" href="/f/ui-lirik-skill">Unduh File Skill</a>
-        <a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>
-      </div>
-    </article>
-
-    <article class="skill-card" data-name="dreamcore poster lirik" data-cat="video-lirik" data-id="dreamcore-poster-lirik">
-      <div class="product-image-wrap">
-        <a href="/f/t4trdawua38r"><img class="product-image" src="/dreamcore-poster-lirik-preview.gif" alt="Preview video lirik Dreamcore Poster" loading="lazy"></a>
-        <span class="md-badge">.ZIP</span>
-        <button class="bookmark" type="button" aria-label="Simpan Dreamcore Poster Lirik ke favorit">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-        </button>
-        <span class="card-arrow">↗</span>
-      </div>
-      <div class="product-info">
-        <div class="product-meta"><span>Video Lirik</span><span>03</span></div>
-        <a class="product-name" href="/f/t4trdawua38r">Dreamcore Poster Lirik</a>
-        <p class="product-desc">Video lirik 9:16 gaya poster dreamcore yang melankolis.</p>
-        <div class="product-bottom"><span class="product-price">8,6 KB</span><span class="status-chip"><i></i>FREE</span></div>
-        <a class="btn-unduh" href="/f/t4trdawua38r">Unduh File Skill</a>
-        <a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>
-      </div>
-    </article>
-
-    <article class="skill-card" data-name="lirik coding jj" data-cat="video-lirik" data-id="lirik-coding-jj">
-      <div class="product-image-wrap">
-        <a href="/f/tvundsj6fzaa"><img class="product-image" src="/lirik-coding-jj-preview.gif" alt="Preview video lirik coding JJ" loading="lazy"></a>
-        <span class="md-badge">.MD</span>
-        <button class="bookmark" type="button" aria-label="Simpan Lirik Coding JJ ke favorit">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-        </button>
-        <span class="card-arrow">↗</span>
-      </div>
-      <div class="product-info">
-        <div class="product-meta"><span>Video Lirik</span><span>04</span></div>
-        <a class="product-name" href="/f/tvundsj6fzaa">Lirik Coding JJ</a>
-        <p class="product-desc">Video lirik gaya VS Code 9:16 — typing sinkron vokal + jedag-jedug &amp; disco.</p>
-        <div class="product-bottom"><span class="product-price">7,6 KB</span><span class="status-chip"><i></i>FREE</span></div>
-        <a class="btn-unduh" href="/f/tvundsj6fzaa">Unduh File Skill</a>
-        <a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>
-      </div>
-    </article>
-
-    <article class="skill-card" data-name="dynamic island wa lirik" data-cat="video-lirik" data-id="dynamic-island-wa-lirik">
-      <div class="product-image-wrap">
-        <a href="/?skill=dynamic-island-wa-lirik"><img class="product-image" src="/dynamic-island-wa-lirik-preview.gif" alt="Preview video lirik Dynamic Island WhatsApp" loading="lazy"></a>
-        <span class="md-badge">.MD</span>
-        <button class="bookmark" type="button" aria-label="Simpan Dynamic Island WA Lirik ke favorit">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-        </button>
-        <span class="card-arrow">↗</span>
-      </div>
-      <div class="product-info">
-        <div class="product-meta"><span>Video Lirik</span><span>05</span></div>
-        <a class="product-name" href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a>
-        <p class="product-desc">Video lirik 9:16 gaya notifikasi WhatsApp di Dynamic Island iPhone — bisa custom pake foto sendiri.</p>
-        <div class="product-bottom"><span class="product-price">Rp5.000 <s>Rp25.000</s></span><span class="status-chip paid-chip"><i></i>BERBAYAR</span></div>
-        <a class="btn-beli" href="/?skill=dynamic-island-wa-lirik">Beli — Rp5.000</a>
-        <a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>
-      </div>
-    </article>
   </div>
 
   <p id="no-results" class="muted center hidden">Tidak ada skill yang cocok. Coba kata kunci lain.</p>
@@ -190,6 +90,9 @@
   <section class="tutorial-block" id="tutorial">
     <p class="eyebrow" style="color:#71736e">TUTORIAL</p>
     <h2>Tutorial</h2>
+    <span class="ono ono-zoom" aria-hidden="true">ZOOM!</span>
+    <img class="deco-burst deco-crash" src="/assets/comic/burst_crash.png" alt="" aria-hidden="true">
+    <img class="deco-kitten" src="/assets/comic/cat_kitten.webp" alt="" aria-hidden="true">
     <p class="lede">Cara pakai skill — langkahnya sama untuk semua skill, langsung dari HP.</p>
     <div class="tutor-alert">
       <img class="tutor-alert-shot" src="/tutorial-tugas-menu.jpg" alt="Menu Obrolan dan Tugas di aplikasi Gemini — ketuk Tugas">
@@ -208,18 +111,19 @@
     <article class="tutor-row" id="tutorial-cara-pakai">
       <div class="tutor-body">
         <h3>Cara pakai skill</h3>
-        <p class="tutor-desc">Berlaku untuk semua skill: Lirik Coding, Lirik Coding JJ, UI Lirik, Dreamcore Poster Lirik, dan Dynamic Island WA Lirik.</p>
+        <p class="tutor-desc">Berlaku untuk semua skill Video Lirik dan Mixed Media.</p>
         <ol class="tutor-steps">
-          <li>Ketuk <strong>Unduh File Skill</strong> di katalog.<br><img class="tutor-step-img" src="/tutorial-step-download.jpg" alt="Ketuk tombol Unduh File Skill di katalog" loading="lazy"><br>Skill berbayar: ketuk Beli di halaman detail, bayar via QRIS, lalu unduh.</li>
+          <li>Ketuk <strong>Beli — Rp.0</strong> di katalog untuk buka halaman detail, lalu ketuk <strong>Beli — Rp.0</strong> di sana — file langsung terunduh.<br><img class="tutor-step-img" src="/tutorial-step-download.jpg" alt="Ketuk tombol Beli di katalog" loading="lazy"></li>
           <li>Di Gemini, ketuk <strong>Tugas</strong> (bukan Obrolan).<br><img class="tutor-step-img" src="/tutorial-step-tugas.jpg" alt="Ketuk menu Tugas di aplikasi Gemini" loading="lazy"></li>
           <li>Kirim file skill (.md) ke Gemini, lalu ketik: <span class="prompt-box">install skill ini</span></li>
-          <li>Siapkan bahannya: lagu (Lirik Coding); lirik + foto/wallpaper (UI Lirik, Dreamcore, Dynamic Island).</li>
-          <li>Ketik perintahnya — sama untuk semua skill, tinggal ganti nama skillnya:<br><span class="prompt-box">@nama-skill bikin video lirik pake lagu ini mulai dari reff pertama (atau detik sekian) sampai 30 detik ke depan (atau sesuai selera). Makin panjang durasi, makin lama prosesnya.</span><br><span class="tutor-note">Nama skill: @lirik-coding, @lirik-coding-jj, @ui-lirik, @dreamcore-poster-lirik, @dynamic-island-wa-lirik</span></li>
-          <li>Gemini me-render video lirik 9:16.</li>
+          <li>Siapkan bahannya: lagu (Lirik Coding, Lirik Coding JJ); lirik + foto/wallpaper (UI Lirik, Dreamcore, Dynamic Island); lagu + foto (Mixed Kinetik Media); musik + foto + teks (Retro Comic Zine).</li>
+          <li>Ketik perintahnya — sama untuk semua skill lirik, tinggal ganti nama skill-nya:<br><span class="prompt-box">@nama-skill bikin video lirik pake lagu ini mulai dari reff pertama (atau detik sekian) sampai 30 detik ke depan (atau sesuai selera). Makin panjang durasi, makin lama prosesnya.</span><br><span class="tutor-note">Nama skill: @lirik-coding, @lirik-coding-jj, @ui-lirik, @dreamcore-poster-lirik, @dynamic-island-wa-lirik</span><br>Buat Mixed Kinetik Media, perintahnya beda:<br><span class="prompt-box">@mixed-kinetik-media bikin video pake lagu dan foto ini</span></li>
+          <li>Gemini me-render videonya (video lirik 9:16; Mixed Kinetik Media 16:9).</li>
           <li>Kalau videonya sudah jadi, unduh file MP4-nya.</li>
         </ol>
         <div class="tutor-actions"><a class="a-primary" href="https://vt.tiktok.com/ZSs3r8M3w/" target="_blank" rel="noopener">▶ Tonton di TikTok</a></div>
         <p class="tutor-note">Tidak harus Gemini Plus — Plus hanya perlu kalau menu Tugas tidak ketemu di aplikasi maupun di web.</p>
+        <p class="tutor-note">Skill ini juga bisa dipakai di AI lain selain Gemini, tapi hasilnya tidak dijamin sama — skill ini dibuat dan diuji khusus untuk Gemini.</p>
       </div>
     </article>
       </div>
@@ -228,27 +132,114 @@
   </section>
 </section>
 
-<!-- Tampilan unggah — hanya untuk Friday (fridaykirana@gmail.com), disembunyikan dari pengunjung -->
-<section id="upload-view" class="hidden container">
-  <div id="dropzone" class="dropzone">
-    <div class="dz-icon">⬆️</div>
-    <p><strong>Seret file ke sini</strong> atau</p>
-    <label class="btn primary" for="file-input">Pilih File</label>
-    <input id="file-input" type="file" multiple hidden>
-    <p class="muted small">Maksimal 100 MB per file. Siapa pun yang punya tautan bisa mengunduh.</p>
+<!-- Halaman admin (?admin) — terpisah dari beranda: tanpa hero/katalog/tutorial -->
+<section id="admin-view" class="hidden">
+  <div class="admin-wrap">
+    <p class="muted small"><a href="/">← Kembali ke beranda</a></p>
+    <h2>Admin — ARV Supply</h2>
+
+    <div id="admin-login" class="card hidden">
+      <h3>Masuk sebagai admin</h3>
+      <p class="muted">Hanya email yang diizinkan bisa masuk: sayfuddd@gmail.com &amp; fridaykirana@gmail.com.</p>
+      <button id="admin-login-btn" class="btn primary" type="button">Masuk dengan Google</button>
+    </div>
+
+    <div id="admin-rejected" class="card hidden">
+      <h3>Email tidak diizinkan</h3>
+      <p class="muted">Email <strong id="admin-rejected-email"></strong> tidak ada di daftar admin, jadi loginnya ditolak.</p>
+      <p class="muted small"><a href="/">← Kembali ke beranda</a></p>
+    </div>
+
+    <div id="admin-content" class="hidden">
+      <p class="muted small">Masuk sebagai <strong id="admin-email"></strong></p>
+      <div class="upload-tabs" role="tablist" aria-label="Jenis skill">
+        <button type="button" class="upload-tab active" data-mode="free">Skill Gratis</button>
+        <button type="button" class="upload-tab" data-mode="paid">Skill Berbayar</button>
+      </div>
+      <form id="upload-form" class="upload-form">
+        <h3>Upload skill gratis</h3>
+        <p class="muted small">Skill langsung muncul di katalog sebagai GRATIS — tanpa deploy.</p>
+        <label>File skill (.md / .zip) *
+          <input id="up-file" type="file" accept=".md,.zip">
+        </label>
+        <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
+          <input id="up-preview" type="file" accept="image/*">
+        </label>
+        <label>Nama skill *
+          <input id="up-title" type="text" maxlength="60" placeholder="cth: Lirik Coding">
+        </label>
+        <label>Deskripsi singkat (1 kalimat) *
+          <input id="up-desc" type="text" maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
+        </label>
+        <label>Kategori
+          <select id="up-cat">
+            <option value="Video Lirik">Video Lirik</option>
+            <option value="Mixed Media">Mixed Media</option>
+            <option value="__new__">＋ Kategori baru…</option>
+          </select>
+          <input id="up-cat-custom" type="text" maxlength="30" placeholder="Tulis kategori baru" class="hidden" style="margin-top:6px">
+        </label>
+        <label class="check-row"><input id="up-custom-foto" type="checkbox"> Bisa custom pakai foto sendiri</label>
+        <label>Kelebihan skill (opsional — satu poin satu baris)
+          <textarea id="up-points" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
+        </label>
+        <button class="btn primary" type="submit">Upload skill Gratis</button>
+        <p class="muted small">File skill disimpan privat — pengunjung mengunduh lewat link sementara dari situs (bukan tautan publik). Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan.</p>
+      </form>
+      <form id="upload-form-paid" class="upload-form hidden">
+        <h3>Upload skill berbayar</h3>
+        <p class="muted small">Skill langsung muncul di katalog sebagai BERBAYAR — tanpa deploy. File disimpan privat, hanya bisa diunduh setelah bayar.</p>
+        <label>File skill (.md / .zip) *
+          <input id="up-file-paid" type="file" accept=".md,.zip">
+        </label>
+        <label>Gambar preview (GIF/JPG/PNG) — kirim dulu ke Friday buat dikompres
+          <input id="up-preview-paid" type="file" accept="image/*">
+        </label>
+        <label>Nama skill *
+          <input id="up-title-paid" type="text" maxlength="60" placeholder="cth: Lirik Coding">
+        </label>
+        <label>Deskripsi singkat (1 kalimat) *
+          <input id="up-desc-paid" type="text" maxlength="140" placeholder="cth: Video lirik gaya VS Code 9:16 — typing sinkron vokal.">
+        </label>
+        <label>Kategori
+          <select id="up-cat-paid">
+            <option value="Video Lirik">Video Lirik</option>
+            <option value="Mixed Media">Mixed Media</option>
+            <option value="__new__">＋ Kategori baru…</option>
+          </select>
+          <input id="up-cat-paid-custom" type="text" maxlength="30" placeholder="Tulis kategori baru" class="hidden" style="margin-top:6px">
+        </label>
+        <label class="check-row"><input id="up-custom-foto-paid" type="checkbox"> Bisa custom pakai foto sendiri</label>
+        <label>Harga tayang (Rp) *
+          <input id="up-price" type="number" step="500" placeholder="cth: 5000">
+        </label>
+        <label>Harga coret (Rp) — opsional, kosongkan kalau tidak ada diskon
+          <input id="up-strike" type="number" step="500" placeholder="cth: 25000">
+        </label>
+        <label>Kelebihan skill (opsional — satu poin satu baris)
+          <textarea id="up-points-paid" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
+        </label>
+        <button class="btn primary" type="submit">Upload skill Berbayar</button>
+        <p class="muted small">Harga minimal Rp1.000. Pembeli bayar via QRIS, file dikirim otomatis setelah bayar. Maksimal 100 MB per file. Preview di atas 3 MB akan diberi peringatan.</p>
+      </form>
+
+      <div id="upload-list"></div>
+
+      <h3>Skill yang sudah tayang</h3>
+      <p id="admin-count" class="muted small"></p>
+      <div id="admin-list"></div>
+
+      <p class="muted small center">File tersimpan aman &amp; tautan tidak kedaluwarsa.</p>
+    </div>
   </div>
-
-  <div id="upload-list"></div>
-
-  <div id="history" class="card hidden">
-    <h3>Unggahan kamu di perangkat ini</h3>
-    <ul id="history-list"></ul>
-  </div>
-
-  <p class="muted small center">File tersimpan aman &amp; tautan tidak kedaluwarsa.</p>
 </section>
 
-<section class="contact-band"><div class="contact-band-inner">
+<div class="torn-divider" aria-hidden="true"></div>
+<section class="contact-band">
+  <img class="deco-burst deco-boom" src="/assets/comic/burst_boom.png" alt="" aria-hidden="true">
+  <img class="deco-mascot" src="/assets/comic/mascot_bolt.webp" alt="" aria-hidden="true">
+  <img class="deco-kitten-face" src="/assets/comic/cat_kitten_face.webp" alt="" aria-hidden="true">
+  <div class="contact-band-inner">
   <div><p class="eyebrow">BUTUH SKILL LAIN?</p><h2>Request skill<br><em>baru.</em></h2></div>
   <div class="contact-band-right"><p>Punya ide skill yang mau dibagikan atau dibuatkan tutorialnya? DM langsung lewat TikTok.</p><a class="button-light" href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener">DM TikTok ↗</a><span class="contact-number">@ARVSUPPLY</span></div>
 </div></section>
@@ -256,7 +247,7 @@
 <footer class="site-footer"><div class="footer-inner">
   <span class="footer-wordmark"><img class="footer-logo-img" src="/arv-v2-stacked.png" alt="ARV supply"><span>© 2026</span></span>
   <p>Katalog skill siap pakai. Lihat preview, unduh, dan ikuti tutorialnya.</p>
-  <span class="footer-links"><a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener" style="font-size:10px;color:#8a8d89">TikTok ↗</a><button id="auth-login" class="footer-admin" type="button">Admin</button></span>
+  <span class="footer-links"><a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener" style="font-size:10px;color:#8a8d89">TikTok ↗</a><a id="auth-login" class="footer-admin" href="/?admin">Admin</a></span>
 </div></footer>
 <script src="/app.js"></script>
 </body>

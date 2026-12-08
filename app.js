@@ -1,17 +1,21 @@
 // Berbagi File — static site + Supabase (Storage + tabel shared_files)
 // Etalase publik: pengunjung hanya melihat preview dan mengunduh file skill.
-// Unggah HANYA oleh fridaykirana@gmail.com, lewat login Google (Supabase Auth).
+// Katalog dirender otomatis dari tabel shared_files (baris visible=true),
+// jadi skill yang diunggah lewat form admin langsung muncul tanpa deploy.
+// Unggah HANYA oleh admin (fridaykirana@gmail.com & sayfuddd@gmail.com),
+// lewat login Google (Supabase Auth).
 // Anon key di bawah ini adalah kunci PUBLIK yang memang dirancang untuk
 // disematkan di kode client-side. Jangan taruh service_role key di sini.
 // CATATAN: kunci unggah di sisi UI saja tidak cukup — policy RLS Supabase
 // harus membatasi INSERT (tabel shared_files dan bucket shared-files)
-// ke pengguna terautentikasi fridaykirana@gmail.com agar anon benar-benar
+// ke pengguna terautentikasi admin agar anon benar-benar
 // tidak bisa unggah lewat API langsung.
 const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
 const BUCKET = "shared-files";
 const MAX_BYTES = 100 * 1024 * 1024; // 100 MB per file
-const ADMIN_EMAIL = "fridaykirana@gmail.com";
+const MAX_PREVIEW_BYTES = 3 * 1024 * 1024; // preview di atas 3 MB diberi peringatan
+const ADMIN_EMAILS = ["fridaykirana@gmail.com", "sayfuddd@gmail.com"];
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
@@ -32,6 +36,8 @@ function randomId(len = 12) {
 }
 
 function formatBytes(n) {
+  // Null / bukan angka (baris DB tidak lengkap) jangan jadi "null B".
+  if (n == null || isNaN(n)) return "—";
   if (n < 1024) return n + " B";
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
   if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " MB";
@@ -39,7 +45,11 @@ function formatBytes(n) {
 }
 
 function formatDate(iso) {
-  return new Date(iso).toLocaleString("id-ID", {
+  // Null / tanggal tidak valid jangan jadi "1 Jan 1970" (epoch).
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleString("id-ID", {
     day: "numeric", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
@@ -51,6 +61,211 @@ function shareUrl(id) {
 
 function publicUrl(path) {
   return SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/" + path;
+}
+
+// ---------- Katalog dinamis (dari tabel shared_files) ----------
+const CAT_LABELS = { "video-lirik": "Video Lirik", "mixed-media": "Mixed Media" };
+function catLabel(slug) {
+  if (CAT_LABELS[slug]) return CAT_LABELS[slug];
+  return String(slug || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function catSlug(label) {
+  return (label || "Video Lirik").trim().toLowerCase().replace(/\s+/g, "-") || "video-lirik";
+}
+// Kategori di form upload/edit: <select> (bisa diklik, jalan di iOS —
+// datalist <input list> panahnya tidak bisa diklik di Safari iPhone) +
+// opsi "＋ Kategori baru…" yang memunculkan kolom ketik sendiri.
+// readCatValue: kalau pilih "baru", pakai isi kolom ketik; kalau tidak,
+// pakai nilai select. bindCatSelect: tampilkan/sembunyikan kolom ketik.
+function readCatValue(selectId, customId) {
+  const sel = $(selectId);
+  if (!sel) return "video-lirik";
+  if (sel.value === "__new__") {
+    const custom = $(customId);
+    return catSlug(custom ? custom.value : "");
+  }
+  return catSlug(sel.value);
+}
+function bindCatSelect(selectId, customId) {
+  const sel = $(selectId);
+  const custom = $(customId);
+  if (!sel || !custom) return;
+  sel.addEventListener("change", () => {
+    const isNew = sel.value === "__new__";
+    custom.classList.toggle("hidden", !isNew);
+    if (isNew) custom.focus();
+  });
+}
+// Opsi <select> kategori untuk form edit: kategori yang sudah ada +
+// kategori baris ini + "＋ Kategori baru…".
+function catSelectOptions(currentLabel) {
+  const labels = [...new Set(Object.values(ADMIN_ROWS || {}).map((r) => catLabel(r.category || "video-lirik")))];
+  if (!labels.includes("Video Lirik")) labels.unshift("Video Lirik");
+  if (!labels.includes("Mixed Media")) labels.push("Mixed Media");
+  if (currentLabel && !labels.includes(currentLabel)) labels.push(currentLabel);
+  return labels.map((l) => '<option value="' + escapeHtml(l) + '"' + (l === currentLabel ? " selected" : "") + '>' + escapeHtml(l) + '</option>').join("") +
+    '<option value="__new__">＋ Kategori baru…</option>';
+}
+// Isi ulang semua <select> kategori dengan kategori yang sudah ada di
+// database (supaya kategori baru yang bos buat muncul sebagai pilihan),
+// sambil mempertahankan opsi "＋ Kategori baru…" di akhir.
+function refreshCatSelects(cats) {
+  const labels = [...new Set((cats || []).map((c) => catLabel(c)))];
+  if (!labels.includes("Video Lirik")) labels.unshift("Video Lirik");
+  if (!labels.includes("Mixed Media")) labels.push("Mixed Media");
+  ["#up-cat", "#up-cat-paid"].forEach((id) => {
+    const sel = $(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = labels.map((l) => '<option value="' + escapeHtml(l) + '"' + (l === catLabel(cur) ? " selected" : "") + '>' + escapeHtml(l) + '</option>').join("") +
+      '<option value="__new__">＋ Kategori baru…</option>';
+    if (cur === "__new__") sel.value = "__new__";
+  });
+}
+// Kategori yang punya tombol tutorial: Video Lirik dan Mixed Media —
+// keduanya dipasang dan dipanggil lewat Gemini (menu Tugas) dengan cara
+// yang sama, hanya perintahnya yang beda.
+function hasTutorial(cat) {
+  return ["video-lirik", "mixed-media"].includes(cat || "video-lirik");
+}
+// Ukuran file gaya kartu lama: koma desimal Indonesia ("12,5 KB").
+function idBytes(n) {
+  return formatBytes(n).replace(".", ",");
+}
+function badgeFor(fileName, mime) {
+  const name = (fileName || "").toLowerCase();
+  if (name.endsWith(".md") || (mime || "").includes("markdown")) return ".MD";
+  if (name.endsWith(".zip") || (mime || "").includes("zip")) return ".ZIP";
+  return "";
+}
+
+// Baris skill yang sudah dimuat (id -> row), dipakai halaman detail.
+let SKILL_ROWS = {};
+
+// Produk berbayar yang sedang dibuka di halaman detail (id baris DB) — dipakai tombol Beli.
+let currentPaidProduct = null;
+let currentPaidPrice = 5000;
+
+// Harga rupiah gaya bos: R besar, p kecil, titik setelah Rp, angka polos
+// tanpa pemisah ribuan: 5000 -> "Rp.5000", 0 -> "Rp.0".
+function formatRp(n) {
+  const v = Math.round(Number(n) || 0);
+  return "Rp." + String(v);
+}
+
+// Chip diskon gaya starburst FREE: "80%" dari harga coret. Tanpa harga
+// coret (atau coret <= harga) tidak ada chip — hanya harga yang tampil.
+function discChip(price, strike) {
+  const p = Number(price) || 0;
+  const s = Number(strike) || 0;
+  if (!s || s <= p) return "";
+  const pct = Math.round((1 - p / s) * 100);
+  if (pct <= 0) return "";
+  return '<span class="status-chip disc-chip"><i></i>-' + pct + '%</span>';
+}
+
+function buildCard(row, num) {
+  const el = document.createElement("article");
+  el.className = "skill-card";
+  el.dataset.name = (row.title || row.file_name || "").toLowerCase();
+  el.dataset.cat = row.category || "video-lirik";
+  el.dataset.id = row.id;
+  // Jumlah terjual (dari kolom DB sold_count, dihitung Edge Function
+  // tiap unduhan berhasil). SELALU tampil, termasuk "0 Terjual" bila
+  // belum ada yang unduh (bos 12:46 WIB: 'Kalo 0 terjual ya kasih angka
+  // juga 0 terjual gitu'). Ditaruh di BARIS SENDIRI di bawah harga
+  // (bos 12:45 WIB: 'Taro dibawah harga aja info terjualnya, mepet gapapa').
+  const sold = Number(row.sold_count) || 0;
+  const soldHtml = '<div class="sold-count">' + sold.toLocaleString("id-ID") + ' Terjual</div>';
+  const preview = row.preview_path || "";
+  const badge = badgeFor(row.file_name, row.mime_type);
+  const media = preview
+    ? '<a href="/f/' + row.id + '"><img class="product-image" src="' + escapeHtml(preview) + '" alt="Preview ' + escapeHtml(row.title || "") + '" loading="lazy"></a>'
+    : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
+  const tutor = hasTutorial(row.category)
+    ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
+  // Badge "Custom Foto" dari kolom database custom_foto (diatur lewat
+  // centang di form upload/edit admin) — bukan daftar hardcoded lagi.
+  const customFoto = row.custom_foto === true
+    ? '<span class="custom-foto-badge">Custom Foto</span>' : "";
+  // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
+  if (row.is_paid) {
+    const strike = row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "";
+    el.innerHTML =
+      '<div class="product-image-wrap">' + media +
+      (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
+      '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
+      '</button><span class="card-arrow">↗</span>' + customFoto + '</div>' +
+      '<div class="product-info">' +
+      '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
+      '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
+      '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
+      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' + soldHtml +
+      '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
+      tutor +
+      '</div>';
+    return el;
+  }
+  el.innerHTML =
+    '<div class="product-image-wrap">' + media +
+    (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
+    '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
+    '</button><span class="card-arrow">↗</span>' + customFoto + '</div>' +
+    '<div class="product-info">' +
+    '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
+    '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
+    '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
+    // Kartu gratis: tampilkan HARGA (bukan ukuran file — bos 12:44 WIB:
+    // 'size file itu gak penting'). Harga Rp.0 + coret Rp.25000, sama
+    // seperti pola kartu berbayar (Rp.5000 coret Rp.25000). Coret 25k
+    // disamakan untuk semua skill gratis.
+    '<div class="product-bottom"><span class="product-price">' + formatRp(0) + ' <s>' + formatRp(25000) + '</s></span><span class="status-chip"><i></i>FREE</span></div>' + soldHtml +
+    '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp.0</a>' +
+    tutor +
+    '</div>';
+  return el;
+}
+
+function renderPills(rows) {
+  const wrap = $("#filter-list");
+  if (!wrap) return;
+  const cats = [...new Set(rows.map((r) => r.category || "video-lirik"))];
+  wrap.innerHTML = '<button class="pill active" type="button" data-cat="semua">Semua</button>' +
+    cats.map((c) => '<button class="pill" type="button" data-cat="' + escapeHtml(c) + '">' + escapeHtml(catLabel(c)) + '</button>').join("");
+}
+
+// Muat katalog dari database lalu render kartu.
+async function loadCatalog() {
+  const grid = $("#skill-grid");
+  if (!grid) return;
+  // Katalog publik HANYA memakai visible=true — skill yang
+  // disembunyikan dari admin tidak muncul di sini.
+  const { data, error } = await sb.from("shared_files")
+    .select("*").eq("visible", true).order("created_at", { ascending: true });
+  if (error || !data) return; // gagal muat
+  grid.querySelectorAll(".skill-card").forEach((el) => el.remove());
+  SKILL_ROWS = {};
+  data.forEach((row, i) => {
+    const card = buildCard(row, i + 1);
+    // Stiker BARU! mengikuti skill terbaru (created_at terbesar = baris
+    // terakhir karena query order ascending). Bukan hardcode id lagi.
+    if (i === data.length - 1) card.classList.add("is-newest");
+    grid.appendChild(card);
+    SKILL_ROWS[row.id] = row;
+  });
+  renderPills(data);
+  initCatalogUI();
+  // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
+  // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
+  // bergeser turun saat kartu muncul (balapan scroll vs render, audit
+  // 2026-12-08: mendarat 591px kurang). Scroll ulang setelah katalog
+  // selesai dirender supaya mendarat tepat.
+  if (location.hash === "#tutorial") {
+    const t = document.querySelector("#tutorial");
+    if (t) t.scrollIntoView();
+  }
 }
 
 async function copyText(text, btn) {
@@ -68,22 +283,34 @@ async function copyText(text, btn) {
   }
 }
 
-// ---------- Auth (hanya Friday yang boleh unggah) ----------
+// ---------- Auth (hanya admin yang boleh unggah) ----------
 function isAdmin(session) {
-  return session && session.user && session.user.email === ADMIN_EMAIL;
+  return session && session.user && ADMIN_EMAILS.includes(session.user.email);
 }
 
+// Tolak login dari email di luar allowlist: langsung sign out + catat emailnya,
+// lalu arahkan ke halaman admin yang menampilkan penolakan. RLS Supabase
+// tetap jadi pengaman terakhir kalau ada yang lolos dari UI ini.
 function updateAuthUI(session) {
   const admin = isAdmin(session);
-  $("#upload-view").classList.toggle("hidden", !admin);
-  $("#auth-login").classList.toggle("hidden", admin);
-  $("#auth-logout").classList.toggle("hidden", !admin);
+  // Link "Admin" di footer SELALU tampil (jangan disembunyikan saat sudah
+  // login) — supaya admin yang sedang di halaman utama bisa kembali ke
+  // halaman admin. Kalau belum login, link yang sama membuka halaman login.
+  const loginBtn = $("#auth-login");
+  if (loginBtn) loginBtn.classList.remove("hidden");
+  const logoutBtn = $("#auth-logout");
+  if (logoutBtn) logoutBtn.classList.toggle("hidden", !admin);
   const status = $("#auth-status");
   if (admin) {
-    status.textContent = "Masuk sebagai " + ADMIN_EMAIL;
+    if (status) status.textContent = "Masuk sebagai " + session.user.email;
   } else if (session && session.user) {
-    status.textContent = "Masuk sebagai " + session.user.email + " — akun ini tidak bisa mengunggah.";
-  } else {
+    if (status) status.textContent = "Masuk sebagai " + session.user.email + " — akun ini tidak diizinkan.";
+    try { sessionStorage.setItem("arv-rejected-email", session.user.email); } catch (e) {}
+    sb.auth.signOut();
+    if (!new URLSearchParams(location.search).has("admin")) {
+      location.replace("/?admin");
+    }
+  } else if (status) {
     status.textContent = "";
   }
 }
@@ -92,6 +319,405 @@ async function initAuth() {
   const { data } = await sb.auth.getSession();
   updateAuthUI(data.session || null);
   sb.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
+  return data.session || null;
+}
+
+// ---------- Halaman admin (?admin) ----------
+// Terpisah dari beranda: tanpa hero/katalog/tutorial. Di bawah form upload
+// ada daftar sederhana semua skill yang sudah tayang (info lengkap).
+// Baris admin yang sudah dimuat (id -> row), dipakai form edit / hapus / ganti status.
+let ADMIN_ROWS = {};
+
+async function loadAdminList() {
+  const wrap = $("#admin-list");
+  const count = $("#admin-count");
+  if (!wrap) return;
+  // Muat SEMUA baris (termasuk yang tersembunyi) supaya admin bisa
+  // menampilkan lagi skill yang disembunyikan. Katalog publik tetap
+  // hanya memakai visible=true (lihat loadCatalog).
+  const { data, error } = await sb.from("shared_files")
+    .select("*").order("created_at", { ascending: true });
+  if (error || !data) {
+    wrap.innerHTML = '<p class="muted">Gagal memuat daftar skill.</p>';
+    return;
+  }
+  // Cache baris untuk edit / hapus / ganti status (tanpa fetch ulang).
+  ADMIN_ROWS = {};
+  data.forEach((r) => { ADMIN_ROWS[r.id] = r; });
+  if (count) {
+    const visibleRows = data.filter((r) => r.visible !== false);
+    const hiddenCount = data.length - visibleRows.length;
+    const paidDb = visibleRows.filter((r) => r.is_paid).length;
+    const freeDb = visibleRows.length - paidDb;
+    count.textContent = visibleRows.length + " skill tayang (" + freeDb + " gratis + " + paidDb + " berbayar)" + (hiddenCount ? " • " + hiddenCount + " tersembunyi" : "");
+  }
+  wrap.innerHTML = data.map((row, i) => {
+    const paidTag = row.is_paid
+      ? ' ' + discChip(row.price, row.strike_price) + ' <span class="admin-price">' + formatRp(row.price) + (row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "") + '</span>'
+      : "";
+    const fotoTag = row.custom_foto ? ' <span class="admin-tag">📷 Custom Foto</span>' : "";
+    const toggleLabel = row.is_paid ? "Jadikan Gratis" : "Jadikan Berbayar";
+    const hiddenTag = row.visible === false ? ' <span class="admin-tag hidden-tag">🔒 Tersembunyi</span>' : "";
+    const visLabel = row.visible === false ? "👁 Tampilkan" : "🙈 Sembunyikan";
+    return '<div class="admin-row' + (row.visible === false ? " is-hidden" : "") + '" data-id="' + escapeHtml(row.id) + '">' +
+    '<div class="admin-row-title"><span class="admin-num">' + String(i + 1).padStart(2, "0") + '</span> ' +
+    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + fotoTag + hiddenTag + '</div>' +
+    '<div class="muted small">' + escapeHtml(catLabel(row.category)) + ' • ' + idBytes(row.file_size) +
+    ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
+    ' • File: ' + escapeHtml(row.file_name) + '</div>' +
+    '<div class="admin-row-actions">' +
+    '<button type="button" class="admin-btn edit" data-act="edit">✏️ Edit</button>' +
+    '<button type="button" class="admin-btn toggle" data-act="toggle">' + toggleLabel + '</button>' +
+    '<button type="button" class="admin-btn vis" data-act="vis">' + visLabel + '</button>' +
+    '<button type="button" class="admin-btn del" data-act="del">🗑 Hapus</button>' +
+    '</div>' +
+    '<div class="admin-edit-slot"></div>' +
+    '</div>';
+  }).join("");
+  // Isi ulang pilihan kategori di form upload (supaya kategori baru muncul).
+  refreshCatSelects(data.map((r) => r.category || "video-lirik"));
+}
+
+// ---------- Edit / Hapus / Ganti status skill (halaman admin) ----------
+
+// Ambil path object di bucket shared-files dari preview_path. preview_path
+// bisa berupa URL publik penuh, path root situs ("/...gif"), atau kosong.
+// Hanya URL publik yang mengarah ke storage yang bisa dihapus.
+function previewStoragePath(previewPath) {
+  if (!previewPath) return null;
+  const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
+  if (previewPath.indexOf(prefix) === 0) return previewPath.slice(prefix.length);
+  return null;
+}
+
+// Hapus satu file dari bucket lewat Storage API (best effort).
+async function removeStorageFile(bucket, path) {
+  if (!path) return true;
+  try {
+    const { error } = await sb.storage.from(bucket).remove([path]);
+    return !error;
+  } catch (e) { return false; }
+}
+
+// Tutup form inline di baris ini + batalkan persenjataan tombol hapus.
+function closeRowForms(rowEl) {
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (slot) slot.innerHTML = "";
+  const del = rowEl.querySelector('[data-act="del"]');
+  if (del) { del.classList.remove("armed"); del.textContent = "🗑 Hapus"; }
+}
+
+// Buka form edit inline di bawah baris, terisi data skill saat ini.
+// Tidak bisa mengubah gratis <-> berbayar (pakai tombol Jadikan Berbayar/Gratis).
+function openEditForm(rowEl, row) {
+  closeRowForms(rowEl);
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (!slot) return;
+  const points = (row.points || []).join("\n");
+  const priceFields = row.is_paid
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" value="' + (row.price || "") + '"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" value="' + (row.strike_price || "") + '"></label>'
+    : "";
+  slot.innerHTML =
+    '<form class="admin-edit">' +
+    '<label>Nama skill *<input type="text" data-f="title" maxlength="60" value="' + escapeHtml(row.title || "") + '"></label>' +
+    '<label>Deskripsi singkat (1 kalimat) *<input type="text" data-f="desc" maxlength="140" value="' + escapeHtml(row.description || "") + '"></label>' +
+    '<label>Kategori<select data-f="cat">' + catSelectOptions(catLabel(row.category)) + '</select>' +
+    '<input type="text" data-f="cat-custom" maxlength="30" placeholder="Tulis kategori baru" class="hidden" style="margin-top:6px"></label>' +
+    '<label class="check-row"><input type="checkbox" data-f="custom-foto"' + (row.custom_foto ? " checked" : "") + '> Bisa custom pakai foto sendiri</label>' +
+    '<label>Kelebihan skill (satu poin satu baris)<textarea data-f="points" rows="3" maxlength="600">' + escapeHtml(points) + '</textarea></label>' +
+    '<label>Gambar preview baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="preview" accept="image/*"></label>' +
+    '<label>File skill baru (opsional — kosongkan kalau tidak diganti)<input type="file" data-f="file" accept=".md,.zip"></label>' +
+    priceFields +
+    '<div class="admin-edit-actions">' +
+    '<button type="submit" class="admin-btn edit">💾 Simpan Perubahan</button>' +
+    '<button type="button" class="admin-btn" data-act="cancel-edit">Batal</button>' +
+    '</div>' +
+    '<p class="admin-edit-status"></p>' +
+    '</form>';
+  slot.querySelector("form").addEventListener("submit", (e) => submitEditForm(e, rowEl, row));
+  // Dropdown kategori di form edit (select + kolom ketik untuk kategori baru).
+  const editCatSel = slot.querySelector('[data-f="cat"]');
+  const editCatCustom = slot.querySelector('[data-f="cat-custom"]');
+  if (editCatSel && editCatCustom) {
+    editCatSel.addEventListener("change", () => {
+      const isNew = editCatSel.value === "__new__";
+      editCatCustom.classList.toggle("hidden", !isNew);
+      if (isNew) editCatCustom.focus();
+    });
+  }
+}
+
+async function submitEditForm(e, rowEl, row) {
+  e.preventDefault();
+  const form = e.target;
+  const status = form.querySelector(".admin-edit-status");
+  const q = (f) => form.querySelector('[data-f="' + f + '"]');
+  const setErr = (msg) => { status.textContent = "❌ " + msg; status.classList.add("err"); };
+  const title = q("title").value.trim();
+  const desc = q("desc").value.trim();
+  const catSel = q("cat");
+  const catCustom = q("cat-custom");
+  const cat = catSel.value === "__new__" ? catSlug(catCustom ? catCustom.value : "") : catSlug(catSel.value);
+  const points = q("points").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const customFoto = q("custom-foto").checked;
+  const newPreview = q("preview").files[0] || null;
+  const newFile = q("file").files[0] || null;
+  let price = row.price, strike = row.strike_price;
+  if (row.is_paid) {
+    price = parseInt(q("price").value, 10);
+    const sv = q("strike").value.trim();
+    strike = sv ? parseInt(sv, 10) : null;
+    if (!price || price < 1000) { setErr("Harga tayang minimal Rp1.000."); return; }
+    if (strike !== null && strike <= price) { setErr("Harga coret harus lebih besar dari harga tayang."); return; }
+  }
+  if (!title || !desc) { setErr("Nama dan deskripsi wajib diisi."); return; }
+  if (newFile) {
+    if (!/\.(md|zip)$/i.test(newFile.name)) { setErr("File harus .md atau .zip."); return; }
+    if (newFile.size > MAX_BYTES) { setErr("File skill lebih dari 100 MB."); return; }
+    if (newFile.size === 0) { setErr("File skill kosong."); return; }
+  }
+  if (newPreview && newPreview.size > MAX_PREVIEW_BYTES) {
+    status.textContent = "⚠️ Preview di atas 3 MB (" + idBytes(newPreview.size) + ") — sebaiknya minta Friday kompres dulu, tapi penyimpanan tetap dilanjutkan.";
+    status.classList.remove("err");
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  status.textContent = "Menyimpan…";
+  status.classList.remove("err");
+  const bucket = "paid-files"; // semua file skill di bucket privat paid-files
+  const oldPreviewPath = previewStoragePath(row.preview_path);
+  let previewPath = row.preview_path || null;
+  let storagePath = row.storage_path;
+  let fileName = row.file_name, fileSize = row.file_size, mimeType = row.mime_type;
+  try {
+    if (newPreview) {
+      const safePrev = encodeURIComponent(newPreview.name).replace(/%2F/g, "_");
+      let prevPath = row.id + "/preview-" + safePrev;
+      // Nama sama dengan preview lama -> path bentrok (x-upsert: false):
+      // beri suffix waktu supaya upload tidak gagal.
+      if (oldPreviewPath && prevPath === oldPreviewPath) prevPath = row.id + "/preview-" + Date.now() + "-" + safePrev;
+      status.textContent = "Mengunggah preview baru…";
+      await uploadFileXHR(newPreview, prevPath, () => {});
+      previewPath = publicUrl(prevPath);
+    }
+    if (newFile) {
+      const safeName = encodeURIComponent(newFile.name).replace(/%2F/g, "_");
+      let path = row.id + "/" + safeName;
+      if (row.storage_path && path === row.storage_path) path = row.id + "/" + Date.now() + "-" + safeName;
+      status.textContent = "Mengunggah file skill baru…";
+      await uploadFileXHR(newFile, path, () => {}, bucket);
+      storagePath = path; fileName = newFile.name; fileSize = newFile.size;
+      mimeType = newFile.type || "application/octet-stream";
+    }
+    const upd = {
+      title, description: desc, category: cat,
+      points: points.length ? points : null,
+      preview_path: previewPath, storage_path: storagePath,
+      file_name: fileName, file_size: fileSize, mime_type: mimeType,
+      custom_foto: customFoto,
+    };
+    if (row.is_paid) { upd.price = price; upd.strike_price = strike; }
+    const { error } = await sb.from("shared_files").update(upd).eq("id", row.id);
+    if (error) throw new Error(error.message);
+    // Hapus file lama yang sudah diganti (best effort, hanya kalau path beda).
+    if (newPreview && oldPreviewPath && previewPath && previewStoragePath(previewPath) !== oldPreviewPath) {
+      await removeStorageFile(BUCKET, oldPreviewPath);
+    }
+    if (newFile && row.storage_path && row.storage_path !== storagePath) {
+      await removeStorageFile(bucket, row.storage_path);
+    }
+    uploadStatus("✅ '" + title + "' sudah diperbarui.");
+    await loadAdminList();
+    await loadCatalog();
+  } catch (err) {
+    setErr(err.message);
+    btn.disabled = false;
+  }
+}
+
+// Hapus: klik pertama mempersenjatai ("Yakin hapus?"), klik kedua mengeksekusi.
+// Baris DB dihapus dulu supaya katalog langsung bersih, lalu file (best effort).
+async function deleteSkill(rowEl, row) {
+  const btn = rowEl.querySelector('[data-act="del"]');
+  if (!btn) return;
+  if (!btn.classList.contains("armed")) {
+    document.querySelectorAll(".admin-btn.del.armed").forEach((b) => {
+      b.classList.remove("armed"); b.textContent = "🗑 Hapus";
+      const c = b.parentElement.querySelector('[data-act="cancel-del"]');
+      if (c) c.remove();
+    });
+    btn.classList.add("armed");
+    btn.textContent = "Yakin hapus?";
+    // Tombol Batal di sampingnya (batalkan persenjataan).
+    if (!rowEl.querySelector('[data-act="cancel-del"]')) {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "admin-btn";
+      cancel.dataset.act = "cancel-del";
+      cancel.textContent = "Batal";
+      btn.after(cancel);
+    }
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "Menghapus…";
+  const bucket = "paid-files"; // semua file skill di bucket privat paid-files
+  const previewPath = previewStoragePath(row.preview_path);
+  const { error } = await sb.from("shared_files").delete().eq("id", row.id);
+  if (error) {
+    uploadStatus("❌ Gagal menghapus '" + (row.title || row.id) + "': " + error.message, true);
+    btn.disabled = false;
+    btn.classList.remove("armed");
+    btn.textContent = "🗑 Hapus";
+    const c = rowEl.querySelector('[data-act="cancel-del"]');
+    if (c) c.remove();
+    return;
+  }
+  const warns = [];
+  if (!(await removeStorageFile(bucket, row.storage_path))) warns.push("file skill lama gagal dihapus dari storage");
+  if (previewPath && !(await removeStorageFile(BUCKET, previewPath))) warns.push("preview lama gagal dihapus dari storage");
+  uploadStatus("✅ '" + (row.title || row.id) + "' sudah dihapus." +
+    (warns.length ? " (Catatan: " + warns.join("; ") + ".)" : ""));
+  await loadAdminList();
+  await loadCatalog();
+}
+
+// Ganti status gratis <-> berbayar: form mini inline di baris.
+// Ke berbayar minta harga dulu; ke gratis hanya konfirmasi.
+// Hanya ubah flag DB — file TIDAK pindah (semua file sudah di satu
+// bucket privat paid-files).
+function openToggleForm(rowEl, row) {
+  closeRowForms(rowEl); // toggle tidak jalan saat form edit sedang terbuka
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (!slot) return;
+  const toPaid = !row.is_paid;
+  const body = toPaid
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" placeholder="cth: 5000"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" placeholder="cth: 25000"></label>'
+    : '<p style="font-weight:700">Jadikan skill ini GRATIS? Pengunjung bisa mengunduhnya lewat tombol Beli — Rp.0 (tanpa bayar).</p>';
+  const submitLabel = toPaid ? "Jadikan Berbayar" : "Ya, jadikan gratis";
+  slot.innerHTML =
+    '<form class="admin-edit">' + body +
+    '<div class="admin-edit-actions">' +
+    '<button type="submit" class="admin-btn toggle">' + submitLabel + '</button>' +
+    '<button type="button" class="admin-btn" data-act="cancel-edit">Batal</button>' +
+    '</div>' +
+    '<p class="admin-edit-status"></p>' +
+    '</form>';
+  slot.querySelector("form").addEventListener("submit", (e) => submitToggleForm(e, rowEl, row, toPaid));
+}
+
+// Ganti status = UPDATE flag DB saja (is_paid + price/strike_price).
+// File TIDAK pindah: semua file skill sudah di satu bucket privat
+// (paid-files), jadi tidak ada download/upload/hapus file di sini.
+async function submitToggleForm(e, rowEl, row, toPaid) {
+  e.preventDefault();
+  const form = e.target;
+  const status = form.querySelector(".admin-edit-status");
+  const q = (f) => form.querySelector('[data-f="' + f + '"]');
+  const setErr = (msg) => { status.textContent = "❌ " + msg; status.classList.add("err"); };
+  let price = null, strike = null;
+  if (toPaid) {
+    price = parseInt(q("price").value, 10);
+    const sv = q("strike").value.trim();
+    strike = sv ? parseInt(sv, 10) : null;
+    if (!price || price < 1000) { setErr("Harga tayang minimal Rp1.000."); return; }
+    if (strike !== null && strike <= price) { setErr("Harga coret harus lebih besar dari harga tayang."); return; }
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  status.textContent = "Menyimpan…";
+  status.classList.remove("err");
+  const upd = toPaid
+    ? { is_paid: true, price: price, strike_price: strike }
+    : { is_paid: false, price: null, strike_price: null };
+  const { error } = await sb.from("shared_files").update(upd).eq("id", row.id);
+  if (error) {
+    setErr("Gagal mengubah status: " + error.message);
+    btn.disabled = false;
+    return;
+  }
+  uploadStatus(toPaid
+    ? "✅ '" + (row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
+    : "✅ '" + (row.title || row.id) + "' sekarang gratis.");
+  await loadAdminList();
+  await loadCatalog();
+}
+
+// Sembunyikan / tampilkan skill: form mini inline di baris.
+// Hanya ubah flag DB visible — file & harga TIDAK berubah.
+// Skill tersembunyi tidak muncul di katalog dan halaman detailnya
+// menampilkan "tidak ditemukan", tapi tetap ada di daftar admin
+// supaya bisa ditampilkan lagi.
+function openVisForm(rowEl, row) {
+  closeRowForms(rowEl); // tidak jalan saat form edit sedang terbuka
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (!slot) return;
+  const toVisible = row.visible === false;
+  const body = toVisible
+    ? '<p style="font-weight:700">Tampilkan lagi skill ini di katalog?</p>'
+    : '<p style="font-weight:700">Sembunyikan skill ini dari katalog? Pengunjung tidak akan melihatnya (dan halaman detailnya tidak bisa dibuka) sampai ditampilkan lagi.</p>';
+  const submitLabel = toVisible ? "Ya, tampilkan" : "Ya, sembunyikan";
+  slot.innerHTML =
+    '<form class="admin-edit">' + body +
+    '<div class="admin-edit-actions">' +
+    '<button type="submit" class="admin-btn vis">' + submitLabel + '</button>' +
+    '<button type="button" class="admin-btn" data-act="cancel-edit">Batal</button>' +
+    '</div>' +
+    '<p class="admin-edit-status"></p>' +
+    '</form>';
+  slot.querySelector("form").addEventListener("submit", (e) => submitVisForm(e, rowEl, row, toVisible));
+}
+
+// Sembunyikan/tampilkan = UPDATE flag DB visible saja.
+async function submitVisForm(e, rowEl, row, toVisible) {
+  e.preventDefault();
+  const form = e.target;
+  const status = form.querySelector(".admin-edit-status");
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  status.textContent = "Menyimpan…";
+  status.classList.remove("err");
+  const { error } = await sb.from("shared_files").update({ visible: toVisible }).eq("id", row.id);
+  if (error) {
+    status.textContent = "❌ Gagal mengubah: " + error.message;
+    status.classList.add("err");
+    btn.disabled = false;
+    return;
+  }
+  uploadStatus(toVisible
+    ? "✅ '" + (row.title || row.id) + "' sekarang tampil di katalog."
+    : "✅ '" + (row.title || row.id) + "' sekarang tersembunyi dari katalog.");
+  await loadAdminList();
+  await loadCatalog();
+}
+function showAdmin(session) {
+  document.body.classList.add("admin-mode");
+  updateGate(true); // halaman admin tidak pakai gerbang follow
+  $("#admin-view").classList.remove("hidden");
+  const loginCard = $("#admin-login");
+  const rejectedCard = $("#admin-rejected");
+  const content = $("#admin-content");
+  let rejectedEmail = null;
+  try { rejectedEmail = sessionStorage.getItem("arv-rejected-email"); } catch (e) {}
+  if (session && isAdmin(session)) {
+    try { sessionStorage.removeItem("arv-rejected-email"); } catch (e) {}
+    loginCard.classList.add("hidden");
+    rejectedCard.classList.add("hidden");
+    content.classList.remove("hidden");
+    $("#admin-email").textContent = session.user.email;
+    loadAdminList();
+  } else if (rejectedEmail) {
+    loginCard.classList.add("hidden");
+    content.classList.add("hidden");
+    $("#admin-rejected-email").textContent = rejectedEmail;
+    rejectedCard.classList.remove("hidden");
+  } else {
+    rejectedCard.classList.add("hidden");
+    content.classList.add("hidden");
+    loginCard.classList.remove("hidden");
+  }
 }
 
 // ---------- Tampilan unduhan (publik) ----------
@@ -129,18 +755,17 @@ const SKILL_POINTS = {
     "Cocok buat lagu upbeat",
     "Hasil 9:16 Full HD, cocok buat TikTok & Reels",
   ],
-  "dynamic-island-wa-lirik": [
-    "Lirik muncul kayak notifikasi WhatsApp di Dynamic Island iPhone",
-    "Kamera mini-drone 3D mengorbit & nge-zoom ngikutin lirik",
-    "Bodi iPhone Pro proporsi asli + Lock Screen & Now Playing",
-    "Lirik sinkron vokal presisi 10ms — kata nyala pas dinyanyiin",
-    "Bisa custom pakai foto sendiri atau cover lagu",
-    "Hasil video 9:16 Full HD 1080×1920, 30fps",
+  "x4p7xavanvi": [
+    "Video edit kolase zine/poster 16:9 gaya Tyler the Creator",
+    "Kamera 2.5D infinite-canvas — whip-pan, tilt 3D, motion blur",
+    "Cut-out otomatis dari foto + kartu ID & kartu Spotify",
+    "Sinkron beat + SFX transisi whoosh & pop",
   ],
 };
 
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
-function fillDetail({ preview, name, meta, desc, points, paid }) {
+// showTutorial: tombol "Lihat Tutorial" hanya untuk skill Video Lirik.
+function fillDetail({ preview, name, meta, desc, points, paid, price, strike, showTutorial }) {
   document.body.classList.add("detail-mode");
   $("#download-view").classList.remove("hidden");
   const img = $("#dl-preview");
@@ -148,9 +773,17 @@ function fillDetail({ preview, name, meta, desc, points, paid }) {
   if (preview) {
     img.src = preview;
     img.hidden = false;
+    img.style.display = "block";
     icon.style.display = "none";
   } else {
+    // Sembunyikan gambar pakai style.display, BUKAN cuma atribut hidden:
+    // CSS .detail-preview punya display:block yang menimpa atribut hidden,
+    // sehingga <img> tanpa src tetap tampil sebagai gambar rusak di halaman
+    // "File tidak ditemukan" (bug 2026-12-08). Hapus juga src lama supaya
+    // tidak ada gambar skill lain yang nyangkut dari halaman sebelumnya.
+    img.removeAttribute("src");
     img.hidden = true;
+    img.style.display = "none";
     icon.style.display = "";
   }
   $("#dl-name").textContent = name;
@@ -159,20 +792,26 @@ function fillDetail({ preview, name, meta, desc, points, paid }) {
   $("#dl-points").innerHTML = (points || []).map((p) => "<li>" + escapeHtml(p) + "</li>").join("");
   $("#dl-free").classList.toggle("hidden", !!paid);
   $("#dl-paid").classList.toggle("hidden", !paid);
+  if (paid) {
+    // Harga besar di blok berbayar diisi dari produk yang dibuka
+    // (bukan harga statis) — diisi dari baris yang dibuka.
+    const priceEl = $("#detail-price");
+    if (priceEl) {
+      priceEl.innerHTML = formatRp(price) + (strike ? " <s>" + formatRp(strike) + "</s>" : "") +
+        ' ' + discChip(price, strike);
+    }
+  } else {
+    // Detail gratis: kosongkan harga supaya tidak ada
+    // teks harga yang nyangkut di blok tersembunyi.
+    const priceEl = $("#detail-price");
+    if (priceEl) priceEl.innerHTML = "";
+  }
+  const tutor = $("#dl-tutor");
+  if (tutor) tutor.classList.toggle("hidden", showTutorial === false);
 }
 
 async function showDownload(id) {
-  $("#upload-view").classList.add("hidden");
   $("#showcase").classList.add("hidden");
-  // Data katalog (preview, nama, deskripsi) dibaca dari kartu di halaman.
-  let card = null;
-  try {
-    const link = document.querySelector('a[href="/f/' + id + '"]');
-    card = link ? link.closest(".skill-card") : null;
-  } catch (e) {}
-  const preview = card ? (card.querySelector(".product-image") || {}).src || "" : "";
-  const name = card ? (card.querySelector(".product-name") || {}).textContent || "" : "";
-  const desc = card ? (card.querySelector(".product-desc") || {}).textContent || "" : "";
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
   if (error || !data) {
@@ -180,42 +819,75 @@ async function showDownload(id) {
     $("#dl-free").classList.add("hidden");
     return;
   }
+  // Skill yang disembunyikan dari admin tidak bisa dibuka halaman
+  // detailnya (supaya tidak bisa dibeli lewat tautan langsung).
+  if (data.visible === false) {
+    fillDetail({ name: "File tidak ditemukan 😢", desc: "Tautan mungkin salah atau file sudah dihapus." });
+    $("#dl-free").classList.add("hidden");
+    return;
+  }
+  // Data utama dari baris database; kartu DOM & SKILL_POINTS lama hanya fallback.
+  let card = null;
+  try {
+    const link = document.querySelector('a[href="/f/' + id + '"]');
+    card = link ? link.closest(".skill-card") : null;
+  } catch (e) {}
+  const preview = data.preview_path || (card ? (card.querySelector(".product-image") || {}).src || "" : "");
+  const name = (data.title || "").trim() ||
+    (card ? (card.querySelector(".product-name") || {}).textContent || "" : "") || data.file_name;
+  const desc = (data.description || "").trim() ||
+    (card ? (card.querySelector(".product-desc") || {}).textContent || "" : "");
+  const points = (data.points && data.points.length ? data.points : null) || SKILL_POINTS[id] || [];
+  // skill berbayar dari database: tampilkan blok Beli (bukan Unduh) dengan
+  // harga dari baris. File-nya TIDAK pernah ditautkan langsung ke publik.
+  if (data.is_paid) {
+    currentPaidProduct = id;
+    currentPaidPrice = data.price;
+    fillDetail({
+      preview,
+      name,
+      meta: idBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at) + " • Sekali bayar, file jadi milikmu",
+      desc,
+      points,
+      paid: true,
+      price: data.price,
+      strike: data.strike_price,
+      showTutorial: hasTutorial(data.category),
+    });
+    const buyBtn = $("#btn-beli");
+    // Jangan timpa teks tombol kalau sedang ada pengecekan/pembayaran
+    // berjalan (tombol disabled). Kalau tidak, showDownload yang async
+    // akan menimpa "Memeriksa pembayaran…" jadi "Beli — Rp.5000" padahal
+    // tombolnya tetap disabled — kelihatan bisa diklik padahal tidak
+    // (bug 2026-12-08).
+    if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
+    return;
+  }
+  currentPaidProduct = null;
   fillDetail({
     preview,
-    name: (name || "").trim() || data.file_name,
-    meta: formatBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at),
-    desc: (desc || "").trim(),
-    points: SKILL_POINTS[id] || [],
+    name,
+    meta: idBytes(data.file_size) + " • Diunggah " + formatDate(data.created_at),
+    desc,
+    points,
+    showTutorial: hasTutorial(data.category),
   });
-  const url = publicUrl(data.storage_path) + "?download=" + encodeURIComponent(data.file_name);
+  // skill gratis diunduh lewat signed URL dari free-download (file tinggal
+  // di bucket privat paid-files, bukan URL publik langsung).
   const btn = $("#dl-button");
-  btn.href = url;
-  btn.setAttribute("download", data.file_name);
-  btn.addEventListener("click", () => trackStat("download", id), { once: true });
-  $("#dl-copy").onclick = (e) => copyText(shareUrl(id), e.currentTarget);
-}
-
-// Halaman detail skill berbayar (?skill=dynamic-island-wa-lirik).
-function showPaidDetail() {
-  $("#upload-view").classList.add("hidden");
-  $("#showcase").classList.add("hidden");
-  fillDetail({
-    preview: "/dynamic-island-wa-lirik-preview.gif",
-    name: "Dynamic Island WA Lirik",
-    meta: "6,5 KB • File .MD • Sekali bayar, file jadi milikmu",
-    desc: "Video lirik 9:16 gaya notifikasi WhatsApp di Dynamic Island iPhone — bisa custom pake foto sendiri.",
-    points: SKILL_POINTS["dynamic-island-wa-lirik"],
-    paid: true,
-  });
+  btn.textContent = "Beli — Rp.0";
+  btn.onclick = () => freeDownload(id, btn);
 }
 
 // ---------- Unggah (hanya Friday, pakai token sesi login) ----------
-function uploadFileXHR(file, path, onProgress) {
+// bucket: "shared-files" (publik, untuk skill gratis + preview) atau
+// "paid-files" (privat, hanya untuk file skill berbayar).
+function uploadFileXHR(file, path, onProgress, bucket) {
   return new Promise(async (resolve, reject) => {
     const { data } = await sb.auth.getSession();
     const token = data.session ? data.session.access_token : SUPABASE_ANON_KEY;
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + path);
+    xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + (bucket || BUCKET) + "/" + path);
     xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
     xhr.setRequestHeader("Authorization", "Bearer " + token);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
@@ -232,87 +904,135 @@ function uploadFileXHR(file, path, onProgress) {
   });
 }
 
-function addHistory(id, name) {
-  try {
-    const list = JSON.parse(localStorage.getItem("my-uploads") || "[]");
-    list.unshift({ id, name, at: Date.now() });
-    localStorage.setItem("my-uploads", JSON.stringify(list.slice(0, 20)));
-  } catch (e) { /* abaikan */ }
-}
-
-function renderHistory() {
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem("my-uploads") || "[]"); } catch (e) {}
-  if (!list.length) return;
-  $("#history").classList.remove("hidden");
-  $("#history-list").innerHTML = list
-    .map((it) => '<li><a href="' + shareUrl(it.id) + '">' + escapeHtml(it.name) + "</a></li>")
-    .join("");
-}
-
 function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({
+  // Null-safe: satu baris dengan title DAN file_name null tidak boleh
+  // meledakkan seluruh katalog (bug 2026-12-08: escapeHtml(null) throw).
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
 }
 
-async function handleFiles(files) {
-  for (const file of files) {
-    const item = document.createElement("div");
-    item.className = "upload-item";
-    item.innerHTML =
-      '<div class="row"><span class="name">' + escapeHtml(file.name) + '</span>' +
-      '<span class="status">Menyiapkan…</span></div>' +
-      '<div class="progress"><div></div></div>';
-    $("#upload-list").prepend(item);
-    const statusEl = item.querySelector(".status");
-    const barEl = item.querySelector(".progress > div");
-
-    if (file.size > MAX_BYTES) {
-      statusEl.textContent = "❌ File lebih dari 100 MB.";
-      barEl.style.background = "#ef4444";
-      continue;
+// ---------- Unggah skill baru (dua form admin, dua jalur berbeda) ----------
+// SEMUA file skill -> bucket PRIVAT paid-files (gratis maupun berbayar).
+// Gratis diunduh lewat signed URL dari Edge Function free-download;
+// berbayar lewat checkout Midtrans + paid-download. Preview SELALU ke
+// bucket publik shared-files (preview memang untuk dilihat semua orang).
+// Harga checkout dibaca server dari baris database, bukan dari browser.
+async function submitSkillUpload(e, paid) {
+  e.preventDefault();
+  const p = paid ? "-paid" : "";
+  const file = $("#up-file" + p).files[0];
+  const preview = $("#up-preview" + p).files[0] || null;
+  const title = $("#up-title" + p).value.trim();
+  const desc = $("#up-desc" + p).value.trim();
+  const cat = readCatValue("#up-cat" + p, "#up-cat" + p + "-custom");
+  const points = $("#up-points" + p).value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const customFoto = $("#up-custom-foto" + p).checked;
+  let price = null;
+  let strike = null;
+  if (paid) {
+    price = parseInt($("#up-price").value, 10);
+    const sv = $("#up-strike").value.trim();
+    strike = sv ? parseInt(sv, 10) : null;
+    if (!price || price < 1000) {
+      uploadStatus("❌ Harga tayang minimal Rp1.000.", true);
+      return;
     }
-    if (file.size === 0) {
-      statusEl.textContent = "❌ File kosong.";
-      barEl.style.background = "#ef4444";
-      continue;
-    }
-
-    const id = randomId();
-    const safeName = encodeURIComponent(file.name).replace(/%2F/g, "_");
-    const path = id + "/" + safeName;
-    try {
-      statusEl.textContent = "Mengunggah… 0%";
-      await uploadFileXHR(file, path, (pct) => {
-        barEl.style.width = pct + "%";
-        statusEl.textContent = "Mengunggah… " + pct + "%";
-      });
-      statusEl.textContent = "Menyimpan…";
-      const { error } = await sb.from("shared_files").insert({
-        id, file_name: file.name, file_size: file.size,
-        mime_type: file.type || "application/octet-stream", storage_path: path,
-      });
-      if (error) throw new Error(error.message);
-      barEl.style.width = "100%";
-      statusEl.textContent = "✅ Selesai";
-      const link = shareUrl(id);
-      const div = document.createElement("div");
-      div.className = "share-link";
-      div.innerHTML =
-        '<input readonly value="' + link + '">' +
-        '<button class="btn">📋 Salin</button>' +
-        '<a class="btn" href="' + link + '" target="_blank" rel="noopener">Buka</a>';
-      div.querySelector("button").onclick = (e) => copyText(link, e.currentTarget);
-      div.querySelector("input").onclick = (e) => e.currentTarget.select();
-      item.appendChild(div);
-      addHistory(id, file.name);
-      renderHistory();
-    } catch (err) {
-      statusEl.textContent = "❌ " + err.message;
-      barEl.style.background = "#ef4444";
+    if (strike !== null && strike <= price) {
+      uploadStatus("❌ Harga coret harus lebih besar dari harga tayang.", true);
+      return;
     }
   }
+  if (!file || !title || !desc) {
+    uploadStatus("❌ File, nama, dan deskripsi wajib diisi.", true);
+    return;
+  }
+  if (!/\.(md|zip)$/i.test(file.name)) {
+    uploadStatus("❌ File harus .md atau .zip.", true);
+    return;
+  }
+  if (file.size > MAX_BYTES) {
+    uploadStatus("❌ File skill lebih dari 100 MB.", true);
+    return;
+  }
+  if (file.size === 0) {
+    uploadStatus("❌ File skill kosong.", true);
+    return;
+  }
+  if (preview && preview.size > MAX_PREVIEW_BYTES) {
+    uploadStatus("⚠️ Preview di atas 3 MB (" + idBytes(preview.size) + ") — sebaiknya minta Friday kompres dulu, tapi upload tetap dilanjutkan.", false);
+  }
+
+  const st = uploadStatus("Menyiapkan…");
+  const id = randomId();
+  try {
+    let previewPath = null;
+    if (preview) {
+      const safePrev = encodeURIComponent(preview.name).replace(/%2F/g, "_");
+      const prevPath = id + "/preview-" + safePrev;
+      st.setText("Mengunggah preview… 0%");
+      await uploadFileXHR(preview, prevPath, (pct) => {
+        st.setPct(pct);
+        st.setText("Mengunggah preview… " + pct + "%");
+      });
+      previewPath = publicUrl(prevPath);
+    }
+    const safeName = encodeURIComponent(file.name).replace(/%2F/g, "_");
+    const path = id + "/" + safeName;
+    st.setText("Mengunggah file skill… 0%");
+    await uploadFileXHR(file, path, (pct) => {
+      st.setPct(pct);
+      st.setText("Mengunggah file skill… " + pct + "%");
+    }, "paid-files");
+    st.setText("Menyimpan…");
+    const { error } = await sb.from("shared_files").insert({
+      id, file_name: file.name, file_size: file.size,
+      mime_type: file.type || "application/octet-stream", storage_path: path,
+      title, description: desc, preview_path: previewPath,
+      category: cat, points: points.length ? points : null, visible: true,
+      is_paid: paid, price, strike_price: strike, custom_foto: customFoto,
+    });
+    if (error) throw new Error(error.message);
+    st.setPct(100);
+    st.setText("✅ Selesai — sudah muncul di katalog");
+    const link = shareUrl(id);
+    const div = document.createElement("div");
+    div.className = "share-link";
+    div.innerHTML =
+      '<input readonly value="' + link + '">' +
+      '<button class="btn">📋 Salin</button>' +
+      '<a class="btn" href="' + link + '" target="_blank" rel="noopener">Buka</a>';
+    div.querySelector("button").onclick = (ev) => copyText(link, ev.currentTarget);
+    div.querySelector("input").onclick = (ev) => ev.currentTarget.select();
+    st.el.appendChild(div);
+    // Di halaman admin: segarkan daftar skill; di beranda: segarkan katalog.
+    if (document.body.classList.contains("admin-mode")) await loadAdminList();
+    else await loadCatalog();
+    e.target.reset();
+    $("#up-cat" + p).value = "Video Lirik";
+    const customReset = $("#up-cat" + p + "-custom");
+    if (customReset) { customReset.classList.add("hidden"); customReset.value = ""; }
+  } catch (err) {
+    st.setText("❌ " + err.message);
+    st.el.querySelector(".progress > div").style.background = "#ef4444";
+  }
+}
+
+// Status upload (progress + pesan) di bawah form admin.
+function uploadStatus(html, isError) {
+  const list = $("#upload-list");
+  if (!list) return null;
+  const item = document.createElement("div");
+  item.className = "upload-item";
+  item.innerHTML = '<div class="row"><span class="status">' + html + '</span></div>' +
+    '<div class="progress"><div></div></div>';
+  if (isError) item.querySelector(".progress > div").style.background = "#ef4444";
+  list.prepend(item);
+  return {
+    el: item,
+    setText(t) { item.querySelector(".status").textContent = t; },
+    setPct(p) { item.querySelector(".progress > div").style.width = p + "%"; },
+  };
 }
 
 // ---------- Gerbang masuk: follow TikTok dulu ----------
@@ -447,8 +1167,10 @@ function updateGate(admin) {
   }
   updateGate(false);
   // Gerbang dilihat (sekali per sesi browser): pengunjung baru yang belum lolos.
+  // Halaman admin tidak dihitung — admin tidak pernah melihat gerbang.
   try {
-    if (!gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
+    if (!new URLSearchParams(location.search).has("admin") &&
+        !gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
       sessionStorage.setItem("arv-stat-shown", "1");
       trackStat("gate_shown");
     }
@@ -459,57 +1181,115 @@ function updateGate(admin) {
 })();
 
 // ---------- Init ----------
-(function init() {
-  $("#auth-login").addEventListener("click", () => {
+(async function init() {
+  // Keluar: sesudah sign-out, kembalikan tampilan admin ke kartu login.
+  // (Bug audit admin 2026-12-08: sebelumnya panel admin tetap terlihat
+  // dan interaktif setelah logout, karena updateAuthUI tidak memanggil
+  // showAdmin. Data tetap aman — aksi tanpa sesi ditolak RLS — tapi UI
+  // menyesatkan.)
+  $("#auth-logout").addEventListener("click", async () => {
+    await sb.auth.signOut();
+    if (new URLSearchParams(location.search).has("admin")) showAdmin(null);
+  });
+  const adminLoginBtn = $("#admin-login-btn");
+  if (adminLoginBtn) adminLoginBtn.addEventListener("click", () => {
+    // Setelah login Google, kembali ke beranda dulu (redirect URL yang
+    // diizinkan Supabase), lalu lanjut otomatis ke halaman admin.
+    try { sessionStorage.setItem("arv-admin-next", "1"); } catch (e) {}
     sb.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: location.origin + "/" },
     });
   });
-  $("#auth-logout").addEventListener("click", async () => {
-    await sb.auth.signOut();
-  });
+
+  const session = await initAuth();
+  const params = new URLSearchParams(location.search);
+  if (params.has("admin")) {
+    showAdmin(session);
+    // Tab Gratis / Berbayar di atas form — tiap tab menampilkan formnya sendiri.
+    document.querySelectorAll(".upload-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".upload-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const paid = tab.dataset.mode === "paid";
+        $("#upload-form").classList.toggle("hidden", paid);
+        $("#upload-form-paid").classList.toggle("hidden", !paid);
+      });
+    });
+    const form = $("#upload-form");
+    if (form) form.addEventListener("submit", (e) => submitSkillUpload(e, false));
+    const formPaid = $("#upload-form-paid");
+    if (formPaid) formPaid.addEventListener("submit", (e) => submitSkillUpload(e, true));
+    // Dropdown kategori (select + kolom ketik untuk kategori baru).
+    bindCatSelect("#up-cat", "#up-cat-custom");
+    bindCatSelect("#up-cat-paid", "#up-cat-paid-custom");
+    // Delegasi klik tombol Edit / Hapus / Jadikan Berbayar / Jadikan Gratis
+    // di daftar admin (baris dirender ulang tiap loadAdminList).
+    const adminList = $("#admin-list");
+    if (adminList) {
+      adminList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        const rowEl = btn.closest(".admin-row");
+        if (!rowEl || !rowEl.dataset.id) return; // klik di luar baris
+        const act = btn.dataset.act;
+        if (act === "cancel-edit") {
+          const slot = rowEl.querySelector(".admin-edit-slot");
+          if (slot) slot.innerHTML = "";
+          return;
+        }
+        if (act === "cancel-del") {
+          const delBtn = rowEl.querySelector('[data-act="del"].armed');
+          if (delBtn) { delBtn.classList.remove("armed"); delBtn.textContent = "🗑 Hapus"; }
+          btn.remove();
+          return;
+        }
+        const row = ADMIN_ROWS[rowEl.dataset.id];
+        if (!row) return;
+        if (act === "edit") openEditForm(rowEl, row);
+        else if (act === "del") deleteSkill(rowEl, row);
+        else if (act === "toggle") openToggleForm(rowEl, row);
+        else if (act === "vis") openVisForm(rowEl, row);
+      });
+    }
+    return;
+  }
+  // Kembali dari login admin: lanjut ke halaman admin.
+  let adminNext = false;
+  try {
+    adminNext = sessionStorage.getItem("arv-admin-next") === "1";
+    sessionStorage.removeItem("arv-admin-next");
+  } catch (e) {}
+  if (adminNext && session && isAdmin(session)) {
+    location.replace("/?admin");
+    return;
+  }
 
   const id = getFileId();
   if (id) {
     showDownload(id);
     return;
   }
-  const skill = new URLSearchParams(location.search).get("skill");
-  if (skill === "dynamic-island-wa-lirik") {
-    showPaidDetail();
-  }
-  renderHistory();
-  const dz = $("#dropzone");
-  const input = $("#file-input");
-  dz.addEventListener("click", (e) => {
-    if (e.target.tagName !== "LABEL" && e.target.tagName !== "INPUT") input.click();
-  });
-  input.addEventListener("change", () => {
-    handleFiles([...input.files]);
-    input.value = "";
-  });
-  ["dragenter", "dragover"].forEach((ev) =>
-    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
-  ["dragleave", "drop"].forEach((ev) =>
-    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
-  dz.addEventListener("drop", (e) => {
-    if (e.dataTransfer.files.length) handleFiles([...e.dataTransfer.files]);
-  });
-  initAuth();
+  await loadCatalog();
 })();
 
 // ---------- Katalog: cari, filter kategori, favorit ----------
-(function initCatalog() {
+// Dijalankan SETELAH kartu dirender (loadCatalog), karena kartu dibuat dinamis.
+let catalogUIBound = false;
+// activeCat di level modul (bukan lokal initCatalogUI): listener search
+// diikat SEKALI dan menutup variabel ini, sementara pil diikat ulang tiap
+// loadCatalog — kalau activeCat lokal, search membaca nilai lama setelah
+// katalog di-reload (bug stale-closure, audit 2026-12-08).
+let activeCat = "semua";
+function initCatalogUI() {
   const grid = $("#skill-grid");
   if (!grid) return;
-  const cards = [...grid.querySelectorAll(".skill-card")];
   const search = $("#skill-search");
-  const pills = [...document.querySelectorAll(".pill")];
   const noResults = $("#no-results");
-  let activeCat = "semua";
+  activeCat = "semua";
 
   function applyFilter() {
+    const cards = [...grid.querySelectorAll(".skill-card")];
     const q = (search ? search.value : "").trim().toLowerCase();
     let visible = 0;
     for (const card of cards) {
@@ -524,7 +1304,11 @@ function updateGate(admin) {
     if (count) count.textContent = visible + " SKILL";
   }
 
-  if (search) search.addEventListener("input", applyFilter);
+  if (search && !catalogUIBound) search.addEventListener("input", applyFilter);
+  // Tombol "Beli — Rp.0" di kartu katalog kini tautan ke halaman detail
+  // (sama seperti "Beli — Rp.5000"); unduhan gratis hanya dari tombol
+  // "Beli — Rp.0" di halaman detail (#dl-button, onclick freeDownload).
+  const pills = [...document.querySelectorAll(".pill")];
   for (const pill of pills) {
     pill.addEventListener("click", () => {
       pills.forEach((p) => p.classList.remove("active"));
@@ -533,12 +1317,13 @@ function updateGate(admin) {
       applyFilter();
     });
   }
+  catalogUIBound = true;
   applyFilter();
 
   // Favorit disimpan lokal di perangkat pengunjung
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem("arv-fav") || "[]"); } catch (e) {}
-  for (const card of cards) {
+  for (const card of grid.querySelectorAll(".skill-card")) {
     const btn = card.querySelector(".bookmark");
     if (!btn) continue;
     if (favs.includes(card.dataset.id)) btn.classList.add("saved");
@@ -550,7 +1335,43 @@ function updateGate(admin) {
       try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
     });
   }
-})();
+}
+
+// ---------- Unduh skill GRATIS (Beli Rp.0) ----------
+// File skill gratis tinggal di bucket PRIVAT paid-files (sama seperti
+// berbayar) — unduhan lewat signed URL 10 menit dari Edge Function
+// free-download, tanpa Midtrans dan tanpa pembayaran. Gerbang follow
+// 3 ketukan di pintu masuk TIDAK berubah; tombol ini hanya muncul setelah
+// pengunjung lolos gerbang. Event download tetap dicatat ke site_stats.
+async function freeDownload(fileId, btn) {
+  if (!fileId) return;
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Menyiapkan…"; }
+  try {
+    const res = await fetch(SUPABASE_URL + "/functions/v1/free-download", {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ file_id: fileId }),
+    });
+    const dl = await res.json().catch(() => ({}));
+    if (!res.ok || !dl.url) throw new Error(dl.error || "gagal");
+    try { trackStat("download", fileId); } catch (e) {}
+    if (btn) btn.textContent = label;
+    const a = document.createElement("a");
+    a.href = dl.url;
+    a.download = dl.file_name || "skill";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    if (btn) {
+      btn.textContent = "Gagal, coba lagi";
+      setTimeout(() => { btn.textContent = label; }, 3000);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
 
 // ---------- Beli skill berbayar (Midtrans Sandbox) ----------
 // Alur: klik Beli -> create-payment (Edge Function) -> buka halaman bayar
@@ -559,10 +1380,9 @@ function updateGate(admin) {
 // (callbacks.finish) membawa ?order_id=... sehingga halaman ikut mengecek.
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
-  const btn = document.querySelector("#btn-beli-dynamic-island");
-  const note = document.querySelector("#paid-note-dynamic-island");
+  const btn = document.querySelector("#btn-beli");
+  const note = document.querySelector("#paid-note");
   if (!btn) return;
-  const PRODUCT = "dynamic-island-wa-lirik";
   const POLL_MS = 3000;
   const POLL_MAX = 300; // 15 menit, sama dengan masa berlaku Snap
 
@@ -570,6 +1390,29 @@ function updateGate(admin) {
     if (!note) return;
     note.classList.remove("hidden");
     note.innerHTML = html;
+  }
+  // Link download berbayar: 10 menit, sama dengan SIGNED_URL_TTL_S di
+  // paid-download. Hitung mundur pakai deadline absolut supaya tetap akurat
+  // walau tab di-background (setInterval bisa tertahan di HP). Kalau habis,
+  // link ditutup dan tidak bisa dipakai lagi — duit orang, jadi harus jelas.
+  const DL_TTL_S = 600;
+  function startDlCountdown(deadline) {
+    let iv = null;
+    const tick = () => {
+      const el = document.querySelector("#dl-countdown");
+      if (!el) { if (iv) clearInterval(iv); return; }
+      const left = Math.max(0, deadline - Date.now());
+      const m = Math.floor(left / 60000);
+      const s = Math.floor((left % 60000) / 1000);
+      el.textContent = m + ":" + String(s).padStart(2, "0");
+      if (left <= 0) {
+        clearInterval(iv);
+        showNote("⏱ Link download sudah kadaluarsa dan TIDAK bisa dipakai lagi. Kalau belum sempat unduh, hubungi kami lewat TikTok @arvsupply.");
+      }
+    };
+    tick();
+    iv = setInterval(tick, 1000);
+    return iv;
   }
   async function api(path, opts) {
     const res = await fetch(FN + path, {
@@ -581,24 +1424,71 @@ function updateGate(admin) {
   }
   function resetBuyButton() {
     btn.disabled = false;
-    btn.textContent = "Beli — Rp5.000";
+    btn.textContent = "Beli — " + formatRp(currentPaidPrice);
   }
-  async function poll(orderId) {
+  async function poll(orderId, product) {
+    // Gagal cek berturut-turut (backend mati / order tidak ada): jangan
+    // polling diam-diam sampai 15 menit tanpa kabar (kelemahan 2026-12-08).
+    let failCount = 0;
     for (let i = 0; i < POLL_MAX; i++) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       let st = {};
       try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
+      if (!st || typeof st.status === "undefined") {
+        // Order tidak ditemukan = pasti, tidak usah ditunggu.
+        if (st && st.error === "order_not_found") {
+          showNote("Order tidak ditemukan. Silakan coba beli lagi.");
+          resetBuyButton();
+          return false;
+        }
+        failCount++;
+        if (failCount >= 3) {
+          showNote("Tidak bisa memeriksa pembayaran (server tidak merespons). Coba muat ulang halaman ini.");
+          resetBuyButton();
+          return false;
+        }
+        continue;
+      }
+      failCount = 0;
       if (st.status === "paid" && st.download_token) {
+        // Pastikan order ini untuk skill di halaman ini (check-order
+        // mengembalikan product; kalau belum ada, pakai product yang
+        // diteruskan ke poll). Kalau bukan, jangan tampilkan link download
+        // — pembeli skill A tidak boleh dapat file skill B (bug 2026-12-08:
+        // Mixed Kinetik menampilkan file UI Lirik setelah beli UI Lirik).
+        const orderProduct = st.product || product;
+        if (orderProduct !== currentPaidProduct) {
+          note.classList.add("hidden");
+          resetBuyButton();
+          return false;
+        }
         let dl = {};
         try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
-          try { trackStat("download", PRODUCT); } catch (e) {}
-          showNote('Pembayaran berhasil! 🎉 <a href="' + dl.url + '" download>Download skill-nya di sini</a> (link sekali pakai, berlaku 2 menit).');
+          try { trackStat("download", product); } catch (e) {}
+          // Pakai expires_at dari server kalau ada: link hasil refresh atau
+          // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
+          const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
+          showNote('Pembayaran berhasil! 🎉 <a id="dl-link" href="' + dl.url + '" download>Download skill-nya di sini</a><br>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br>⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.');
           btn.textContent = "✅ Sudah dibeli";
           btn.disabled = true;
+          const dlIv = startDlCountdown(dlDeadline);
+          const dlLink = document.querySelector("#dl-link");
+          if (dlLink) dlLink.addEventListener("click", () => {
+            clearInterval(dlIv);
+            const cd = document.querySelector("#dl-countdown");
+            if (cd) cd.textContent = "✓ diunduh";
+          });
           return true;
         }
-        showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
+        // Link tidak bisa dibuat: bedakan kadaluarsa (token sudah dipakai dan
+        // link 10 menitnya habis — muat ulang tidak membantu) dari gagal
+        // sesaat (gangguan jaringan/server — muat ulang boleh dicoba).
+        if (dl.error === "invalid_or_expired_link") {
+          showNote("⏱ Link download sudah kadaluarsa dan TIDAK bisa dipakai lagi. Kalau belum sempat unduh, hubungi kami lewat TikTok @arvsupply.");
+        } else {
+          showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
+        }
         resetBuyButton();
         return false;
       }
@@ -617,41 +1507,84 @@ function updateGate(admin) {
   fu.set("paid", "1");
   const finishUrl = location.origin + location.pathname + "?" + fu.toString();
   btn.addEventListener("click", async () => {
+    const product = currentPaidProduct;
+    if (!product) {
+      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
+      return;
+    }
+    // Buka tab pembayaran SEGERA (sinkron, saat klik) supaya tidak diblokir
+    // popup-blocker — window.open setelah await sering dianggap bukan gestur
+    // pengguna. URL-nya diisi setelah create-payment berhasil.
+    // TANPA "noopener": dengan noopener, window.open mengembalikan null
+    // (per spec) sehingga tab kosong tidak bisa dinavigasi ke URL Snap.
+    // Tab ini langsung diarahkan ke Midtrans (penyedia pembayaran tepercaya).
+    const payWin = window.open("", "_blank");
     btn.disabled = true;
     btn.textContent = "Membuat pembayaran…";
     let data = {};
     try {
       data = await api("create-payment", {
         method: "POST",
-        body: JSON.stringify({ product: PRODUCT, finish_url: finishUrl }),
+        body: JSON.stringify({ product, finish_url: finishUrl }),
       });
     } catch (e) {}
     if (!data.redirect_url || !data.order_id) {
+      try { if (payWin) payWin.close(); } catch (e) {}
       showNote("Gagal membuat pembayaran, coba lagi sebentar.");
       resetBuyButton();
       return;
     }
-    try { sessionStorage.setItem("arv-paid-order", data.order_id); } catch (e) {}
+    try {
+      // Simpan order PER PRODUK (map JSON), supaya beli 2 skill dalam satu
+      // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
+      // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
+      // Kunci tunggal lama tetap ditulis sebagai fallback.
+      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+      orders[product] = data.order_id;
+      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
+      sessionStorage.setItem("arv-paid-order", data.order_id);
+      sessionStorage.setItem("arv-paid-product", product);
+    } catch (e) {}
     showNote("Selesaikan pembayaran di tab Midtrans (QRIS, 15 menit), lalu kembali ke sini — link download muncul otomatis.");
-    window.open(data.redirect_url, "_blank", "noopener");
+    if (payWin) payWin.location.href = data.redirect_url;
+    else window.open(data.redirect_url, "_blank", "noopener");
     btn.textContent = "Menunggu pembayaran…";
-    poll(data.order_id);
+    poll(data.order_id, product);
   });
   // Kembali dari Midtrans: finish redirect membawa ?order_id=...
   const params = new URLSearchParams(location.search);
   const retOrder = params.get("order_id");
+  const pageProduct = getFileId();
+  // Pulihkan pembelian dari tab ini juga kalau halaman di-refresh polos
+  // (?f=... tanpa ?order_id= / ?paid=1): order tersimpan di sessionStorage
+  // saat klik Beli, jadi tetap bisa dicek. Sebelumnya syarat ?paid=1 bikin
+  // refresh polos tidak pulih sama sekali (bos 2026-12-08).
+  // Cari order untuk skill di halaman ini dari map per-produk; fallback ke
+  // kunci tunggal lama (order sebelum perubahan ini). Hanya pulihkan kalau
+  // order itu memang untuk skill ini — kalau tidak, pembelian skill A akan
+  // membuat halaman skill B tampil "Sudah dibeli" dan mengunduh file skill A
+  // (bug 2026-12-08). Pakai getFileId() (id dari URL, tersedia sinkron) —
+  // currentPaidProduct masih null saat initPaidBuy jalan karena showDownload-nya async.
   let saved = null;
-  try { saved = sessionStorage.getItem("arv-paid-order"); } catch (e) {}
-  const toCheck = retOrder || (params.get("paid") ? saved : null);
+  try {
+    const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+    if (orders && orders[pageProduct]) {
+      saved = orders[pageProduct];
+    } else {
+      const oldSaved = sessionStorage.getItem("arv-paid-order");
+      const oldProduct = sessionStorage.getItem("arv-paid-product");
+      if (oldSaved && oldProduct === pageProduct) saved = oldSaved;
+    }
+  } catch (e) {}
+  const toCheck = retOrder || saved;
   if (toCheck) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
     btn.textContent = "Memeriksa pembayaran…";
-    poll(toCheck);
+    poll(toCheck, pageProduct || currentPaidProduct);
   }
 })();
 
-// ---------- Tutorial: disembunyikan di balik tombol "Lihat tutorial lengkap" ----------
 (function initTutorialToggle() {
   const btn = $("#btn-lihat-semua");
   const extra = $("#tutor-extra");
@@ -664,8 +1597,53 @@ function updateGate(admin) {
     if (extra.classList.contains("hidden")) { openList(); }
     else { extra.classList.add("hidden"); btn.textContent = "Lihat tutorial lengkap ↓"; }
   });
-  // Tombol "Lihat Tutorial" di tiap kartu: buka daftar dulu, baru loncat ke tutorialnya
-  document.querySelectorAll(".btn-tutor").forEach((b) => {
-    b.addEventListener("click", openList);
+  // Tombol "Lihat Tutorial" di tiap kartu (termasuk kartu dinamis): buka daftar dulu, baru loncat ke tutorialnya
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".btn-tutor")) openList();
   });
+  // Dari halaman detail, tombol Tutorial menaut ke /#tutorial (muat ulang
+  // homepage) — kliknya tidak sempat membuka lipatan karena halaman
+  // di-reload. Buka lipatan saat hash #tutorial supaya tidak tertutup.
+  if (location.hash === "#tutorial") {
+    openList();
+    const t = document.querySelector("#tutorial");
+    if (t) t.scrollIntoView();
+  }
+})();
+
+// ---------- Parallax scroll hero komik ----------
+// Tiap layer [data-speed] di dalam .hero-panel digeser saat scroll; makin
+// besar speed makin cepat geraknya. Bintang/burst (data-spin) ikut berputar
+// sedikit. Headline naik pelan + memudar halus. Hanya transform/opacity,
+// jadi tidak mengubah layout. Hormati prefers-reduced-motion.
+(function initHeroParallax() {
+  const panel = document.querySelector(".hero-panel");
+  if (!panel) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layers = Array.from(panel.querySelectorAll("[data-speed]"));
+  const copy = panel.querySelector(".hero-copy");
+  if (!layers.length && !copy) return;
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const y = window.scrollY || 0;
+    const rect = panel.getBoundingClientRect();
+    // Hero sudah lewat dari layar: tidak perlu dihitung lagi.
+    if (rect.bottom < 0) return;
+    layers.forEach((el) => {
+      const speed = parseFloat(el.dataset.speed) || 0;
+      const dy = y * speed;
+      const extra = el.hasAttribute("data-spin") ? (dy * 0.06).toFixed(2) : "0";
+      el.style.transform = "translateY(" + dy.toFixed(1) + "px) rotate(calc(var(--rot, 0deg) + " + extra + "deg))";
+    });
+    if (copy) {
+      copy.style.transform = "translateY(" + (y * -0.08).toFixed(1) + "px)";
+      copy.style.opacity = String(Math.max(0, 1 - y / 650));
+    }
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  update();
 })();

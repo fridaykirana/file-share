@@ -1,250 +1,588 @@
+/* ===== ARV Supply — tema komik/zine ===== */
+@font-face {
+  font-family: "Bangers";
+  src: url("/assets/comic/fonts/Bangers-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Comic Neue";
+  src: url("/assets/comic/fonts/ComicNeue-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Comic Neue";
+  src: url("/assets/comic/fonts/ComicNeue-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #0a0a0a;
-  --card: #141414;
-  --border: #2a2a2a;
-  --text: #f5f5f5;
-  --muted: #a3a3a3;
-  --dim: #737373;
-  --paper: #f1f1ee;
-  --line: #3a3d3a;
+  --cream: #E7E4C6;
+  --maroon: #7A1226;
+  --maroon-accent: #941C34;
+  --navy: #0C1836;
+  --red: #C81F1E;
+  --deep-red: #B11112;
+  --mint: #7F9B81;
+  --ink: #0D0D0D;
+  --paper: #FAFAFA;
+  --gold: #EBC34B;
+  --text: #1d1d1a;
+  --muted: #5c5648;
+  --dim: #8a8371;
+  --line: #0D0D0D;
 }
+html { overflow-x: hidden; }
 body {
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg); color: var(--text); min-height: 100vh;
+  font-family: "Comic Neue", "Comic Sans MS", cursive, system-ui, sans-serif;
+  /* Latar gradasi komik pecah warna: blok-blok warna keras (tanpa blend),
+     mengalir dari atas ke bawah mengikuti halaman, ditambah halftone
+     multi-warna (biru/kuning/pink/merah/hijau) ala pop-art. */
+  background-image:
+    url("/assets/comic/halftone_multi.png"),
+    linear-gradient(180deg,
+      var(--cream) 0%, var(--cream) 24%,
+      var(--gold) 24%, var(--gold) 46%,
+      var(--red) 46%, var(--red) 56%,
+      var(--maroon) 56%, var(--maroon) 76%,
+      var(--navy) 76%, var(--navy) 100%);
+  background-size: 240px 240px, auto;
+  background-repeat: repeat, no-repeat;
+  background-attachment: fixed, scroll;
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
 }
 a { color: inherit; text-decoration: none; }
 .hidden { display: none; }
+/* Kartu yang difilter harus benar-benar hilang — .skill-card di bawah (mobile:
+   display:block) punya spesifisitas sama dan didefinisikan belakangan, jadi
+   mengalahkan .hidden. Pola yang sama seperti .upload-form.hidden. */
+.skill-card.hidden { display: none; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .center { text-align: center; }
 .container { max-width: 1320px; margin: auto; padding: 0 32px; }
+h2, .catalog-title-row h2, .tutorial-block h2, .contact-band h2 {
+  font-family: "Bangers", "Comic Neue", cursive;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--red);
+  text-shadow: 4px 4px 0 var(--ink);
+}
 
-/* Header: 54px, brand lockup + nav + tombol */
-.site-header { background: #080908; border-bottom: 1px solid #1e1f1e; }
-.site-header-inner { max-width: 1320px; margin: auto; height: 54px; padding: 0 32px; display: flex; align-items: center; gap: 40px; }
-.brand-lockup { display: flex; align-items: center; gap: 12px; }
-.brand-logo-img { height: 44px; width: auto; display: block; }
-.main-nav { display: flex; gap: 36px; margin-left: auto; font-size: 12px; letter-spacing: .06em; color: #a9aba7; }
-.main-nav a:hover { color: #fff; }
+/* Header: krem, garis bawah hitam tebal */
+.site-header { background: var(--cream); border-bottom: 3px solid var(--ink); }
+.site-header-inner { max-width: 1320px; margin: auto; height: 64px; padding: 0 32px; display: flex; align-items: center; gap: 40px; }
+.brand-lockup { display: flex; align-items: center; gap: 12px; background: var(--navy); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 12px; box-shadow: 4px 4px 0 var(--ink); }
+.brand-logo-img { height: 34px; width: auto; display: block; }
+.main-nav { display: flex; gap: 36px; margin-left: auto; font-size: 15px; font-weight: 700; letter-spacing: .06em; color: var(--ink); text-transform: uppercase; }
+.main-nav a:hover { color: var(--red); }
 .auth-bar { display: flex; align-items: center; gap: 8px; }
-.btn-masuk { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 11px; letter-spacing: .06em; color: #fff; background: transparent; cursor: pointer; font-family: inherit; }
+.btn-masuk { border: 3px solid var(--ink); border-radius: 12px; padding: 7px 14px; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--paper); cursor: pointer; font-family: inherit; box-shadow: 3px 3px 0 var(--ink); }
+.btn-masuk:active { transform: translate(3px, 3px); box-shadow: none; }
 
-/* Hero: panel gelap + foto + shade, headline raksasa */
+/* Hero: video 16:9 + tombol overlay komik */
+html { scroll-behavior: smooth; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .hero-wrap { padding: 0 32px; }
-.hero-panel { position: relative; overflow: hidden; max-width: 1320px; margin: 28px auto 0; min-height: 460px; background: #242625; border-radius: 4px; }
-.hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .38; }
-.hero-shade { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(8,9,8,.92) 30%, rgba(8,9,8,.55) 60%, rgba(8,9,8,.25)); }
-.hero-copy { position: relative; padding: 56px 56px; max-width: 760px; }
-.eyebrow { color: #d2d3ce; font-size: 10px; font-weight: 700; letter-spacing: .19em; }
-.hero-copy h1 { margin: 30px 0 16px; font-weight: 400; font-size: clamp(58px, 7.2vw, 96px); line-height: .95; letter-spacing: -.05em; }
-.hero-copy h1 em { font-style: italic; }
-.hero-lede { max-width: 420px; color: #dadbd6; font-size: 14px; line-height: 1.8; }
-.hero-actions { display: flex; align-items: center; gap: 28px; margin-top: 34px; }
-.button-light { display: inline-flex; align-items: center; gap: 8px; background: var(--paper); color: #1a1b1a; font-weight: 700; font-size: 13px; padding: 14px 22px; border-radius: 999px; }
-.hero-text-link { font-size: 11px; letter-spacing: .08em; color: #f2f2ef; }
+.hero-panel {
+  position: relative; overflow: hidden; max-width: 960px; margin: 28px auto 0;
+  aspect-ratio: 16 / 9; background: var(--ink) url("/assets/comic/hero_poster_frame.jpg") center / cover no-repeat;
+  border: 3px solid var(--ink); border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+/* Video + tombol bergerak sebagai satu lapis (data-speed di .hero-video);
+   video dibesarkan 108% supaya tidak ada celah di tepi saat bergeser */
+.hero-video { position: absolute; inset: 0; will-change: transform; }
+.hero-video-el { position: absolute; left: 50%; top: 50%; width: 108%; height: 108%; object-fit: cover; transform: translate(-50%, -50%); display: block; background: var(--ink) url("/assets/comic/hero_poster_frame.jpg") center / cover no-repeat; }
+.hero-video-btns { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: center; gap: 14px; padding: 0 16px; }
+/* Tombol komik di atas video — awalan .hero-panel supaya menang atas aturan
+   .btn-tutor (display:block; width:100%; font 14px) */
+.hero-panel a.hero-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 24px; letter-spacing: .06em;
+  min-height: 52px; padding: 8px 26px; margin: 0; width: auto;
+  color: var(--ink); background: var(--gold);
+  border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink); text-decoration: none; cursor: pointer;
+}
+.hero-panel a.hero-btn-tutorial { background: var(--red); color: var(--paper); }
+.hero-panel a.hero-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.hero-panel a.hero-btn:active { transform: translate(3px, 3px); box-shadow: none; }
+.hero-panel a.hero-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.eyebrow { color: var(--maroon); font-size: 14px; font-weight: 700; letter-spacing: .22em; }
+.button-light {
+  display: inline-flex; align-items: center; gap: 8px; background: var(--paper); color: var(--ink);
+  font-weight: 700; font-size: 15px; padding: 13px 22px; border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.button-light:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.button-light:active { transform: translate(3px, 3px); box-shadow: none; }
 
-/* Kartu kode melayang di hero — elemen AI */
-.hero-code-card { position: absolute; z-index: 2; right: 48px; bottom: 48px; width: 320px; background: rgba(10,10,10,.82); border: 1px solid #2e2f2e; border-radius: 12px; padding: 14px 16px; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-.code-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
-.code-head .dot { width: 9px; height: 9px; border-radius: 50%; background: #3a3d3a; }
-.code-file { margin-left: 6px; font-size: 11px; color: #a9aba7; }
-.hero-code-card pre { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.7; color: #d4d4d4; white-space: pre-wrap; }
-.hero-code-card .k { color: #c586c0; }
-.hero-code-card .f { color: #dcdcaa; }
-.hero-code-card .s { color: #ce9178; }
+/* Pita berjalan gaya komik */
+.ticker { background: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); overflow: hidden; margin-top: 28px; }
+.ticker-track { display: flex; width: max-content; animation: ticker-move 22s linear infinite; }
+.ticker-track span { font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .08em; color: var(--gold); white-space: nowrap; padding: 8px 0; }
+@keyframes ticker-move { to { transform: translateX(-50%); } }
 
-/* Judul katalog: raksasa + subtitle + search garis bawah + hitungan */
+/* Onomatopoeia + burst dekorasi (improvisasi, bukan dari ZIP) */
+.catalog-title-row { position: relative; }
+.deco-burst { position: absolute; pointer-events: none; }
+.deco-pow { width: 110px; right: 250px; top: -34px; transform: rotate(12deg); z-index: 3; }
+.ono { font-family: "Bangers", "Comic Neue", cursive; color: var(--red); text-shadow: 4px 4px 0 var(--ink); position: absolute; pointer-events: none; }
+.ono-zoom { right: 24px; top: 16px; font-size: 54px; transform: rotate(8deg); }
+
+/* Garis bawah swoosh emas di judul section */
+.catalog-title-row h2, .tutorial-block h2 { position: relative; display: inline-block; }
+.catalog-title-row h2::after, .tutorial-block h2::after {
+  content: ""; position: absolute; left: 2px; bottom: -10px; width: 78%; height: 10px;
+  background: var(--gold); border: 2px solid var(--ink); transform: rotate(-1.5deg);
+}
+
+/* Pembatas kertas sobek di atas contact band */
+.torn-divider { height: 44px; background: url("/assets/comic/torn_white.png") repeat-x left center / 200px 44px; margin: 0 0 -22px; position: relative; z-index: 2; }
+
+/* Dekorasi improvisasi ronde 2 (pop-art): BOOM/CRASH/OMG, garis kecepatan, maskot */
+.contact-band { position: relative; }
+.deco-boom { width: 130px; position: absolute; top: -64px; right: 48px; transform: rotate(10deg); z-index: 3; pointer-events: none; }
+.deco-crash { width: 120px; position: absolute; bottom: -34px; right: 24px; transform: rotate(-8deg); z-index: 3; pointer-events: none; }
+.gate-mascot { position: absolute; top: -42px; right: -28px; width: 110px; transform: rotate(8deg); z-index: 2; pointer-events: none; }
+.gate-mascot-left { position: absolute; top: -42px; left: -28px; width: 110px; transform: rotate(-8deg); z-index: 2; pointer-events: none; }
+/* Wajah anak kucing ngintip di atas contact band */
+.deco-kitten-face { position: absolute; top: -20px; left: 24px; width: 64px; transform: rotate(-6deg); z-index: 3; pointer-events: none; }
+.entry-gate-card { position: relative; }
+.deco-mascot { position: absolute; right: 40px; bottom: 0; width: 130px; transform: rotate(6deg); z-index: 2; pointer-events: none; }
+/* Anak kucing ngintip di blok tutorial */
+.deco-kitten { position: absolute; right: 32px; bottom: 110px; width: 110px; transform: rotate(-6deg); z-index: 3; pointer-events: none; }
+
+/* Judul katalog: Bangers raksasa + subtitle + search + hitungan */
 .catalog-section { padding-top: 72px; }
 .catalog-title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-.catalog-title-row h2 { font-weight: 400; font-size: 60px; letter-spacing: -.05em; line-height: 1; }
-.section-subtitle { margin-top: 10px; color: #8a8d89; font-size: 12px; }
-.search-box { display: flex; align-items: center; gap: 8px; width: 208px; border-bottom: 1px solid var(--line); padding-bottom: 8px; color: #8a8d89; font-size: 13px; }
-.search-box input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font: inherit; font-size: 13px; }
-.search-box input::placeholder { color: #8a8d89; }
+.catalog-title-row h2 { font-size: 64px; line-height: .9; }
+.section-subtitle { margin-top: 10px; color: var(--muted); font-size: 15px; font-weight: 700; }
+.search-box {
+  display: flex; align-items: center; gap: 8px; width: 220px; background: var(--paper);
+  border: 3px solid var(--ink); border-radius: 999px; padding: 10px 16px; color: var(--muted);
+  font-size: 15px; font-weight: 700; box-shadow: 4px 4px 0 var(--ink);
+}
+.search-box input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font: inherit; font-size: 15px; }
+.search-box input::placeholder { color: var(--dim); }
 .catalog-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
-.filter-list { display: flex; gap: 8px; flex-wrap: wrap; }
-.pill { min-height: 31px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
-.pill.active { background: var(--paper); border-color: var(--paper); color: #1a1b1a; font-weight: 700; }
-.product-count { font-size: 10px; letter-spacing: .12em; color: #8a8d89; }
+.filter-list { display: flex; gap: 10px; flex-wrap: wrap; }
+.pill {
+  min-height: 38px; padding: 0 18px; border-radius: 999px; border: 3px solid var(--ink);
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer; box-shadow: 3px 3px 0 var(--ink);
+}
+.pill:active { transform: translate(3px, 3px); box-shadow: none; }
+.pill.active { background: var(--maroon); border-color: var(--ink); color: var(--paper); }
+.product-count { font-family: "Bangers", "Comic Neue", cursive; font-size: 20px; letter-spacing: .08em; color: var(--maroon); white-space: nowrap; }
 
-/* Grid katalog: 3 kolom */
+/* Grid katalog: 3 kolom, kartu kertas komik */
 #skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 28px; }
-.product-image-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #1c1d1c; border-radius: 6px; }
+.skill-card {
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 6px 6px 0 var(--ink); overflow: hidden;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+/* Bayangan kartu warna-warni pop-art (bergantian merah/navy/emas) */
+.skill-card:nth-child(3n+1) { box-shadow: 6px 6px 0 var(--red); }
+.skill-card:nth-child(3n+2) { box-shadow: 6px 6px 0 var(--navy); }
+.skill-card:nth-child(3n+3) { box-shadow: 6px 6px 0 var(--gold); }
+.skill-card:hover { transform: translate(-2px, -2px) rotate(-.4deg); box-shadow: 9px 9px 0 var(--ink); }
+/* Kartu miring selang-seling ala zine, lurus saat hover */
+.skill-card:nth-child(odd) { transform: rotate(-.8deg); }
+.skill-card:nth-child(even) { transform: rotate(.7deg); }
+.skill-card:nth-child(odd):hover, .skill-card:nth-child(even):hover { transform: translate(-2px, -2px) rotate(0deg); }
+/* Stiker BARU! di kartu skill terbaru (berdasarkan created_at — kelas is-newest dipasang di app.js) */
+.skill-card.is-newest { position: relative; }
+.skill-card.is-newest::after {
+  content: ""; position: absolute; top: 46px; right: 8px; width: 74px; height: 74px;
+  background: url("/assets/comic/burst_baru.png") center / contain no-repeat;
+  transform: rotate(10deg); z-index: 5; pointer-events: none;
+}
+.product-image-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--mint); border-bottom: 3px solid var(--ink); }
 .product-image-wrap a { display: block; height: 100%; }
 .product-image { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
 .product-image-wrap:hover .product-image { transform: scale(1.035); }
-.md-badge { position: absolute; top: 10px; left: 10px; background: rgba(10,10,10,.85); color: #fff; font-size: 10px; font-weight: 700; padding: 5px 8px; border-radius: 6px; }
-.bookmark { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 9px; background: rgba(10,10,10,.85); border: 1px solid var(--border); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.bookmark:hover { border-color: var(--paper); }
-.bookmark.saved { color: #fff; border-color: var(--paper); }
-.bookmark.saved svg { fill: #fff; }
-.card-arrow { position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); color: #1a1b1a; font-size: 14px; display: grid; place-items: center; transition: transform .3s ease; }
+.md-badge {
+  position: absolute; top: 10px; left: 10px; background: var(--gold); color: var(--ink);
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 15px; letter-spacing: .06em;
+  padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; transform: rotate(-4deg);
+}
+.bookmark {
+  position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--paper); border: 3px solid var(--ink); color: var(--ink); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 var(--ink);
+}
+.bookmark:hover { background: var(--gold); }
+.bookmark.saved { background: var(--gold); }
+.bookmark.saved svg { fill: var(--ink); }
+.card-arrow {
+  position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--gold); color: var(--ink); border: 3px solid var(--ink); font-size: 15px; font-weight: 700;
+  display: grid; place-items: center; transition: transform .3s ease;
+}
 .product-image-wrap:hover .card-arrow { transform: rotate(45deg); }
-.product-info { padding: 12px 2px 0; }
-.product-meta { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8a8d89; }
-.product-name { display: block; margin-top: 6px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; color: #fff; }
-.product-desc { margin-top: 6px; color: #8a8d89; font-size: 12px; line-height: 1.7; }
-.product-bottom { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.product-price { font-size: 15px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
-.status-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 3px 9px; border-radius: 999px; background: #dbeedf; color: #195c2c; font-size: 10px; font-weight: 700; }
-.status-chip i { width: 5px; height: 5px; border-radius: 50%; background: #28783f; font-style: normal; }
-.btn-unduh { display: block; margin-top: 14px; text-align: center; background: var(--paper); color: #1a1b1a; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 999px; }
-.product-price s { color: #8a8d88; font-weight: 500; margin-left: 4px; }
-.status-chip.paid-chip { background: #fde8d7; color: #8a4b12; }
-.status-chip.paid-chip i { background: #c2701d; }
-.btn-beli { display: block; width: 100%; margin-top: 14px; text-align: center; background: #16a34a; color: #fff; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 999px; border: none; cursor: pointer; }
+.product-info { padding: 12px 16px 14px; }
+.product-meta { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--maroon); }
+.product-name {
+  display: block; margin-top: 6px; font-family: "Bangers", "Comic Neue", cursive; font-size: 28px;
+  letter-spacing: .03em; line-height: 1; color: var(--ink);
+}
+.product-name:hover { color: var(--red); }
+.product-desc { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.5; }
+.product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+.product-bottom .status-chip { margin-left: auto; }
+.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 24px; letter-spacing: .03em; white-space: nowrap; }
+.product-price s { color: var(--dim); font-size: 15px; margin-left: 4px; }
+/* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga.
+   Baris sendiri di bawah harga, mepet (margin kecil). */
+.sold-count { font-family: "Bangers", "Comic Neue", cursive; font-size: 15px; letter-spacing: .04em; color: var(--maroon); white-space: nowrap; margin-top: 0; }
+/* Chip FREE: starburst emas bikinan sendiri (teks FREE sudah di gambarnya) */
+.status-chip {
+  display: inline-block; width: 64px; height: 64px; flex: none;
+  background: url("/assets/comic/badge_free.png") center / contain no-repeat;
+  font-size: 0; line-height: 0; color: transparent; overflow: hidden;
+}
+.status-chip i { display: none; }
+.status-chip.paid-chip {
+  width: auto; height: auto; font-size: 13px; line-height: 1; font-weight: 700;
+  background: var(--red); color: var(--paper); padding: 7px 11px; border: 3px solid var(--ink);
+  border-radius: 10px; transform: rotate(-2deg); box-shadow: 3px 3px 0 var(--ink);
+  overflow: visible;
+}
+.status-chip.paid-chip i { display: none; }
+/* Chip diskon: starburst emas kosong + angka % (gayanya sama kayak FREE) */
+.status-chip.disc-chip {
+  background-image: url("/assets/comic/badge_disc.png");
+  width: 76px; height: 76px;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 27px; letter-spacing: .02em;
+  color: var(--ink); line-height: 76px; text-align: center; vertical-align: middle;
+}
+/* Badge "Custom Foto": label kecil di sudut bawah gambar, hanya untuk skill
+   yang bisa custom pakai foto pengguna (Dynamic Island, Mixed, UI Lirik). */
+.custom-foto-badge {
+  position: absolute; left: 8px; bottom: 8px; z-index: 4;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 12px; letter-spacing: .06em;
+  background: var(--gold); color: var(--ink);
+  padding: 3px 8px; border: 2px solid var(--ink); border-radius: 8px;
+  transform: rotate(-2deg); box-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap; pointer-events: none;
+}
+.admin-row .status-chip.disc-chip { width: 32px; height: 32px; font-size: 12px; line-height: 32px; }
+.btn-unduh, .btn-beli, .btn-tutor {
+  display: block; margin-top: 10px; text-align: center; font-family: "Bangers", "Comic Neue", cursive;
+  font-size: 20px; letter-spacing: .05em; padding: 10px 12px; border: 3px solid var(--ink);
+  border-radius: 12px; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; width: 100%;
+}
+.btn-unduh { background: var(--mint); color: var(--ink); }
+.btn-beli { background: var(--gold); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; }
+.btn-tutor { background: var(--paper); color: var(--ink); font-family: "Comic Neue", "Comic Sans MS", cursive; font-size: 14px; font-weight: 700; }
+.btn-unduh:hover, .btn-beli:hover, .btn-tutor:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.btn-unduh:active, .btn-beli:active, .btn-tutor:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn-beli:disabled { opacity: .6; cursor: wait; }
-.paid-note { margin-top: 10px; font-size: 12px; line-height: 1.6; color: #c9ccc8; }
-.paid-note a { font-weight: 700; color: #fff; }
-.btn-tutor { display: block; margin-top: 8px; text-align: center; border: 1px solid var(--line); color: #fff; font-weight: 600; font-size: 13px; padding: 12px; border-radius: 999px; }
+.paid-note { margin-top: 10px; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--muted); }
+.paid-note a { font-weight: 700; color: var(--red); }
+/* Timer hitung mundur link download berbayar: harus kelihatan jelas. */
+#dl-countdown { font-size: 18px; color: var(--red); }
 #no-results { margin-top: 28px; }
 
-/* Tutorial: satu blok untuk SEMUA skill */
-.tutorial-block { margin-top: 72px; border-top: 1px solid #262726; padding-top: 56px; }
-.tutorial-block h2 { font-weight: 400; font-size: 48px; letter-spacing: -.05em; line-height: 1; }
-.tutorial-block p.lede { margin-top: 12px; color: #8a8d89; font-size: 14px; }
-.tutor-list { margin-top: 32px; }
-.tutor-row { display: flex; gap: 28px; padding: 28px 0; border-bottom: 1px solid #262726; }
-.tutor-body h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-.tutor-body p.tutor-desc { margin-top: 6px; color: #8a8d89; font-size: 14px; line-height: 1.7; }
-.tutor-steps { margin-top: 14px; padding-left: 18px; color: #c4c6c0; font-size: 14px; line-height: 1.9; }
-.tutor-step-img { display: block; width: 100%; max-width: 300px; border-radius: 12px; border: 1px solid var(--border); margin: 12px 0 6px; }
-.tutor-steps .prompt-box { display: inline-block; background: #1b1c1b; border: 1px solid #2e2f2e; border-radius: 6px; padding: 6px 10px; font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 13px; color: #f2f2ef; margin: 4px 0; }
+/* Tutorial: kartu kertas + selotip di atasnya */
+.tutorial-block {
+  position: relative; margin-top: 72px; background: var(--paper); border: 3px solid var(--ink);
+  border-radius: 18px; box-shadow: 8px 8px 0 var(--ink); padding: 40px 36px;
+}
+.tutorial-block::before {
+  content: ""; position: absolute; top: -16px; left: 44px; width: 150px; height: 42px;
+  background: url("/assets/comic/masking_tape.png") center / contain no-repeat; transform: rotate(-4deg);
+}
+.tutorial-block::after {
+  content: ""; position: absolute; top: -14px; right: 60px; width: 120px; height: 34px;
+  background: url("/assets/comic/masking_tape.png") center / contain no-repeat; transform: rotate(5deg) scaleX(-1);
+}
+.tutorial-block h2 { font-size: 52px; line-height: .9; }
+.tutorial-block p.lede { margin-top: 12px; color: var(--muted); font-size: 16px; font-weight: 700; }
+.tutor-list { margin-top: 28px; }
+.tutor-row { display: flex; gap: 28px; padding: 28px 0; border-bottom: 3px dashed rgba(13, 13, 13, .25); }
+.tutor-body h3 { font-family: "Bangers", "Comic Neue", cursive; font-size: 28px; letter-spacing: .03em; color: var(--ink); }
+.tutor-body p.tutor-desc { margin-top: 6px; color: var(--muted); font-size: 15px; font-weight: 700; line-height: 1.6; }
+.tutor-steps { margin-top: 14px; padding-left: 20px; color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.8; }
+.tutor-step-img { display: block; width: 100%; max-width: 300px; border-radius: 12px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); margin: 12px 0 6px; }
+.tutor-steps .prompt-box {
+  display: inline-block; background: var(--cream); border: 2px solid var(--ink); border-radius: 8px;
+  padding: 6px 10px; font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 700;
+  font-size: 14px; color: var(--ink); margin: 4px 0;
+}
 .tutor-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-.tutor-actions a { font-size: 14px; font-weight: 700; padding: 10px 16px; border-radius: 999px; }
-.tutor-actions .a-primary { background: var(--paper); color: #1a1b1a; }
-.tutor-actions .a-ghost { border: 1px solid var(--line); color: #fff; }
-.tutor-note { margin-top: 12px; color: #8a8d89; font-size: 13px; }
-.tutor-alert { display: flex; gap: 20px; margin-top: 24px; background: #141414; border: 1px solid #f5a623; border-radius: 12px; padding: 20px; text-align: left; }
-.tutor-alert-shot { width: 150px; flex: none; border-radius: 8px; align-self: flex-start; }
-.tutor-alert-body h3 { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
-.tutor-alert-body p, .tutor-alert-body li { font-size: 14px; line-height: 1.7; color: #c4c6c0; }
+.tutor-actions a { font-size: 15px; font-weight: 700; padding: 10px 16px; border-radius: 12px; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.tutor-actions .a-primary { background: var(--gold); color: var(--ink); }
+.tutor-actions .a-ghost { background: var(--paper); color: var(--ink); }
+.tutor-note { margin-top: 12px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.tutor-alert {
+  display: flex; gap: 20px; margin-top: 24px; background: #F7E9B8; border: 3px solid var(--ink);
+  border-radius: 14px; padding: 20px; text-align: left; box-shadow: 5px 5px 0 var(--ink);
+}
+.tutor-alert-shot { width: 150px; flex: none; border-radius: 8px; border: 3px solid var(--ink); align-self: flex-start; }
+.tutor-alert-body h3 { font-family: "Bangers", "Comic Neue", cursive; font-size: 24px; letter-spacing: .03em; margin: 0 0 8px; color: var(--ink); }
+.tutor-alert-body p, .tutor-alert-body li { font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--text); }
 .tutor-alert-body p { margin: 0; }
 .tutor-alert-body ul { margin: 8px 0 0; padding-left: 18px; }
-.tutor-alert-body a { color: #fff; text-decoration: underline; }
+.tutor-alert-body a { color: var(--red); text-decoration: underline; }
 .tutor-extra.hidden { display: none; }
-.btn-lihat-semua { display: inline-block; margin-top: 24px; border: 1px solid var(--line); background: transparent; color: #fff; font: inherit; font-weight: 700; font-size: 13px; padding: 12px 20px; border-radius: 999px; cursor: pointer; }
+.btn-lihat-semua {
+  display: inline-block; margin-top: 24px; border: 3px solid var(--ink); background: var(--maroon);
+  color: var(--paper); font-family: "Bangers", "Comic Neue", cursive; font-size: 20px; letter-spacing: .05em;
+  padding: 10px 20px; border-radius: 12px; cursor: pointer; box-shadow: 4px 4px 0 var(--ink);
+}
+.btn-lihat-semua:active { transform: translate(3px, 3px); box-shadow: none; }
 
-/* Contact band */
-.contact-band { background: #1b1c1b; margin-top: 80px; }
+/* Contact band: maroon */
+.contact-band { background: var(--maroon); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); margin-top: 80px;
+  background-image: radial-gradient(rgba(250, 250, 250, .14) 1.5px, transparent 1.6px); background-size: 22px 22px; }
 .contact-band-inner { max-width: 1320px; margin: auto; padding: 58px 32px; display: flex; justify-content: space-between; align-items: center; gap: 40px; }
-.contact-band h2 { margin-top: 20px; font-weight: 400; font-size: 56px; line-height: .98; letter-spacing: -.045em; }
-.contact-band h2 em { font-style: italic; }
+.contact-band h2 { margin-top: 16px; font-size: 60px; line-height: .9; color: var(--paper); text-shadow: 5px 5px 0 var(--ink); }
+.contact-band .eyebrow { color: var(--gold); }
 .contact-band-right { width: 300px; }
-.contact-band-right p { color: #c4c6c0; font-size: 12px; line-height: 1.8; margin-bottom: 21px; }
-.contact-number { display: block; margin-top: 12px; color: #c2c4be; font-size: 10px; letter-spacing: .12em; }
+.contact-band-right p { color: #f3e9c8; font-size: 15px; font-weight: 700; line-height: 1.7; margin-bottom: 21px; }
+.contact-band-right .button-light { background: var(--gold); }
+.contact-number { display: block; margin-top: 12px; color: var(--gold); font-size: 13px; font-weight: 700; letter-spacing: .12em; }
 
-/* Footer */
-.site-footer { background: #111211; }
+/* Footer: navy */
+.site-footer { background: var(--navy); }
 .footer-inner { max-width: 1320px; margin: auto; min-height: 94px; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.footer-wordmark { font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.footer-wordmark { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--paper); }
 .footer-logo-img { height: 56px; width: auto; display: block; }
-.footer-wordmark span { display: block; margin-top: 6px; color: #8a8d89; font-size: 8px; font-weight: 400; letter-spacing: .1em; }
-.footer-inner p { color: #8a8d89; font-size: 10px; }
+.footer-wordmark span { display: block; margin-top: 6px; color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.footer-inner p { color: #c9cdd8; font-size: 13px; font-weight: 700; }
 .footer-links { display: flex; align-items: center; gap: 14px; }
-.footer-admin { background: none; border: none; padding: 0; font-size: 10px; color: #8a8d89; cursor: pointer; font-family: inherit; }
-.footer-admin:hover { color: #fff; }
+.footer-links a { color: #c9cdd8; }
+.footer-admin { background: none; border: none; padding: 0; font-size: 12px; font-weight: 700; color: var(--gold); cursor: pointer; font-family: inherit; }
+.footer-admin:hover { color: var(--paper); }
 
-/* Gerbang masuk: follow TikTok dulu */
-.entry-gate { position: fixed; inset: 0; z-index: 100; background: #0a0a0a; display: flex; align-items: center; justify-content: center; padding: 24px; }
+/* Gerbang masuk: kartu komik di atas kertas krem */
+.entry-gate { position: fixed; inset: 0; z-index: 100; background: var(--cream);
+  background-image: radial-gradient(rgba(122, 18, 38, .14) 2px, transparent 2.2px); background-size: 24px 24px;
+  display: flex; align-items: center; justify-content: center; padding: 24px; }
 .entry-gate.hidden { display: none; }
-.entry-gate-card { max-width: 420px; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.entry-gate-logo { height: 72px; width: auto; }
-.entry-gate-card h2 { font-size: 30px; line-height: 1.15; margin: 0; }
-.entry-gate-card p { margin: 0; font-size: 14px; }
+.entry-gate-card {
+  max-width: 440px; width: 100%; text-align: center; display: flex; flex-direction: column;
+  align-items: center; gap: 16px; background: var(--paper); border: 3px solid var(--ink);
+  border-radius: 20px; box-shadow: 8px 8px 0 var(--ink); padding: 32px 28px; transform: rotate(-1deg);
+}
+.entry-gate-logo { height: 72px; width: auto; background: var(--navy); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 14px; }
+.entry-gate-card h2 { font-size: 44px; line-height: .95; margin: 0; }
+.entry-gate-card p { margin: 0; font-size: 15px; font-weight: 700; }
 .entry-gate-card .btn { display: block; width: 100%; text-align: center; }
-.gate-hint { font-size: 12px !important; }
-.gate-check { background: #22c55e !important; border-color: #22c55e !important; color: #fff !important; font-size: 26px !important; font-weight: 800; line-height: 1.2; }
+.gate-hint { font-size: 13px !important; }
+.gate-check { background: var(--mint) !important; border-color: var(--ink) !important; color: var(--ink) !important; font-size: 26px !important; font-weight: 800; line-height: 1.2; }
 body.gate-locked { overflow: hidden; }
 
-/* Tampilan unduhan + unggah (fungsional, hanya Friday) */
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
-.btn { display: inline-block; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); background: #1a1a1a; color: var(--text); font: inherit; font-size: 1rem; cursor: pointer; text-decoration: none; }
-.btn.primary { background: var(--paper); border-color: var(--paper); color: #1a1b1a; font-weight: 700; }
-.btn:hover { filter: brightness(1.25); }
+/* Tampilan unduhan + unggah */
+.card { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 24px; box-shadow: 6px 6px 0 var(--ink); }
+.btn {
+  display: inline-block; padding: 10px 20px; border-radius: 12px; border: 3px solid var(--ink);
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 700;
+  cursor: pointer; text-decoration: none; box-shadow: 4px 4px 0 var(--ink);
+}
+.btn.primary { background: var(--gold); border-color: var(--ink); color: var(--ink); font-family: "Bangers", "Comic Neue", cursive; font-size: 20px; letter-spacing: .05em; }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.btn:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn.small { padding: 6px 14px; font-size: .85rem; }
 #download-view { text-align: center; margin-top: 28px; }
-#download-view h2 { word-break: break-all; margin: 12px 0 4px; }
+#download-view h2 { word-break: normal; overflow-wrap: break-word; margin: 12px 0 4px; font-size: 44px; }
 #download-view .btn { margin: 8px 4px 0; }
 #download-view .muted { margin-bottom: 12px; }
 .file-icon { font-size: 3rem; text-align: center; }
 
 /* Halaman detail skill: sembunyikan hero, katalog, tutorial, kontak */
 body.detail-mode .hero-wrap,
+body.detail-mode .ticker,
 body.detail-mode #showcase,
 body.detail-mode .tutorial-block,
-body.detail-mode .contact-band,
-body.detail-mode #history { display: none; }
-.detail-preview { width: 100%; max-width: 300px; border-radius: 12px; border: 1px solid var(--border); margin: 12px auto; display: block; }
-.detail-desc { max-width: 560px; margin: 8px auto 0; color: #d4d4d4; font-size: 14px; line-height: 1.6; }
+body.detail-mode .contact-band { display: none; }
+.detail-preview { width: 100%; max-width: 300px; border-radius: 12px; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); margin: 12px auto; display: block; }
+.detail-desc { max-width: 560px; margin: 8px auto 0; color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.6; }
 .detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
-.detail-points li { font-size: 13px; line-height: 1.5; color: #e5e5e5; padding-left: 24px; position: relative; }
-.detail-points li::before { content: "✓"; position: absolute; left: 0; color: #16a34a; font-weight: 800; }
-.detail-price { font-size: 22px; font-weight: 800; margin: 16px 0 4px; }
-.detail-price s { color: #8a8d88; font-weight: 500; font-size: 15px; margin-left: 6px; }
+.detail-points li { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--text); padding-left: 26px; position: relative; }
+.detail-points li::before { content: "★"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
+.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 34px; letter-spacing: .03em; margin: 16px 0 4px; }
+.detail-price s { color: var(--dim); font-size: 18px; margin-left: 6px; }
 #download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
 #download-view .btn-tutor { margin-top: 10px; }
-#upload-view { margin-top: 28px; }
 #upload-list { margin-top: 16px; }
-.upload-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+.upload-item { background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 4px 4px 0 var(--ink); }
 .upload-item .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.upload-item .name { font-weight: 600; word-break: break-all; }
+.upload-item .name { font-weight: 700; word-break: break-all; }
 .upload-item .status { font-size: .85rem; color: var(--muted); white-space: nowrap; }
-.progress { height: 8px; background: var(--border); border-radius: 99px; margin-top: 10px; overflow: hidden; }
-.progress > div { height: 100%; background: var(--paper); width: 0%; transition: width .2s; }
+.progress { height: 10px; background: var(--cream); border: 2px solid var(--ink); border-radius: 99px; margin-top: 10px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--gold); width: 0%; transition: width .2s; }
 .share-link { display: flex; gap: 8px; margin-top: 10px; }
-.share-link input { flex: 1; min-width: 0; background: #0a0a0a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .85rem; }
+.share-link input { flex: 1; min-width: 0; background: var(--cream); color: var(--text); border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; font-size: .85rem; }
 .share-link .btn { padding: 8px 14px; font-size: .85rem; }
-#history ul { list-style: none; }
-#history li { padding: 8px 0; border-top: 1px solid var(--border); word-break: break-all; }
-#history li:first-child { border-top: none; }
-#history a { color: #f5f5f5; }
-.dropzone { border: 2px dashed var(--border); border-radius: 16px; padding: 40px 20px; text-align: center; background: var(--card); transition: border-color .2s, background .2s; }
-.dropzone.drag { border-color: var(--paper); background: rgba(241,241,238,.05); }
+.dropzone { border: 3px dashed var(--ink); border-radius: 16px; padding: 40px 20px; text-align: center; background: var(--paper); transition: border-color .2s, background .2s; }
+.dropzone.drag { border-color: var(--red); background: #f7e9b8; }
 .dz-icon { font-size: 2.5rem; margin-bottom: 8px; }
 .dropzone p { margin: 8px 0; }
 
 /* HP */
 @media (max-width: 700px) {
-  .site-header-inner { height: 48px; padding: 0 16px; gap: 12px; }
-  .brand-logo-img { height: 34px; }
+  .site-header-inner { height: 58px; padding: 0 16px; gap: 12px; }
+  .brand-logo-img { height: 28px; }
+  .brand-lockup { padding: 3px 8px; }
   #auth-status { display: none; }
-  .main-nav { gap: 14px; }
+  .main-nav { gap: 14px; font-size: 13px; }
   .hero-wrap { padding: 0; }
-  .hero-panel { min-height: 0; aspect-ratio: 8 / 5; display: flex; align-items: center; margin: 0; border-radius: 0; }
-  .hero-bg { object-position: 15% center; }
-  .hero-copy { padding: 16px; }
-  .hero-code-card { display: none; }
-  .hero-copy h1 { margin: 8px 0 6px; font-size: 30px; }
-  .hero-lede { font-size: 12px; line-height: 1.6; }
-  .hero-actions { margin-top: 12px; gap: 8px; flex-wrap: wrap; }
-  .button-light { font-size: 12px; padding: 12px 16px; }
-  .hero-text-link { border: 1px solid #5a5d59; border-radius: 999px; padding: 12px 16px; font-size: 12px; font-weight: 700; letter-spacing: 0; }
+  /* Hero HP: 16:9 + full-bleed (tanpa bingkai di pinggir) */
+  .hero-panel { min-height: 0; aspect-ratio: 16 / 9; margin: 0; border-radius: 0; border-left: none; border-right: none; box-shadow: none; }
+  .hero-video-btns { bottom: 10px; gap: 10px; }
+  .hero-panel a.hero-btn { font-size: 18px; min-height: 46px; padding: 6px 18px; border-radius: 12px; }
   .container { padding: 0 16px; }
-  .catalog-section { padding-top: 48px; }
-  .catalog-title-row { flex-direction: column; align-items: flex-start; gap: 16px; }
-  .catalog-title-row h2 { font-size: 40px; }
-  .search-box { width: 100%; border: 1px solid #3a3d3a; border-radius: 999px; padding: 12px 16px; }
-  .pill { min-height: 36px; padding: 0 18px; }
-  #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .product-image-wrap { aspect-ratio: 4 / 3; }
-  .product-name { font-size: 15px; }
+  .catalog-section { padding-top: 16px; }
+  .catalog-title-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .catalog-title-row h2 { font-size: 46px; }
+  .catalog-title-row h2::after { bottom: -6px; height: 6px; }
+  .section-subtitle { margin-top: 6px; }
+  .search-box { width: 100%; padding: 7px 14px; }
+  .catalog-controls { margin-top: 8px; flex-wrap: wrap; }
+  #skill-count { flex: 0 0 100%; text-align: right; margin-top: 6px; }
+  .filter-list { gap: 8px; }
+  .pill { min-height: 40px; padding: 0 14px; }
+  #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  /* Kartu vertikal ringkas 2 kolom di HP: gambar di atas, isi di bawah */
+  .skill-card { display: block; position: relative; }
+  .product-image-wrap { flex: none; width: auto; aspect-ratio: 4 / 3; border-bottom: 3px solid var(--ink); border-right: none; }
+  .skill-card .product-image { position: static; }
+  .product-name { font-size: 19px; margin-top: 4px; line-height: 1.05; }
   .product-desc { display: none; }
-  .product-price { font-size: 13px; }
-  .product-bottom { gap: 6px; }
-  .status-chip { font-size: 9px; min-height: 22px; padding: 3px 7px; }
-  .btn-unduh, .btn-tutor { font-size: 11px; padding: 10px 6px; }
+  .product-info { padding: 8px 10px 10px; }
+  .product-price { font-size: 17px; }
+  .product-price s { font-size: 11px; }
+  .sold-count { font-size: 12px; }
+  .product-bottom { gap: 6px; flex-wrap: wrap; margin-top: 0; }
+  .status-chip { width: 44px; height: 44px; }
+  .status-chip.disc-chip { width: 48px; height: 48px; font-size: 16px; line-height: 48px; }
+  .status-chip.paid-chip { font-size: 11px; padding: 5px 8px; }
+  .custom-foto-badge { font-size: 11px; padding: 2px 7px; left: 6px; bottom: 6px; }
+  .btn-unduh, .btn-beli { font-size: 15px; padding: 8px 6px; margin-top: 8px; }
+  .btn-tutor { margin-top: 6px; }
+  .btn-tutor { font-size: 12px; padding: 8px 6px; }
   .card-arrow { width: 26px; height: 26px; font-size: 12px; right: 8px; bottom: 8px; }
-  .md-badge { font-size: 8px; padding: 4px 6px; top: 8px; left: 8px; }
-  .bookmark { width: 28px; height: 28px; top: 8px; right: 8px; }
-  .product-meta { font-size: 8px; }
-  .tutorial-block h2 { font-size: 36px; }
+  .md-badge { font-size: 13px; padding: 3px 7px; top: 8px; left: 8px; }
+  .bookmark { width: 30px; height: 30px; top: 8px; right: 8px; }
+  .product-meta { font-size: 11px; }
+  .tutorial-block { padding: 32px 18px; }
+  .deco-pow { width: 64px; right: 8px; top: -18px; }
+  .ono-zoom { font-size: 32px; right: 12px; top: 10px; }
+  .ticker-track span { font-size: 20px; }
+  .deco-boom { width: 76px; top: -30px; right: 16px; }
+  .deco-crash { width: 84px; bottom: -24px; right: 12px; }
+  .gate-mascot { width: 76px; top: -30px; right: -12px; }
+  .gate-mascot-left { width: 76px; top: -30px; left: -12px; }
+  .deco-kitten-face { width: 56px; top: -16px; left: 12px; }
+  .deco-mascot { width: 84px; right: 8px; }
+  .deco-kitten { width: 72px; right: 12px; bottom: 64px; top: auto; }
+  .skill-card.is-newest::after { width: 48px; height: 48px; top: 46px; bottom: auto; left: auto; right: 8px; }
+  #download-view h2 { font-size: 32px; }
+  .tutorial-block h2 { font-size: 40px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
   .tutor-alert { flex-direction: column; gap: 16px; padding: 16px; }
   .tutor-alert-shot { width: 180px; }
   .contact-band-inner { flex-direction: column; align-items: flex-start; padding: 48px 16px; }
-  .contact-band h2 { font-size: 42px; }
+  .contact-band h2 { font-size: 46px; }
   .contact-band-right { width: 100%; }
   .footer-inner { flex-wrap: wrap; padding: 20px 16px; }
 }
+
+/* Form upload admin (upload skill baru) */
+.upload-form { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 20px; display: grid; gap: 14px; max-width: 560px; margin: 0 auto 20px; box-shadow: 6px 6px 0 var(--ink); }
+.upload-form h3 { margin: 0; font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .03em; }
+.upload-form label { display: grid; gap: 6px; font-size: 15px; font-weight: 700; }
+.upload-form input[type="text"], .upload-form textarea { background: #fffdf2; border: 2px solid var(--ink); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; font-weight: 700; width: 100%; box-sizing: border-box; }
+.upload-form input[type="file"] { font-size: 13px; color: var(--muted); }
+.upload-form textarea { resize: vertical; }
+/* Checkbox "Custom Foto" di form upload/edit admin: baris horizontal,
+   kotak centang besar gaya komik (bukan grid seperti label lainnya). */
+.upload-form label.check-row, .admin-edit label.check-row {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+}
+.upload-form input[type="checkbox"], .admin-edit input[type="checkbox"] {
+  width: 22px; height: 22px; flex: none; accent-color: var(--red); cursor: pointer;
+}
+/* Penanda "Custom Foto" di daftar admin: pill emas kecil di samping judul. */
+.admin-tag {
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 12px; letter-spacing: .05em;
+  background: var(--gold); color: var(--ink);
+  padding: 2px 8px; border: 2px solid var(--ink); border-radius: 8px;
+  white-space: nowrap;
+}
+.upload-form .btn { justify-self: start; }
+
+/* Halaman admin (?admin) — terpisah dari beranda, tanpa hero/katalog */
+body.admin-mode .hero-wrap,
+body.admin-mode .ticker,
+body.admin-mode #showcase,
+body.admin-mode .contact-band,
+body.admin-mode .site-footer,
+body.admin-mode .main-nav { display: none; }
+.admin-wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+.admin-wrap h2 { margin: 8px 0 20px; font-size: 48px; }
+.admin-wrap h3 { margin: 28px 0 8px; font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .03em; }
+.admin-wrap .card { margin-bottom: 16px; }
+.admin-wrap .upload-form { margin-left: 0; margin-right: 0; max-width: 100%; }
+/* Daftar admin: tiap baris jadi kartu kertas supaya teks terbaca penuh
+   di atas gradasi komik yang gelap (merah/marun/navy). */
+.admin-row { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); padding: 14px 16px; margin-bottom: 14px; }
+.admin-row-title { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-price { white-space: nowrap; }
+.admin-row-title a { color: var(--text); text-decoration: none; }
+.admin-row-title a:hover { text-decoration: underline; color: var(--red); }
+/* Nomor urut: lencana kotak menonjol, bukan teks kecil polos. */
+.admin-num { display: inline-grid; place-items: center; flex: none; min-width: 34px; height: 34px; padding: 0 6px; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); font-family: "Bangers", "Comic Neue", cursive; font-size: 20px; letter-spacing: .03em; transform: rotate(-2deg); }
+.admin-row:nth-child(3n+2) .admin-num { background: var(--red); color: var(--paper); }
+.admin-row:nth-child(3n+3) .admin-num { background: var(--mint); }
+/* Judul + hitungan daftar: stiker/kertas kontras supaya terbaca. */
+#admin-content > h3 { display: inline-block; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-1deg); }
+#admin-count { display: inline-block; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 6px 12px; box-shadow: 3px 3px 0 var(--ink); font-weight: 700; margin-bottom: 14px; }
+#admin-content > p.muted.small.center { display: table; margin: 4px auto 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 8px 14px; box-shadow: 3px 3px 0 var(--ink); font-weight: 700; }
+/* Tombol aksi per baris (Edit / Hapus / Jadikan Berbayar / Jadikan Gratis). */
+.admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.admin-btn { font-family: "Comic Neue", "Comic Sans MS", cursive; font-size: 13px; font-weight: 700; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.admin-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.admin-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.admin-btn.edit { background: var(--gold); }
+.admin-btn.toggle { background: var(--mint); }
+.admin-btn.del { background: var(--red); color: var(--paper); }
+.admin-btn.del.armed { background: var(--deep-red); }
+.admin-btn.vis { background: var(--navy); color: var(--paper); }
+/* Baris skill yang disembunyikan: redup + tag gelap, tetap ada di admin. */
+.admin-row.is-hidden { opacity: .72; }
+.admin-tag.hidden-tag { background: var(--navy); color: var(--paper); }
+.admin-btn:disabled { opacity: .55; cursor: wait; }
+/* Form edit inline di bawah baris (juga dipakai form mini pindah berbayar/gratis). */
+.admin-edit { margin-top: 12px; background: #fffdf2; border: 3px solid var(--ink); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.admin-edit label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.admin-edit input[type="text"], .admin-edit textarea, .admin-edit input[type="number"] { background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 700; width: 100%; box-sizing: border-box; color: var(--text); }
+.admin-edit input[type="file"] { font-size: 12px; color: var(--muted); }
+.admin-edit textarea { resize: vertical; }
+.admin-edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-edit-status { font-size: 13px; font-weight: 700; line-height: 1.5; }
+.admin-edit-status.err { color: var(--red); }
+.footer-admin { text-decoration: none; }
+
+/* Tab Gratis / Berbayar di atas form upload admin */
+.upload-tabs { display: flex; gap: 8px; max-width: 560px; margin: 0 auto 16px; }
+.upload-tab { flex: 1; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 10px 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.upload-tab.active { background: var(--maroon); color: var(--paper); border-color: var(--ink); }
+.admin-wrap .upload-tabs { max-width: 100%; }
+/* Form upload pakai display:grid — kalahkan .hidden (spesifikasi sama,
+   .upload-form didefinisikan setelahnya) supaya tab bisa menyembunyikan
+   form yang tidak aktif. */
+.upload-form.hidden { display: none; }
