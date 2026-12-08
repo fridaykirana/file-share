@@ -84,47 +84,36 @@ h2, .catalog-title-row h2, .tutorial-block h2, .contact-band h2 {
 .btn-masuk { border: 3px solid var(--ink); border-radius: 12px; padding: 7px 14px; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--paper); cursor: pointer; font-family: inherit; box-shadow: 3px 3px 0 var(--ink); }
 .btn-masuk:active { transform: translate(3px, 3px); box-shadow: none; }
 
-/* Hero: kolase komik di atas kertas krem + halftone */
+/* Hero: video 16:9 + tombol overlay komik */
+html { scroll-behavior: smooth; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .hero-wrap { padding: 0 32px; }
 .hero-panel {
-  position: relative; overflow: hidden; max-width: 1320px; margin: 28px auto 0;
-  min-height: 600px; background: var(--cream);
-  /* Sinar matahari komik (sunburst) + halftone */
-  background-image:
-    repeating-conic-gradient(from -90deg at 78% 18%, rgba(235, 195, 75, .5) 0deg 10deg, transparent 10deg 22deg),
-    radial-gradient(rgba(122, 18, 38, .14) 2px, transparent 2.2px);
-  background-size: auto, 24px 24px;
+  position: relative; overflow: hidden; max-width: 960px; margin: 28px auto 0;
+  aspect-ratio: 16 / 9; background: var(--ink);
   border: 3px solid var(--ink); border-radius: 20px;
   box-shadow: 8px 8px 0 var(--ink);
 }
-.hero-layer { position: absolute; pointer-events: none; z-index: 2; will-change: transform; }
-.hl-halftone-left { left: 0; top: 0; height: 100%; width: 110px; opacity: .55; }
-.hl-halftone-right { right: 0; top: 0; height: 100%; width: 110px; opacity: .55; }
-.hl-char { right: 28px; bottom: 0; width: 380px; z-index: 2; }
-.hl-zap { left: 36%; top: 2%; width: 150px; --rot: -10deg; transform: rotate(var(--rot)); }
-.hl-swag { right: 3%; top: 4%; width: 150px; --rot: 8deg; transform: rotate(var(--rot)); }
-.hl-gas { right: 34%; top: 13%; width: 200px; --rot: 5deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-bam { left: 18px; bottom: 118px; width: 135px; --rot: -10deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-snap { right: 440px; bottom: 48px; width: 125px; --rot: 8deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-star-gold { left: 44%; top: 52%; width: 66px; --rot: 12deg; transform: rotate(var(--rot)); }
-.hl-star-red { left: 39%; bottom: 10%; width: 56px; --rot: -12deg; transform: rotate(var(--rot)); }
-.hl-star-navy { right: 27%; top: 44%; width: 48px; --rot: -10deg; transform: rotate(var(--rot)); }
-.hl-stamp { left: 24px; bottom: 22px; width: 215px; --rot: -8deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-idcard { right: 400px; bottom: 14px; width: 235px; --rot: 5deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-smile { left: 560px; top: 330px; width: 105px; --rot: 8deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-tongue { left: 620px; bottom: 8px; width: 95px; --rot: -6deg; transform: rotate(var(--rot)); z-index: 3; }
-.hl-toaster { right: 60px; bottom: 0; width: 130px; --rot: -3deg; transform: rotate(var(--rot)); z-index: 4; }
-.hero-copy { position: relative; z-index: 5; padding: 48px 56px; max-width: 760px; }
-.eyebrow { color: var(--maroon); font-size: 14px; font-weight: 700; letter-spacing: .22em; }
-.hero-copy h1 {
-  margin: 22px 0 14px; font-family: "Bangers", "Comic Neue", cursive; font-weight: 400;
-  font-size: clamp(84px, 9.5vw, 138px); line-height: .82; letter-spacing: .02em;
-  transform: rotate(-2deg); transform-origin: left top;
+/* Video + tombol bergerak sebagai satu lapis (data-speed di .hero-video);
+   video dibesarkan 108% supaya tidak ada celah di tepi saat bergeser */
+.hero-video { position: absolute; inset: 0; will-change: transform; }
+.hero-video-el { position: absolute; left: 50%; top: 50%; width: 108%; height: 108%; object-fit: cover; transform: translate(-50%, -50%); display: block; background: var(--ink); }
+.hero-video-btns { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: center; gap: 14px; padding: 0 16px; }
+/* Tombol komik di atas video — awalan .hero-panel supaya menang atas aturan
+   .btn-tutor (display:block; width:100%; font 14px) */
+.hero-panel a.hero-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 24px; letter-spacing: .06em;
+  min-height: 52px; padding: 8px 26px; margin: 0; width: auto;
+  color: var(--ink); background: var(--gold);
+  border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink); text-decoration: none; cursor: pointer;
 }
-.hero-copy h1 .h-arv { color: var(--maroon); text-shadow: 6px 6px 0 var(--ink); }
-.hero-copy h1 .h-supply { color: var(--red); text-shadow: 6px 6px 0 var(--ink); }
-.hero-lede { max-width: 440px; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.5; }
-.hero-actions { display: flex; align-items: center; gap: 20px; margin-top: 30px; flex-wrap: wrap; }
+.hero-panel a.hero-btn-tutorial { background: var(--red); color: var(--paper); }
+.hero-panel a.hero-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.hero-panel a.hero-btn:active { transform: translate(3px, 3px); box-shadow: none; }
+.hero-panel a.hero-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.eyebrow { color: var(--maroon); font-size: 14px; font-weight: 700; letter-spacing: .22em; }
 .button-light {
   display: inline-flex; align-items: center; gap: 8px; background: var(--paper); color: var(--ink);
   font-weight: 700; font-size: 15px; padding: 13px 22px; border: 3px solid var(--ink); border-radius: 14px;
@@ -132,11 +121,6 @@ h2, .catalog-title-row h2, .tutorial-block h2, .contact-band h2 {
 }
 .button-light:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .button-light:active { transform: translate(3px, 3px); box-shadow: none; }
-.hero-text-link {
-  font-family: "Bangers", "Comic Neue", cursive; font-size: 22px; letter-spacing: .06em;
-  color: var(--red); border-bottom: 3px solid var(--red); padding-bottom: 2px;
-}
-.hero-text-link:hover { color: var(--deep-red); }
 
 /* Pita berjalan gaya komik */
 .ticker { background: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); overflow: hidden; margin-top: 28px; }
@@ -165,7 +149,6 @@ h2, .catalog-title-row h2, .tutorial-block h2, .contact-band h2 {
 .contact-band { position: relative; }
 .deco-boom { width: 130px; position: absolute; top: -64px; right: 48px; transform: rotate(10deg); z-index: 3; pointer-events: none; }
 .deco-crash { width: 120px; position: absolute; bottom: -34px; right: 24px; transform: rotate(-8deg); z-index: 3; pointer-events: none; }
-.deco-omg { position: absolute; top: 46px; right: 8px; width: 92px; transform: rotate(6deg); z-index: 5; pointer-events: none; }
 #paid-card { position: relative; }
 .gate-mascot { position: absolute; top: -42px; right: -28px; width: 110px; transform: rotate(8deg); z-index: 2; pointer-events: none; }
 .gate-mascot-left { position: absolute; top: -42px; left: -28px; width: 110px; transform: rotate(-8deg); z-index: 2; pointer-events: none; }
@@ -277,6 +260,16 @@ h2, .catalog-title-row h2, .tutorial-block h2, .contact-band h2 {
   width: 64px; height: 64px;
   font-family: "Bangers", "Comic Neue", cursive; font-size: 23px; letter-spacing: .02em;
   color: var(--ink); line-height: 64px; text-align: center; vertical-align: middle;
+}
+/* Badge "Custom Foto": label kecil di sudut bawah gambar, hanya untuk skill
+   yang bisa custom pakai foto pengguna (Dynamic Island, Mixed, UI Lirik). */
+.custom-foto-badge {
+  position: absolute; left: 8px; bottom: 8px; z-index: 4;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 12px; letter-spacing: .06em;
+  background: var(--gold); color: var(--ink);
+  padding: 3px 8px; border: 2px solid var(--ink); border-radius: 8px;
+  transform: rotate(-2deg); box-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap; pointer-events: none;
 }
 .admin-row .status-chip.disc-chip { width: 32px; height: 32px; font-size: 12px; line-height: 32px; }
 .btn-unduh, .btn-beli, .btn-tutor {
@@ -437,66 +430,56 @@ body.detail-mode .contact-band { display: none; }
   .brand-lockup { padding: 3px 8px; }
   #auth-status { display: none; }
   .main-nav { gap: 14px; font-size: 13px; }
-  .hero-wrap { padding: 0 12px; }
-  /* Hero HP: landscape (pendek-melebar), bukan portrait — kecil gapapa. */
-  .hero-panel { min-height: 280px; margin: 12px auto 0; border-radius: 16px; }
-  .hero-copy { padding: 16px; max-width: 64%; }
-  .hero-copy h1 { margin: 6px 0 6px; font-size: clamp(44px, 12vw, 54px); }
-  .hero-lede { font-size: 13px; line-height: 1.4; max-width: 210px; }
-  .hero-actions { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
-  .button-light { font-size: 12px; padding: 10px 12px; }
-  .hero-text-link { font-size: 16px; }
-  .hl-halftone-left, .hl-halftone-right { width: 40px; opacity: .35; }
-  .hl-char { width: 165px; max-width: none; right: 2px; }
-  .hl-zap { left: 36%; top: 8%; width: 56px; }
-  .hl-swag { right: 150px; top: 4%; width: 60px; }
-  .hl-gas { right: 100px; bottom: 8%; top: auto; width: 84px; }
-  .hl-bam { display: none; }
-  .hl-snap { display: none; }
-  .hl-star-gold { left: 42%; top: 6%; width: 30px; }
-  .hl-star-red { right: 38%; bottom: 10%; width: 26px; }
-  .hl-star-navy { display: none; }
-  .hl-stamp { display: none; }
-  .hl-idcard { display: none; }
-  .hl-smile { display: none; }
-  .hl-tongue { display: none; }
-  .hl-toaster { display: none; }
+  .hero-wrap { padding: 0; }
+  /* Hero HP: 16:9 + full-bleed (tanpa bingkai di pinggir) */
+  .hero-panel { min-height: 0; aspect-ratio: 16 / 9; margin: 0; border-radius: 0; border-left: none; border-right: none; box-shadow: none; }
+  .hero-video-btns { bottom: 10px; gap: 10px; }
+  .hero-panel a.hero-btn { font-size: 18px; min-height: 46px; padding: 6px 18px; border-radius: 12px; }
   .container { padding: 0 16px; }
-  .catalog-section { padding-top: 48px; }
-  .catalog-title-row { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .catalog-section { padding-top: 16px; }
+  .catalog-title-row { flex-direction: column; align-items: flex-start; gap: 6px; }
   .catalog-title-row h2 { font-size: 46px; }
-  .search-box { width: 100%; }
-  .pill { min-height: 38px; padding: 0 18px; }
-  #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .product-image-wrap { aspect-ratio: 4 / 3; }
-  .product-name { font-size: 22px; }
+  .catalog-title-row h2::after { bottom: -6px; height: 6px; }
+  .section-subtitle { margin-top: 6px; }
+  .search-box { width: 100%; padding: 7px 14px; }
+  .catalog-controls { margin-top: 8px; flex-wrap: wrap; }
+  #skill-count { flex: 0 0 100%; text-align: right; margin-top: 6px; }
+  .filter-list { gap: 8px; }
+  .pill { min-height: 40px; padding: 0 14px; }
+  #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  /* Kartu vertikal ringkas 2 kolom di HP: gambar di atas, isi di bawah */
+  .skill-card { display: block; position: relative; }
+  .product-image-wrap { flex: none; width: auto; aspect-ratio: 4 / 3; border-bottom: 3px solid var(--ink); border-right: none; }
+  .skill-card .product-image { position: static; }
+  .product-name { font-size: 19px; margin-top: 4px; line-height: 1.05; }
   .product-desc { display: none; }
-  .product-info { padding: 10px 12px 12px; }
-  .product-price { font-size: 18px; }
+  .product-info { padding: 8px 10px 10px; }
+  .product-price { font-size: 15px; }
+  .product-price s { font-size: 11px; }
   .product-bottom { gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-  .status-chip { width: 38px; height: 38px; }
-  .status-chip.disc-chip { width: 46px; height: 46px; font-size: 16px; line-height: 46px; }
+  .status-chip { width: 32px; height: 32px; }
+  .status-chip.disc-chip { width: 34px; height: 34px; font-size: 13px; line-height: 34px; }
   .status-chip.paid-chip { font-size: 11px; padding: 5px 8px; }
-  .btn-unduh, .btn-beli { font-size: 16px; padding: 9px 6px; margin-top: 8px; }
-  .btn-tutor { margin-top: 8px; }
-  .btn-tutor { font-size: 12px; padding: 10px 6px; }
+  .custom-foto-badge { font-size: 11px; padding: 2px 7px; left: 6px; bottom: 6px; }
+  .btn-unduh, .btn-beli { font-size: 15px; padding: 8px 6px; margin-top: 8px; }
+  .btn-tutor { margin-top: 6px; }
+  .btn-tutor { font-size: 12px; padding: 8px 6px; }
   .card-arrow { width: 26px; height: 26px; font-size: 12px; right: 8px; bottom: 8px; }
   .md-badge { font-size: 13px; padding: 3px 7px; top: 8px; left: 8px; }
   .bookmark { width: 30px; height: 30px; top: 8px; right: 8px; }
   .product-meta { font-size: 11px; }
   .tutorial-block { padding: 32px 18px; }
-  .deco-pow { width: 64px; right: 8px; top: -22px; }
+  .deco-pow { width: 64px; right: 8px; top: -18px; }
   .ono-zoom { font-size: 32px; right: 12px; top: 10px; }
   .ticker-track span { font-size: 20px; }
   .deco-boom { width: 76px; top: -30px; right: 16px; }
   .deco-crash { width: 84px; bottom: -24px; right: 12px; }
-  .deco-omg { width: 64px; top: 40px; }
   .gate-mascot { width: 76px; top: -30px; right: -12px; }
   .gate-mascot-left { width: 76px; top: -30px; left: -12px; }
   .deco-kitten-face { width: 56px; top: -16px; left: 12px; }
   .deco-mascot { width: 84px; right: 8px; }
   .deco-kitten { width: 72px; right: 12px; bottom: 64px; top: auto; }
-  .skill-card[data-id="x4p7xavanvi"]::after { width: 56px; height: 56px; top: 40px; }
+  .skill-card[data-id="x4p7xavanvi"]::after { width: 48px; height: 48px; top: 46px; bottom: auto; left: auto; right: 8px; }
   .tutorial-block h2 { font-size: 40px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
   .tutor-alert { flex-direction: column; gap: 16px; padding: 16px; }

@@ -32,30 +32,13 @@
 
 <main>
 <section class="hero-wrap"><div class="hero-panel">
-  <!-- Kolase komik berlapis — tiap layer bergerak sendiri saat scroll (data-speed) -->
-  <img class="hero-layer hl-halftone-left" src="/assets/comic/halftone_left.png" alt="" aria-hidden="true" data-speed="0.05">
-  <img class="hero-layer hl-halftone-right" src="/assets/comic/halftone_right.png" alt="" aria-hidden="true" data-speed="0.05">
-  <img class="hero-layer hl-char" src="/assets/comic/cat_cool.webp" alt="Kucing cool ARV Supply" data-speed="0.15">
-  <img class="hero-layer hl-zap" src="/assets/comic/comic_burst_zap.png" alt="" aria-hidden="true" data-speed="0.45" data-spin="1">
-  <img class="hero-layer hl-swag" src="/assets/comic/comic_burst_swag.png" alt="" aria-hidden="true" data-speed="0.55" data-spin="1">
-  <img class="hero-layer hl-gas" src="/assets/comic/speech_gas.png" alt="" aria-hidden="true" data-speed="0.35">
-  <img class="hero-layer hl-bam" src="/assets/comic/comic_burst_bam.png" alt="" aria-hidden="true" data-speed="0.5" data-spin="1">
-  <img class="hero-layer hl-snap" src="/assets/comic/comic_burst_snap.png" alt="" aria-hidden="true" data-speed="0.6" data-spin="1">
-  <img class="hero-layer hl-star-gold" src="/assets/comic/star_gold.png" alt="" aria-hidden="true" data-speed="0.4" data-spin="1">
-  <img class="hero-layer hl-star-red" src="/assets/comic/star_red.png" alt="" aria-hidden="true" data-speed="0.5" data-spin="1">
-  <img class="hero-layer hl-star-navy" src="/assets/comic/star_navy.png" alt="" aria-hidden="true" data-speed="0.3" data-spin="1">
-  <img class="hero-layer hl-stamp" src="/assets/comic/stamp_arv_supply.png" alt="" aria-hidden="true" data-speed="0.25">
-  <img class="hero-layer hl-idcard" src="/assets/comic/id_card.webp" alt="" aria-hidden="true" data-speed="0.3">
-  <img class="hero-layer hl-smile" src="/assets/comic/cat_shush.webp" alt="" aria-hidden="true" data-speed="0.4">
-  <img class="hero-layer hl-tongue" src="/assets/comic/cat_kitten_face.webp" alt="" aria-hidden="true" data-speed="0.45">
-  <img class="hero-layer hl-toaster" src="/assets/comic/prop_toaster_toast.webp" alt="" aria-hidden="true" data-speed="0.2">
-  <div class="hero-copy">
-    <p class="eyebrow">KATALOG SKILL</p>
-    <h1><span class="h-arv">ARV</span><br><span class="h-supply">SUPPLY</span></h1>
-    <p class="hero-lede">Supply buat bahan estetikmu — skill video lirik siap pakai, tinggal comot, langsung gas.</p>
-    <div class="hero-actions">
-      <a class="button-light" href="#showcase">Jelajahi katalog ↓</a>
-      <a class="hero-text-link" href="#tutorial">LIHAT TUTORIAL ↗</a>
+  <h1 class="visually-hidden">ARV Supply — Skill video lirik siap pakai</h1>
+  <!-- Hero video (16:9) — video + tombol bergerak sebagai satu lapis saat scroll -->
+  <div class="hero-video" data-speed="0.08">
+    <video class="hero-video-el" src="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-video.mp4" poster="https://ekqkzxsamvstdxmxqrsf.supabase.co/storage/v1/object/public/shared-files/hero-poster-frame.jpg" autoplay muted loop playsinline preload="auto" aria-label="Video intro ARV Supply — skill video lirik siap pakai"></video>
+    <div class="hero-video-btns">
+      <a class="hero-btn hero-btn-katalog" href="#showcase">KATALOG</a>
+      <a class="hero-btn hero-btn-tutorial btn-tutor" href="#tutorial">TUTORIAL</a>
     </div>
   </div>
 </div></section>
@@ -108,8 +91,8 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
         </button>
         <span class="card-arrow">↗</span>
+        <span class="custom-foto-badge">Custom Foto</span>
       </div>
-      <img class="deco-omg" src="/assets/comic/cloud_omg.png" alt="" aria-hidden="true">
       <div class="product-info">
         <div class="product-meta"><span>Video Lirik</span><span>05</span></div>
         <a class="product-name" href="/?skill=dynamic-island-wa-lirik">Dynamic Island WA Lirik</a>

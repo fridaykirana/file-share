@@ -121,6 +121,8 @@ function buildCard(row, num) {
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
   const tutor = hasTutorial(row.category)
     ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
+  const customFoto = CUSTOM_FOTO_IDS.has(row.id)
+    ? '<span class="custom-foto-badge">Custom Foto</span>' : "";
   // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
   if (row.is_paid) {
     const strike = row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "";
@@ -129,7 +131,7 @@ function buildCard(row, num) {
       (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
       '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
-      '</button><span class="card-arrow">↗</span></div>' +
+      '</button><span class="card-arrow">↗</span>' + customFoto + '</div>' +
       '<div class="product-info">' +
       '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
       '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
@@ -145,7 +147,7 @@ function buildCard(row, num) {
     (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
     '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
-    '</button><span class="card-arrow">↗</span></div>' +
+    '</button><span class="card-arrow">↗</span>' + customFoto + '</div>' +
     '<div class="product-info">' +
     '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
     '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
@@ -612,6 +614,13 @@ const SKILL_POINTS = {
     "Sinkron beat + SFX transisi whoosh & pop",
   ],
 };
+
+// Skill yang bisa custom pakai foto pengguna — dapat badge "Custom Foto" di kartu.
+// Dynamic Island: bisa custom pakai foto sendiri/cover lagu. Mixed: cut-out dari
+// 1–3 foto karakter pengguna. UI Lirik: wallpaper/avatar bisa pakai foto sendiri.
+// Lirik Coding/JJ (ketik kode, tanpa foto) dan Dreamcore (jendela fotonya pakai
+// cover art lagu, bukan foto pengguna) sengaja TIDAK masuk daftar ini.
+const CUSTOM_FOTO_IDS = new Set(["dynamic-island-wa-lirik", "x4p7xavanvi", "ui-lirik-skill"]);
 
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
 // showTutorial: tombol "Lihat Tutorial" hanya untuk skill Video Lirik.
