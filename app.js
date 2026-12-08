@@ -234,6 +234,8 @@ function renderPills(rows) {
 async function loadCatalog() {
   const grid = $("#skill-grid");
   if (!grid) return;
+  // Katalog publik HANYA memakai visible=true — skill yang
+  // disembunyikan dari admin tidak muncul di sini.
   const { data, error } = await sb.from("shared_files")
     .select("*").eq("visible", true).order("created_at", { ascending: true });
   if (error || !data) return; // gagal muat
@@ -324,8 +326,11 @@ async function loadAdminList() {
   const wrap = $("#admin-list");
   const count = $("#admin-count");
   if (!wrap) return;
+  // Muat SEMUA baris (termasuk yang tersembunyi) supaya admin bisa
+  // menampilkan lagi skill yang disembunyikan. Katalog publik tetap
+  // hanya memakai visible=true (lihat loadCatalog).
   const { data, error } = await sb.from("shared_files")
-    .select("*").eq("visible", true).order("created_at", { ascending: true });
+    .select("*").order("created_at", { ascending: true });
   if (error || !data) {
     wrap.innerHTML = '<p class="muted">Gagal memuat daftar skill.</p>';
     return;
@@ -334,9 +339,11 @@ async function loadAdminList() {
   ADMIN_ROWS = {};
   data.forEach((r) => { ADMIN_ROWS[r.id] = r; });
   if (count) {
-    const paidDb = data.filter((r) => r.is_paid).length;
-    const freeDb = data.length - paidDb;
-    count.textContent = data.length + " skill tayang (" + freeDb + " gratis + " + paidDb + " berbayar)";
+    const visibleRows = data.filter((r) => r.visible !== false);
+    const hiddenCount = data.length - visibleRows.length;
+    const paidDb = visibleRows.filter((r) => r.is_paid).length;
+    const freeDb = visibleRows.length - paidDb;
+    count.textContent = visibleRows.length + " skill tayang (" + freeDb + " gratis + " + paidDb + " berbayar)" + (hiddenCount ? " • " + hiddenCount + " tersembunyi" : "");
   }
   wrap.innerHTML = data.map((row, i) => {
     const paidTag = row.is_paid
@@ -344,15 +351,18 @@ async function loadAdminList() {
       : "";
     const fotoTag = row.custom_foto ? ' <span class="admin-tag">📷 Custom Foto</span>' : "";
     const toggleLabel = row.is_paid ? "Jadikan Gratis" : "Jadikan Berbayar";
-    return '<div class="admin-row" data-id="' + escapeHtml(row.id) + '">' +
+    const hiddenTag = row.visible === false ? ' <span class="admin-tag hidden-tag">🔒 Tersembunyi</span>' : "";
+    const visLabel = row.visible === false ? "👁 Tampilkan" : "🙈 Sembunyikan";
+    return '<div class="admin-row' + (row.visible === false ? " is-hidden" : "") + '" data-id="' + escapeHtml(row.id) + '">' +
     '<div class="admin-row-title"><span class="admin-num">' + String(i + 1).padStart(2, "0") + '</span> ' +
-    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + fotoTag + '</div>' +
+    '<a href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' + paidTag + fotoTag + hiddenTag + '</div>' +
     '<div class="muted small">' + escapeHtml(catLabel(row.category)) + ' • ' + idBytes(row.file_size) +
     ' • Diunggah ' + formatDate(row.created_at) + '<br>ID: ' + escapeHtml(row.id) +
     ' • File: ' + escapeHtml(row.file_name) + '</div>' +
     '<div class="admin-row-actions">' +
     '<button type="button" class="admin-btn edit" data-act="edit">✏️ Edit</button>' +
     '<button type="button" class="admin-btn toggle" data-act="toggle">' + toggleLabel + '</button>' +
+    '<button type="button" class="admin-btn vis" data-act="vis">' + visLabel + '</button>' +
     '<button type="button" class="admin-btn del" data-act="del">🗑 Hapus</button>' +
     '</div>' +
     '<div class="admin-edit-slot"></div>' +
@@ -628,6 +638,54 @@ async function submitToggleForm(e, rowEl, row, toPaid) {
   await loadAdminList();
   await loadCatalog();
 }
+
+// Sembunyikan / tampilkan skill: form mini inline di baris.
+// Hanya ubah flag DB visible — file & harga TIDAK berubah.
+// Skill tersembunyi tidak muncul di katalog dan halaman detailnya
+// menampilkan "tidak ditemukan", tapi tetap ada di daftar admin
+// supaya bisa ditampilkan lagi.
+function openVisForm(rowEl, row) {
+  closeRowForms(rowEl); // tidak jalan saat form edit sedang terbuka
+  const slot = rowEl.querySelector(".admin-edit-slot");
+  if (!slot) return;
+  const toVisible = row.visible === false;
+  const body = toVisible
+    ? '<p style="font-weight:700">Tampilkan lagi skill ini di katalog?</p>'
+    : '<p style="font-weight:700">Sembunyikan skill ini dari katalog? Pengunjung tidak akan melihatnya (dan halaman detailnya tidak bisa dibuka) sampai ditampilkan lagi.</p>';
+  const submitLabel = toVisible ? "Ya, tampilkan" : "Ya, sembunyikan";
+  slot.innerHTML =
+    '<form class="admin-edit">' + body +
+    '<div class="admin-edit-actions">' +
+    '<button type="submit" class="admin-btn vis">' + submitLabel + '</button>' +
+    '<button type="button" class="admin-btn" data-act="cancel-edit">Batal</button>' +
+    '</div>' +
+    '<p class="admin-edit-status"></p>' +
+    '</form>';
+  slot.querySelector("form").addEventListener("submit", (e) => submitVisForm(e, rowEl, row, toVisible));
+}
+
+// Sembunyikan/tampilkan = UPDATE flag DB visible saja.
+async function submitVisForm(e, rowEl, row, toVisible) {
+  e.preventDefault();
+  const form = e.target;
+  const status = form.querySelector(".admin-edit-status");
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  status.textContent = "Menyimpan…";
+  status.classList.remove("err");
+  const { error } = await sb.from("shared_files").update({ visible: toVisible }).eq("id", row.id);
+  if (error) {
+    status.textContent = "❌ Gagal mengubah: " + error.message;
+    status.classList.add("err");
+    btn.disabled = false;
+    return;
+  }
+  uploadStatus(toVisible
+    ? "✅ '" + (row.title || row.id) + "' sekarang tampil di katalog."
+    : "✅ '" + (row.title || row.id) + "' sekarang tersembunyi dari katalog.");
+  await loadAdminList();
+  await loadCatalog();
+}
 function showAdmin(session) {
   document.body.classList.add("admin-mode");
   updateGate(true); // halaman admin tidak pakai gerbang follow
@@ -743,6 +801,13 @@ async function showDownload(id) {
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
   if (error || !data) {
+    fillDetail({ name: "File tidak ditemukan 😢", desc: "Tautan mungkin salah atau file sudah dihapus." });
+    $("#dl-free").classList.add("hidden");
+    return;
+  }
+  // Skill yang disembunyikan dari admin tidak bisa dibuka halaman
+  // detailnya (supaya tidak bisa dibeli lewat tautan langsung).
+  if (data.visible === false) {
     fillDetail({ name: "File tidak ditemukan 😢", desc: "Tautan mungkin salah atau file sudah dihapus." });
     $("#dl-free").classList.add("hidden");
     return;
@@ -1163,6 +1228,7 @@ function updateGate(admin) {
         if (act === "edit") openEditForm(rowEl, row);
         else if (act === "del") deleteSkill(rowEl, row);
         else if (act === "toggle") openToggleForm(rowEl, row);
+        else if (act === "vis") openVisForm(rowEl, row);
       });
     }
     return;

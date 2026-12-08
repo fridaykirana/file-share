@@ -561,6 +561,10 @@ body.admin-mode .main-nav { display: none; }
 .admin-btn.toggle { background: var(--mint); }
 .admin-btn.del { background: var(--red); color: var(--paper); }
 .admin-btn.del.armed { background: var(--deep-red); }
+.admin-btn.vis { background: var(--navy); color: var(--paper); }
+/* Baris skill yang disembunyikan: redup + tag gelap, tetap ada di admin. */
+.admin-row.is-hidden { opacity: .72; }
+.admin-tag.hidden-tag { background: var(--navy); color: var(--paper); }
 .admin-btn:disabled { opacity: .55; cursor: wait; }
 /* Form edit inline di bawah baris (juga dipakai form mini pindah berbayar/gratis). */
 .admin-edit { margin-top: 12px; background: #fffdf2; border: 3px solid var(--ink); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
