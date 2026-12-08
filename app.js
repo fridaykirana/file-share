@@ -114,6 +114,12 @@ function buildCard(row, num) {
   el.dataset.name = (row.title || row.file_name || "").toLowerCase();
   el.dataset.cat = row.category || "video-lirik";
   el.dataset.id = row.id;
+  // Jumlah terjual (dari kolom DB sold_count, dihitung Edge Function
+  // tiap unduhan berhasil). Sembunyikan bila 0 agar kartu berbayar yang
+  // belum ada penjualan aslinya tidak menampilkan "0 Terjual".
+  const sold = Number(row.sold_count) || 0;
+  const soldHtml = sold > 0
+    ? '<span class="sold-count">' + sold.toLocaleString("id-ID") + ' Terjual</span>' : "";
   const preview = row.preview_path || "";
   const badge = badgeFor(row.file_name, row.mime_type);
   const media = preview
@@ -138,7 +144,7 @@ function buildCard(row, num) {
       '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
       '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
       '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
-      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' +
+      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + soldHtml + discChip(row.price, row.strike_price) + '</div>' +
       '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
       tutor +
       '</div>';
@@ -154,7 +160,7 @@ function buildCard(row, num) {
     '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
     '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
     '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
-    '<div class="product-bottom"><span class="product-price">' + idBytes(row.file_size) + '</span><span class="status-chip"><i></i>FREE</span></div>' +
+    '<div class="product-bottom"><span class="product-price">' + idBytes(row.file_size) + '</span>' + soldHtml + '<span class="status-chip"><i></i>FREE</span></div>' +
     '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp0</a>' +
     tutor +
     '</div>';
