@@ -291,6 +291,8 @@ html { scroll-behavior: smooth; }
 .btn-beli:disabled { opacity: .6; cursor: wait; }
 .paid-note { margin-top: 10px; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--muted); }
 .paid-note a { font-weight: 700; color: var(--red); }
+/* Timer hitung mundur link download berbayar: harus kelihatan jelas. */
+#dl-countdown { font-size: 18px; color: var(--red); }
 #no-results { margin-top: 28px; }
 
 /* Tutorial: kartu kertas + selotip di atasnya */

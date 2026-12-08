@@ -1304,6 +1304,29 @@ async function freeDownload(fileId, btn) {
     note.classList.remove("hidden");
     note.innerHTML = html;
   }
+  // Link download berbayar: 10 menit, sama dengan SIGNED_URL_TTL_S di
+  // paid-download. Hitung mundur pakai deadline absolut supaya tetap akurat
+  // walau tab di-background (setInterval bisa tertahan di HP). Kalau habis,
+  // link ditutup dan tidak bisa dipakai lagi — duit orang, jadi harus jelas.
+  const DL_TTL_S = 600;
+  function startDlCountdown(deadline) {
+    let iv = null;
+    const tick = () => {
+      const el = document.querySelector("#dl-countdown");
+      if (!el) { if (iv) clearInterval(iv); return; }
+      const left = Math.max(0, deadline - Date.now());
+      const m = Math.floor(left / 60000);
+      const s = Math.floor((left % 60000) / 1000);
+      el.textContent = m + ":" + String(s).padStart(2, "0");
+      if (left <= 0) {
+        clearInterval(iv);
+        showNote("⏱ Link download sudah kadaluarsa dan TIDAK bisa dipakai lagi. Kalau belum sempat unduh, hubungi kami lewat TikTok @arvsupply.");
+      }
+    };
+    tick();
+    iv = setInterval(tick, 1000);
+    return iv;
+  }
   async function api(path, opts) {
     const res = await fetch(FN + path, {
       method: (opts && opts.method) || "GET",
@@ -1326,9 +1349,17 @@ async function freeDownload(fileId, btn) {
         try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
           try { trackStat("download", product); } catch (e) {}
-          showNote('Pembayaran berhasil! 🎉 <a href="' + dl.url + '" download>Download skill-nya di sini</a> (link sekali pakai, berlaku 2 menit).');
+          const dlDeadline = Date.now() + DL_TTL_S * 1000;
+          showNote('Pembayaran berhasil! 🎉 <a id="dl-link" href="' + dl.url + '" download>Download skill-nya di sini</a><br>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br>⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.');
           btn.textContent = "✅ Sudah dibeli";
           btn.disabled = true;
+          const dlIv = startDlCountdown(dlDeadline);
+          const dlLink = document.querySelector("#dl-link");
+          if (dlLink) dlLink.addEventListener("click", () => {
+            clearInterval(dlIv);
+            const cd = document.querySelector("#dl-countdown");
+            if (cd) cd.textContent = "✓ diunduh";
+          });
           return true;
         }
         showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
