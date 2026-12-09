@@ -248,11 +248,12 @@ html { scroll-behavior: smooth; }
 /* Stiker BARU! di kartu skill terbaru (berdasarkan created_at — kelas is-newest dipasang di app.js).
    Bos 2026-12-09: stempel lama (hijau sage, 74px) "kurang nendang, kayak malu-malu" — diganti
    starburst pink gonjreng + teks putih, ukuran dibesarkan. File lama burst_baru.png tidak
-   dipakai lagi. */
+   dipakai lagi. Bos 2026-12-09 10:39 WIB: "Baru itu kenapa pink? Ganti hijau aja" — starburst
+   diganti hijau gonjreng #22B14C (burst_baru_hijau.png), pink tidak dipakai lagi. */
 .skill-card.is-newest { position: relative; }
 .skill-card.is-newest::after {
   content: "BARU!"; position: absolute; top: 40px; right: 8px; width: 104px; height: 104px;
-  background: url("/assets/comic/burst_baru_pink.png") center / contain no-repeat;
+  background: url("/assets/comic/burst_baru_hijau.png") center / contain no-repeat;
   font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .02em;
   color: #fff; line-height: 104px; text-align: center;
   text-shadow: 2px 2px 0 rgba(0,0,0,.9);
@@ -305,7 +306,7 @@ html { scroll-behavior: smooth; }
 .product-desc { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.5; }
 .product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 0; }
 .product-bottom .status-chip { margin-left: auto; }
-.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 24px; letter-spacing: .03em; white-space: nowrap; }
+.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 24px; letter-spacing: .03em; white-space: nowrap; color: var(--ink); /* warna eksplisit: harga harus tetap gelap di atas kartu putih, jangan ikut warna teks halaman (di tema navy, teks halaman krem -> harga jadi tak kelihatan) */ }
 .product-price s { color: var(--dim); font-size: 15px; margin-left: 4px; }
 /* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga.
    Baris sendiri di bawah harga, mepet (margin kecil). */
@@ -478,7 +479,7 @@ body.detail-mode .contact-band { display: none; }
 .detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
 .detail-points li { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--text); padding-left: 26px; position: relative; }
 .detail-points li::before { content: "★"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
-.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 34px; letter-spacing: .03em; margin: 16px 0 4px; }
+.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 34px; letter-spacing: .03em; margin: 16px 0 4px; color: var(--ink); /* sama seperti .product-price: jangan ikut warna teks halaman */ }
 .detail-price s { color: var(--dim); font-size: 18px; margin-left: 6px; }
 #download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
 #download-view .btn-tutor { margin-top: 10px; }
