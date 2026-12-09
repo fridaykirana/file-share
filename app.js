@@ -677,7 +677,7 @@ async function submitEditForm(e, rowEl, row) {
     if (newFile && row.storage_path && row.storage_path !== storagePath) {
       await removeStorageFile(bucket, row.storage_path);
     }
-    uploadStatus("✅ '" + title + "' sudah diperbarui.");
+    uploadStatus("✅ '" + escapeHtml(title) + "' sudah diperbarui.");
     await loadAdminList();
     await loadCatalog();
   } catch (err) {
@@ -716,7 +716,7 @@ async function deleteSkill(rowEl, row) {
   const previewPath = previewStoragePath(row.preview_path);
   const { error } = await sb.from("shared_files").delete().eq("id", row.id);
   if (error) {
-    uploadStatus("❌ Gagal menghapus '" + (row.title || row.id) + "': " + error.message, true);
+    uploadStatus("❌ Gagal menghapus '" + escapeHtml(row.title || row.id) + "': " + escapeHtml(error.message), true);
     btn.disabled = false;
     btn.classList.remove("armed");
     btn.textContent = "🗑 Hapus";
@@ -727,7 +727,7 @@ async function deleteSkill(rowEl, row) {
   const warns = [];
   if (!(await removeStorageFile(bucket, row.storage_path))) warns.push("file skill lama gagal dihapus dari storage");
   if (previewPath && !(await removeStorageFile(BUCKET, previewPath))) warns.push("preview lama gagal dihapus dari storage");
-  uploadStatus("✅ '" + (row.title || row.id) + "' sudah dihapus." +
+  uploadStatus("✅ '" + escapeHtml(row.title || row.id) + "' sudah dihapus." +
     (warns.length ? " (Catatan: " + warns.join("; ") + ".)" : ""));
   await loadAdminList();
   await loadCatalog();
@@ -789,8 +789,8 @@ async function submitToggleForm(e, rowEl, row, toPaid) {
     return;
   }
   uploadStatus(toPaid
-    ? "✅ '" + (row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
-    : "✅ '" + (row.title || row.id) + "' sekarang gratis.");
+    ? "✅ '" + escapeHtml(row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
+    : "✅ '" + escapeHtml(row.title || row.id) + "' sekarang gratis.");
   await loadAdminList();
   await loadCatalog();
 }
@@ -837,8 +837,8 @@ async function submitVisForm(e, rowEl, row, toVisible) {
     return;
   }
   uploadStatus(toVisible
-    ? "✅ '" + (row.title || row.id) + "' sekarang tampil di katalog."
-    : "✅ '" + (row.title || row.id) + "' sekarang tersembunyi dari katalog.");
+    ? "✅ '" + escapeHtml(row.title || row.id) + "' sekarang tampil di katalog."
+    : "✅ '" + escapeHtml(row.title || row.id) + "' sekarang tersembunyi dari katalog.");
   await loadAdminList();
   await loadCatalog();
 }
@@ -1664,6 +1664,7 @@ async function freeDownload(fileId, btn) {
         let dl = {};
         try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
+          clearLunasiQr(product);
           try { trackStat("download", product); } catch (e) {}
           // Pakai expires_at dari server kalau ada: link hasil refresh atau
           // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
@@ -1697,6 +1698,7 @@ async function freeDownload(fileId, btn) {
         return false;
       }
       if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
+        clearLunasiQr(product);
         if (payIv) { clearInterval(payIv); payIv = null; }
         showRetryNote("Pembayaran " + st.status + ".");
         resetBuyButton();
@@ -1717,37 +1719,47 @@ async function freeDownload(fileId, btn) {
   // QRIS tampil di halaman ini — pembeli scan dari HP-nya sendiri sambil
   // halaman ini memantau lewat polling. Tidak buka tab baru. Kalau gambar
   // QR gagal dimuat, tombol halaman bayar Lunasi (checkout_url) yang tampil.
-  async function startLunasiBuy() {
-    const product = currentPaidProduct || getFileId();
-    if (!product) {
-      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "Membuat pembayaran…";
-    let data = {};
+  // ---------- QRIS tahan refresh (perbaikan 2026-12-09) ----------
+  // Data QR (payload, nominal, checkout_url, expires_at) HANYA ada di
+  // respons lunasi-create-payment — check-order tidak mengembalikannya.
+  // Dulu yang disimpan cuma order_id, jadi habis refresh poll() hanya
+  // bisa menunggu diam-diam: QR tidak pernah digambar lagi dan pembeli
+  // mengira QR-nya hilang. Sekarang data QR ikut disimpan per produk di
+  // sessionStorage, dan saat pulih QR digambar lagi dari data itu.
+  function saveLunasiQr(product, data) {
     try {
-      data = await api("lunasi-create-payment", {
-        method: "POST",
-        body: JSON.stringify({ product, finish_url: finishUrl }),
-      });
+      const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
+      map[product] = {
+        order_id: data.order_id,
+        amount: data.amount,
+        base_amount: data.base_amount,
+        qris_payload: data.qris_payload,
+        qris_image_url: data.qris_image_url,
+        checkout_url: data.checkout_url,
+        expires_at: data.expires_at,
+      };
+      sessionStorage.setItem("arv-paid-qr", JSON.stringify(map));
     } catch (e) {}
-    if (!data.order_id || !data.qris_image_url || !data.amount) {
-      showNote("Gagal membuat pembayaran, coba lagi sebentar.");
-      resetBuyButton();
-      return;
-    }
+  }
+  function loadLunasiQr(product) {
     try {
-      // Simpan order PER PRODUK (map JSON), supaya beli 2 skill dalam satu
-      // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
-      // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
-      // Kunci tunggal lama tetap ditulis sebagai fallback.
-      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
-      orders[product] = data.order_id;
-      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
-      sessionStorage.setItem("arv-paid-order", data.order_id);
-      sessionStorage.setItem("arv-paid-product", product);
+      const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
+      return (map && map[product]) || null;
+    } catch (e) { return null; }
+  }
+  function clearLunasiQr(product) {
+    try {
+      const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
+      if (map && map[product]) {
+        delete map[product];
+        sessionStorage.setItem("arv-paid-qr", JSON.stringify(map));
+      }
     } catch (e) {}
+  }
+  // Gambar note QRIS dari data create-payment — dipakai saat klik Beli DAN
+  // saat pulih habis refresh. Countdown lanjut dari expires_at yang
+  // tersimpan, bukan mulai lagi dari 30:00.
+  function showLunasiQr(data) {
     // Nominal PERSIS dari server (harga + kode unik) — pembeli WAJIB bayar
     // segitu, bukan harga katalog. Kode unik yang membuat Lunasi bisa
     // mencocokkan pembayaran ke order ini.
@@ -1795,6 +1807,77 @@ async function freeDownload(fileId, btn) {
       });
     }
     if (data.expires_at) startPayCountdown(data.expires_at);
+  }
+  // Pulihkan order habis refresh: cek status dulu, baru gambar QR kalau
+  // order masih menunggu bayar. Dipanggil dari blok pulih di bawah.
+  async function restorePendingOrder(orderId, product) {
+    let st = {};
+    try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
+    if (!st || typeof st.status === "undefined") {
+      if (st && st.error === "order_not_found") {
+        showNote("Order tidak ditemukan. Silakan coba beli lagi.");
+        resetBuyButton();
+        return;
+      }
+      // Server tidak merespons: serahkan ke poll (3x gagal → pesan).
+      poll(orderId, product, false);
+      return;
+    }
+    if (st.status === "paid") { poll(orderId, product, false); return; }
+    if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
+      clearLunasiQr(product);
+      showRetryNote("Pembayaran " + st.status + ".");
+      resetBuyButton();
+      return;
+    }
+    // Masih pending: gambar lagi QR dari data yang tersimpan saat klik Beli.
+    const qr = loadLunasiQr(product);
+    if (qr && qr.order_id === orderId && qr.qris_payload && qr.expires_at && new Date(qr.expires_at).getTime() > Date.now()) {
+      btn.disabled = true;
+      showLunasiQr(qr);
+      btn.textContent = "Menunggu pembayaran…";
+      poll(orderId, product, false);
+      return;
+    }
+    // QR tidak tersimpan (order dibuat sebelum perbaikan ini) atau sudah
+    // kadaluarsa: jangan gantung di "Memeriksa…" — arahkan bikin baru.
+    clearLunasiQr(product);
+    showRetryNote("QR pembayaran sebelumnya tidak bisa dipulihkan (mis. halaman dibuka di tab baru).");
+    resetBuyButton();
+  }
+  async function startLunasiBuy() {
+    const product = currentPaidProduct || getFileId();
+    if (!product) {
+      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Membuat pembayaran…";
+    let data = {};
+    try {
+      data = await api("lunasi-create-payment", {
+        method: "POST",
+        body: JSON.stringify({ product, finish_url: finishUrl }),
+      });
+    } catch (e) {}
+    if (!data.order_id || !data.qris_image_url || !data.amount) {
+      showNote("Gagal membuat pembayaran, coba lagi sebentar.");
+      resetBuyButton();
+      return;
+    }
+    try {
+      // Simpan order PER PRODUK (map JSON), supaya beli 2 skill dalam satu
+      // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
+      // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
+      // Kunci tunggal lama tetap ditulis sebagai fallback.
+      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+      orders[product] = data.order_id;
+      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
+      sessionStorage.setItem("arv-paid-order", data.order_id);
+      sessionStorage.setItem("arv-paid-product", product);
+    } catch (e) {}
+    saveLunasiQr(product, data);
+    showLunasiQr(data);
     btn.textContent = "Menunggu pembayaran…";
     poll(data.order_id, product, true);
   }
@@ -1881,7 +1964,7 @@ async function freeDownload(fileId, btn) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
     btn.textContent = "Memeriksa pembayaran…";
-    poll(toCheck, pageProduct || currentPaidProduct);
+    restorePendingOrder(toCheck, pageProduct || currentPaidProduct);
   }
 })();
 
