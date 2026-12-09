@@ -103,6 +103,25 @@ html { scroll-behavior: smooth; }
 .hero-video { position: absolute; inset: 0; will-change: transform; }
 .hero-video-el { position: absolute; left: 50%; top: 50%; width: 108%; height: 108%; object-fit: cover; transform: translate(-50%, -50%); display: block; background: var(--ink) url("/assets/comic/hero_poster_frame.jpg") center / cover no-repeat; }
 .hero-video-btns { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: center; gap: 14px; padding: 0 16px; }
+/* Tombol play hero di HP / koneksi lambat (dibuat initHeroLite di app.js):
+   lingkaran emas gaya komik di tengah video, hanya muncul saat video
+   tidak autoplay. */
+.hero-play-btn {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.hero-play-btn > span:first-child {
+  display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%;
+  background: var(--gold); color: var(--ink); font-size: 30px; line-height: 1;
+  border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+}
+.hero-play-btn .hero-play-label {
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 18px; letter-spacing: .08em;
+  color: var(--ink); background: var(--paper);
+  padding: 3px 12px; border: 3px solid var(--ink); border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink); transform: rotate(-2deg);
+}
 /* Tombol komik di atas video — awalan .hero-panel supaya menang atas aturan
    .btn-tutor (display:block; width:100%; font 14px) */
 .hero-panel a.hero-btn {
