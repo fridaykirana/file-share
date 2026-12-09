@@ -1836,7 +1836,7 @@ async function freeDownload(fileId, btn) {
       '👉 Screenshot (SS) QR di bawah ini<br>' +
       '👉 Buka DANA / GoPay / OVO / m-banking → Scan QRIS → upload foto QR dari galeri<br>' +
       '👉 Bayar <b>' + formatRp(data.amount) + '</b> persis, jangan dibulatkan<br>' +
-      '<span class="muted small">Bisa semua pembayaran (m-banking / E-wallet)</span>' +
+      '✅ <b>Bisa pakai semua jenis m-banking / E-wallet</b>' +
       '</div>' +
       '<div id="lunasi-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0"><img id="lunasi-qr" src="' + data.qris_image_url + '" alt="QRIS bayar ' + formatRp(data.amount) + '" style="width:240px;max-width:78vw;height:auto;display:block"></div>' +
       '<span id="lunasi-qr-fallback" hidden>Gambar QR gagal dimuat — <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span><br>' +
