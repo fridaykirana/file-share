@@ -212,6 +212,20 @@ html { scroll-behavior: smooth; }
 
 /* Grid katalog: 3 kolom, kartu kertas komik */
 #skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 28px; }
+
+/* Kartu khusus Terlaris + Terbaru (bos 2026-12-09, opsi 1: kipas kartu —
+   dua kartu miring sedikit, pinggirnya tumpang tindih, dua-duanya kelihatan).
+   Kartu di sini memakai .skill-card yang sama seperti grid, jadi tampilannya
+   identik (termasuk stiker TERLARIS / BARU!). */
+.featured-section { margin: 8px 0 30px; }
+.featured-title {
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 34px; letter-spacing: .04em;
+  text-align: center; color: var(--ink); margin: 0 0 16px; transform: rotate(-1deg);
+}
+.featured-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 720px; margin: 0 auto; padding: 0 8px; }
+.featured-grid .skill-card { margin: 0; }
+.featured-grid .featured-left { transform: rotate(-2deg); z-index: 1; }
+.featured-grid .featured-right { transform: rotate(2deg); margin-left: -20px; z-index: 2; }
 .skill-card {
   background: var(--paper); border: 3px solid var(--ink); border-radius: 16px;
   box-shadow: 6px 6px 0 var(--ink); overflow: hidden;
@@ -501,6 +515,11 @@ body.detail-mode .contact-band { display: none; }
   .filter-list { gap: 8px; }
   .pill { min-height: 40px; padding: 0 14px; }
   #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  /* Kartu khusus di HP: judul lebih kecil, tumpang tindih lebih dalam */
+  .featured-section { margin: 4px 0 22px; }
+  .featured-title { font-size: 26px; margin-bottom: 12px; }
+  .featured-grid { padding: 0 4px; }
+  .featured-grid .featured-right { margin-left: -26px; }
   /* Kartu vertikal ringkas 2 kolom di HP: gambar di atas, isi di bawah */
   .skill-card { display: block; position: relative; }
   .product-image-wrap { flex: none; width: auto; aspect-ratio: 4 / 3; border-bottom: 3px solid var(--ink); border-right: none; }

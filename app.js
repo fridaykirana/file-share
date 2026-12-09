@@ -329,6 +329,7 @@ async function loadCatalog() {
   });
   renderPills(data);
   initCatalogUI();
+  renderFeatured(data);
   observePreviewVideos();
   // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
   // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
@@ -339,6 +340,49 @@ async function loadCatalog() {
     const t = document.querySelector("#tutorial");
     if (t) t.scrollIntoView();
   }
+}
+
+// Kartu khusus di atas katalog: 2 skill pilihan — paling laris + paling baru,
+// ditampilkan miring seperti kipas kartu (bos 2026-12-09, opsi 1: dua-duanya
+// kelihatan, tidak disembunyikan). Kartu tetap ada juga di grid bawah supaya
+// katalog lengkap (asumsi Friday — bos belum konfirmasi sebaliknya).
+// Stiker TERLARIS / BARU! ikut dipasang seperti di grid. Tombol bookmark
+// diikat di sini karena initCatalogUI hanya mengikat kartu di #skill-grid.
+function renderFeatured(rows) {
+  const section = $("#featured"), wrap = $("#featured-grid");
+  if (!section || !wrap) return;
+  if (!rows || rows.length < 2) { section.hidden = true; return; }
+  const best = rows[0];
+  const byNew = [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const newest = byNew[0];
+  // Kalau satu skill yang sama jadi terlaris sekaligus terbaru, slot kedua
+  // diisi skill terbaru berikutnya supaya tetap dua kartu.
+  const second = newest.id === best.id ? byNew[1] : newest;
+  if (!second) { section.hidden = true; return; }
+  wrap.innerHTML = "";
+  const picks = [
+    { row: best, cls: ["is-bestseller", "featured-left"] },
+    { row: second, cls: (second.id === newest.id ? ["is-newest"] : []).concat(["featured-right"]) },
+  ];
+  let favs = [];
+  try { favs = JSON.parse(localStorage.getItem("arv-fav") || "[]"); } catch (e) {}
+  for (const { row, cls } of picks) {
+    const card = buildCard(row, rows.indexOf(row) + 1);
+    cls.forEach((c) => card.classList.add(c));
+    const btn = card.querySelector(".bookmark");
+    if (btn) {
+      if (favs.includes(card.dataset.id)) btn.classList.add("saved");
+      btn.addEventListener("click", () => {
+        const id = card.dataset.id;
+        const i = favs.indexOf(id);
+        if (i >= 0) { favs.splice(i, 1); btn.classList.remove("saved"); }
+        else { favs.push(id); btn.classList.add("saved"); }
+        try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
+      });
+    }
+    wrap.appendChild(card);
+  }
+  section.hidden = false;
 }
 
 async function copyText(text, btn) {
