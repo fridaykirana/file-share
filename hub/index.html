@@ -75,17 +75,25 @@
   .tag b { color: #E8590C; }
   .btns { margin-top: 34px; display: flex; flex-direction: column; gap: 26px; }
   a.btn {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
     position: relative;
     text-decoration: none;
     font-family: "Bangers", "Arial Black", sans-serif;
     font-size: 24px;
     letter-spacing: 1px;
-    padding: 16px 18px 14px;
+    padding: 14px 18px;
     border-radius: 26px;
     border: 3px solid #081F38;
     box-shadow: 5px 5px 0 rgba(0,0,0,.45);
     transition: transform .08s ease, box-shadow .08s ease;
+  }
+  a.btn img.cat {
+    height: 88px;
+    width: auto;
+    filter: drop-shadow(2px 3px 0 rgba(0,0,0,.25));
   }
   a.btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 rgba(0,0,0,.45); }
   /* Ekor gelembung tiap tombol, selang-seling kiri-kanan kayak lagi ngobrol */
@@ -124,9 +132,9 @@
     <div class="logo">ARV <span>SUPPLY</span></div>
     <div class="bubble tag">Skill edit video &bull; harga mulai <b>Rp0</b></div>
     <div class="btns">
-      <a class="btn btn-yellow" href="/">🛍️ BUKA KATALOG ARV<small>Lihat semua skill — gratis &amp; berbayar</small></a>
-      <a class="btn btn-cream" href="https://vt.tiktok.com/ZS95gDautNYTN-r7SmZ/">🎓 TUTORIAL GRATIS<small>Playlist cara pakai skill, 4 video</small></a>
-      <a class="btn btn-white" href="https://www.tiktok.com/@arvsupply">💬 CHAT ADMIN<small>Tanya-tanya dulu boleh banget</small></a>
+      <a class="btn btn-yellow" href="/"><img class="cat" src="../assets/comic/cat-katalog.png" alt="Kucing katalog"><span>BUKA KATALOG ARV</span><small>Lihat semua skill — gratis &amp; berbayar</small></a>
+      <a class="btn btn-cream" href="https://vt.tiktok.com/ZS95gDautNYTN-r7SmZ/"><img class="cat" src="../assets/comic/cat-tutorial.png" alt="Kucing tutorial"><span>TUTORIAL GRATIS</span><small>Playlist cara pakai skill, 4 video</small></a>
+      <a class="btn btn-white" href="https://www.tiktok.com/@arvsupply"><img class="cat" src="../assets/comic/cat-chat.png" alt="Kucing chat admin"><span>CHAT ADMIN</span><small>Tanya-tanya dulu boleh banget</small></a>
     </div>
     <p class="foot">ARV SUPPLY &bull; Kab. Sampang, Jawa Timur<br>Skill dikirim otomatis setelah bayar.</p>
   </div>
