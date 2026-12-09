@@ -164,6 +164,69 @@ function discChip(price, strike) {
   return '<span class="status-chip disc-chip"><i></i>-' + pct + '%</span>';
 }
 
+// Media preview kartu: kalau preview berupa GIF, render <video> MP4 yang
+// jauh lebih ringan (nama file sama, ekstensi .gif -> .mp4; poster JPG
+// frame pertama dari .gif -> -poster.jpg). URL di database TIDAK diubah —
+// turunannya dihitung di sini. Kalau file .mp4 gagal dimuat, video
+// otomatis diganti <img> GIF aslinya (lihat fallback error di bawah).
+// Video TIDAK pakai atribut autoplay: autoplay memaksa browser mengunduh
+// SEMUA video sekaligus di awal (diukur: 2,88 MB sebelum scroll); yang
+// memutar video hanya IntersectionObserver di bawah, saat kartunya
+// terlihat. Perilaku yang dilihat user tetap sama: video berputar saat
+// kartunya masuk layar.
+function mediaForPreview(preview, row) {
+  const href = "/f/" + row.id;
+  const alt = "Preview " + (row.title || "");
+  if (/\.gif(?=[?#]|$)/i.test(preview)) {
+    const mp4 = preview.replace(/\.gif(?=[?#]|$)/i, ".mp4");
+    const poster = preview.replace(/\.gif(?=[?#]|$)/i, "-poster.jpg");
+    return '<a href="' + href + '"><video class="product-image preview-video" src="' + escapeHtml(mp4) +
+      '" poster="' + escapeHtml(poster) + '" muted loop playsinline preload="metadata" data-gif="' +
+      escapeHtml(preview) + '" aria-label="' + escapeHtml(alt) + '"></video></a>';
+  }
+  return '<a href="' + href + '"><img class="product-image" src="' + escapeHtml(preview) +
+    '" alt="' + escapeHtml(alt) + '" loading="lazy"></a>';
+}
+
+// Video preview hanya play saat kartunya terlihat di viewport, pause saat
+// keluar — hemat data & baterai di HP. Dipanggil tiap selesai render
+// katalog (loadCatalog), karena kartu dibuat ulang tiap muat.
+let previewObserver = null;
+function observePreviewVideos() {
+  if (!("IntersectionObserver" in window)) {
+    document.querySelectorAll("video.preview-video").forEach((v) => {
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+    });
+    return;
+  }
+  if (!previewObserver) {
+    previewObserver = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        const v = en.target;
+        if (en.isIntersecting) {
+          const p = v.play(); if (p && p.catch) p.catch(() => {});
+        } else v.pause();
+      });
+    }, { rootMargin: "100px" });
+  }
+  document.querySelectorAll("video.preview-video").forEach((v) => previewObserver.observe(v));
+}
+
+// Fallback: kalau .mp4 tidak bisa dimuat (mis. file belum ter-upload),
+// ganti videonya dengan <img> GIF aslinya. Error <video> tidak bubble,
+// jadi dengarkan di fase capture.
+document.addEventListener("error", (e) => {
+  const v = e.target;
+  if (v && v.tagName === "VIDEO" && v.classList.contains("preview-video") && v.dataset.gif) {
+    const img = document.createElement("img");
+    img.className = "product-image";
+    img.src = v.dataset.gif;
+    img.alt = v.getAttribute("aria-label") || "";
+    img.loading = "lazy";
+    v.replaceWith(img);
+  }
+}, true);
+
 function buildCard(row, num) {
   const el = document.createElement("article");
   el.className = "skill-card";
@@ -180,10 +243,9 @@ function buildCard(row, num) {
   const preview = row.preview_path || "";
   const badge = badgeFor(row.file_name, row.mime_type);
   const media = preview
-    ? '<a href="/f/' + row.id + '"><img class="product-image" src="' + escapeHtml(preview) + '" alt="Preview ' + escapeHtml(row.title || "") + '" loading="lazy"></a>'
+    ? mediaForPreview(preview, row)
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
-  const tutor = hasTutorial(row.category)
-    ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
+  // (bos 2026-12-09 10:45 WIB: tombol "Lihat Tutorial" dihapus dari kartu — halaman detail + blok tutorial tetap ada)
   // Badge "Custom Foto" dari kolom database custom_foto (diatur lewat
   // centang di form upload/edit admin) — bukan daftar hardcoded lagi.
   const customFoto = row.custom_foto === true
@@ -203,7 +265,6 @@ function buildCard(row, num) {
       '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
       '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' + soldHtml +
       '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
-      tutor +
       '</div>';
     return el;
   }
@@ -223,7 +284,6 @@ function buildCard(row, num) {
     // disamakan untuk semua skill gratis.
     '<div class="product-bottom"><span class="product-price">' + formatRp(0) + ' <s>' + formatRp(25000) + '</s></span><span class="status-chip"><i></i>FREE</span></div>' + soldHtml +
     '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp.0</a>' +
-    tutor +
     '</div>';
   return el;
 }
@@ -242,21 +302,32 @@ async function loadCatalog() {
   if (!grid) return;
   // Katalog publik HANYA memakai visible=true — skill yang
   // disembunyikan dari admin tidak muncul di sini.
+  // Urutan katalog (bos 2026-12-09): paling banyak dibeli dulu
+  // (sold_count desc), kalau sama yang paling baru dulu (created_at desc).
   const { data, error } = await sb.from("shared_files")
-    .select("*").eq("visible", true).order("created_at", { ascending: true });
+    .select("*").eq("visible", true)
+    .order("sold_count", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error || !data) return; // gagal muat
   grid.querySelectorAll(".skill-card").forEach((el) => el.remove());
   SKILL_ROWS = {};
+  // Stiker BARU! mengikuti skill terbaru (created_at terbesar) — dicari
+  // langsung dari data, bukan dari posisi baris lagi. Kartu #1 (paling
+  // laris) dapat stiker TERLARIS.
+  const newestId = data.length
+    ? data.reduce((a, b) => (a.created_at > b.created_at ? a : b), data[0]).id
+    : null;
   data.forEach((row, i) => {
     const card = buildCard(row, i + 1);
-    // Stiker BARU! mengikuti skill terbaru (created_at terbesar = baris
-    // terakhir karena query order ascending). Bukan hardcode id lagi.
-    if (i === data.length - 1) card.classList.add("is-newest");
+    if (newestId && row.id === newestId) card.classList.add("is-newest");
+    if (i === 0) card.classList.add("is-bestseller");
     grid.appendChild(card);
     SKILL_ROWS[row.id] = row;
   });
   renderPills(data);
   initCatalogUI();
+  renderFeatured(data);
+  observePreviewVideos();
   // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
   // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
   // bergeser turun saat kartu muncul (balapan scroll vs render, audit
@@ -266,6 +337,49 @@ async function loadCatalog() {
     const t = document.querySelector("#tutorial");
     if (t) t.scrollIntoView();
   }
+}
+
+// Kartu khusus di atas katalog: 2 skill pilihan — paling laris + paling baru,
+// ditampilkan miring seperti kipas kartu (bos 2026-12-09, opsi 1: dua-duanya
+// kelihatan, tidak disembunyikan). Kartu tetap ada juga di grid bawah supaya
+// katalog lengkap (asumsi Friday — bos belum konfirmasi sebaliknya).
+// Stiker TERLARIS / BARU! ikut dipasang seperti di grid. Tombol bookmark
+// diikat di sini karena initCatalogUI hanya mengikat kartu di #skill-grid.
+function renderFeatured(rows) {
+  const section = $("#featured"), wrap = $("#featured-grid");
+  if (!section || !wrap) return;
+  if (!rows || rows.length < 2) { section.hidden = true; return; }
+  const best = rows[0];
+  const byNew = [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const newest = byNew[0];
+  // Kalau satu skill yang sama jadi terlaris sekaligus terbaru, slot kedua
+  // diisi skill terbaru berikutnya supaya tetap dua kartu.
+  const second = newest.id === best.id ? byNew[1] : newest;
+  if (!second) { section.hidden = true; return; }
+  wrap.innerHTML = "";
+  const picks = [
+    { row: best, cls: ["is-bestseller", "featured-left"] },
+    { row: second, cls: (second.id === newest.id ? ["is-newest"] : []).concat(["featured-right"]) },
+  ];
+  let favs = [];
+  try { favs = JSON.parse(localStorage.getItem("arv-fav") || "[]"); } catch (e) {}
+  for (const { row, cls } of picks) {
+    const card = buildCard(row, rows.indexOf(row) + 1);
+    cls.forEach((c) => card.classList.add(c));
+    const btn = card.querySelector(".bookmark");
+    if (btn) {
+      if (favs.includes(card.dataset.id)) btn.classList.add("saved");
+      btn.addEventListener("click", () => {
+        const id = card.dataset.id;
+        const i = favs.indexOf(id);
+        if (i >= 0) { favs.splice(i, 1); btn.classList.remove("saved"); }
+        else { favs.push(id); btn.classList.add("saved"); }
+        try { localStorage.setItem("arv-fav", JSON.stringify(favs)); } catch (e) {}
+      });
+    }
+    wrap.appendChild(card);
+  }
+  section.hidden = false;
 }
 
 async function copyText(text, btn) {
@@ -832,7 +946,14 @@ async function showDownload(id) {
     const link = document.querySelector('a[href="/f/' + id + '"]');
     card = link ? link.closest(".skill-card") : null;
   } catch (e) {}
-  const preview = data.preview_path || (card ? (card.querySelector(".product-image") || {}).src || "" : "");
+  // Fallback preview dari kartu DOM: kartu sekarang bisa berisi <video>
+  // (bukan <img>), jadi ambil src <img> dulu, kalau tidak ada pakai poster
+  // videonya — jangan pernah memasukkan URL .mp4 ke <img> detail.
+  const cardImg = card ? card.querySelector("img.product-image") : null;
+  const cardVid = card ? card.querySelector("video.product-image") : null;
+  const preview = data.preview_path ||
+    (cardImg ? cardImg.src || "" : "") ||
+    (cardVid ? (cardVid.poster || "") : "");
   const name = (data.title || "").trim() ||
     (card ? (card.querySelector(".product-name") || {}).textContent || "" : "") || data.file_name;
   const desc = (data.description || "").trim() ||
@@ -1609,6 +1730,55 @@ async function freeDownload(fileId, btn) {
     const t = document.querySelector("#tutorial");
     if (t) t.scrollIntoView();
   }
+})();
+
+// ---------- Hero ringan di HP / koneksi lambat ----------
+// Video hero 1,95 MB: di desktop tetap autoplay seperti semula, tapi di HP
+// (lebar < 768px) atau koneksi lambat (saveData / 2G / 3G) jangan unduh
+// otomatis — tampil poster + tombol play gaya komik; ketuk tombol baru
+// video diputar dan tombol hilang. Tag <video> di HTML sengaja tanpa
+// autoplay + preload="none" supaya browser tidak mulai mengunduh SEBELUM
+// skrip ini jalan (preload="metadata" pun sudah memicu unduhan di server
+// tanpa Range); mode desktop mengaktifkan autoplay lagi di bawah.
+(function initHeroLite() {
+  const video = document.querySelector(".hero-video-el");
+  if (!video) return;
+  let saveData = false, slow = false;
+  try {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) {
+      saveData = !!conn.saveData;
+      slow = ["slow-2g", "2g", "3g"].indexOf(conn.effectiveType) !== -1;
+    }
+  } catch (e) {}
+  const isMobile = window.matchMedia("(max-width: 767px)").matches;
+  if (!isMobile && !saveData && !slow) {
+    // Desktop + koneksi normal: autoplay seperti semula.
+    video.autoplay = true;
+    video.preload = "auto";
+    const p = video.play();
+    if (p && p.catch) p.catch(() => {});
+    return;
+  }
+  // Mode ringan: jangan unduh video sebelum diminta.
+  video.removeAttribute("autoplay");
+  video.preload = "none";
+  try { video.pause(); } catch (e) {}
+  try { video.load(); } catch (e) {}
+  const wrap = video.closest(".hero-video");
+  if (!wrap || wrap.querySelector(".hero-play-btn")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hero-play-btn";
+  btn.setAttribute("aria-label", "Putar video intro ARV Supply");
+  btn.innerHTML = "<span>▶</span><span class=\"hero-play-label\">PUTAR VIDEO</span>";
+  btn.addEventListener("click", () => {
+    video.preload = "auto";
+    btn.classList.add("hidden");
+    const p = video.play();
+    if (p && p.catch) p.catch(() => { btn.classList.remove("hidden"); });
+  });
+  wrap.appendChild(btn);
 })();
 
 // ---------- Parallax scroll hero komik ----------

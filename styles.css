@@ -103,6 +103,31 @@ html { scroll-behavior: smooth; }
 .hero-video { position: absolute; inset: 0; will-change: transform; }
 .hero-video-el { position: absolute; left: 50%; top: 50%; width: 108%; height: 108%; object-fit: cover; transform: translate(-50%, -50%); display: block; background: var(--ink) url("/assets/comic/hero_poster_frame.jpg") center / cover no-repeat; }
 .hero-video-btns { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: center; gap: 14px; padding: 0 16px; }
+/* Tombol play hero di HP / koneksi lambat (dibuat initHeroLite di app.js):
+   lingkaran emas gaya komik di tengah video, hanya muncul saat video
+   tidak autoplay. */
+.hero-play-btn {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.hero-play-btn > span:first-child {
+  display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%;
+  background: var(--gold); color: var(--ink); font-size: 30px; line-height: 1;
+  border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+}
+/* Sembunyikan tombol play setelah diketuk (initHeroLite menambah class hidden).
+   WAJIB selektor gabungan: .hero-play-btn sendiri display:flex (spesifikasi sama
+   dengan .hidden tapi didefinisikan sesudahnya, jadi .hidden saja kalah — itu
+   penyebab bug tombol tidak hilang, bos 2026-12-09). Pola sama seperti
+   .skill-card.hidden / .upload-form.hidden. */
+.hero-play-btn.hidden { display: none; }
+.hero-play-btn .hero-play-label {
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 18px; letter-spacing: .08em;
+  color: var(--ink); background: var(--paper);
+  padding: 3px 12px; border: 3px solid var(--ink); border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink); transform: rotate(-2deg);
+}
 /* Tombol komik di atas video — awalan .hero-panel supaya menang atas aturan
    .btn-tutor (display:block; width:100%; font 14px) */
 .hero-panel a.hero-btn {
@@ -187,6 +212,25 @@ html { scroll-behavior: smooth; }
 
 /* Grid katalog: 3 kolom, kartu kertas komik */
 #skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 28px; }
+
+/* Kartu khusus Terlaris + Terbaru (bos 2026-12-09, opsi 1: kipas kartu —
+   dua kartu miring sedikit, pinggirnya tumpang tindih, dua-duanya kelihatan).
+   Kartu di sini memakai .skill-card yang sama seperti grid, jadi tampilannya
+   identik (termasuk stiker TERLARIS / BARU!). */
+.featured-section { margin: 28px 0 0; }
+.featured-title {
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 34px; letter-spacing: .04em;
+  /* Merah seperti judul "KATALOG TERBARU" + bayangan hitam — JANGAN hitam:
+     judul ini h2, dan h2 global punya text-shadow hitam 4px; kalau isinya
+     hitam juga (var(--ink)), tulisannya jadi gumpalan hitam yang tidak bisa
+     dibaca (bos 2026-12-09). */
+  text-align: center; color: var(--red); text-shadow: 3px 3px 0 var(--ink);
+  margin: 0 0 16px; transform: rotate(-1deg);
+}
+.featured-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 720px; margin: 0 auto; padding: 0 8px; }
+.featured-grid .skill-card { margin: 0; }
+.featured-grid .featured-left { transform: rotate(-2deg); z-index: 1; }
+.featured-grid .featured-right { transform: rotate(2deg); margin-left: -20px; z-index: 2; }
 .skill-card {
   background: var(--paper); border: 3px solid var(--ink); border-radius: 16px;
   box-shadow: 6px 6px 0 var(--ink); overflow: hidden;
@@ -201,12 +245,33 @@ html { scroll-behavior: smooth; }
 .skill-card:nth-child(odd) { transform: rotate(-.8deg); }
 .skill-card:nth-child(even) { transform: rotate(.7deg); }
 .skill-card:nth-child(odd):hover, .skill-card:nth-child(even):hover { transform: translate(-2px, -2px) rotate(0deg); }
-/* Stiker BARU! di kartu skill terbaru (berdasarkan created_at — kelas is-newest dipasang di app.js) */
+/* Stiker BARU! di kartu skill terbaru (berdasarkan created_at — kelas is-newest dipasang di app.js).
+   Bos 2026-12-09: stempel lama (hijau sage, 74px) "kurang nendang, kayak malu-malu" — diganti
+   starburst pink gonjreng + teks putih, ukuran dibesarkan. File lama burst_baru.png tidak
+   dipakai lagi. Bos 2026-12-09 10:39 WIB: "Baru itu kenapa pink? Ganti hijau aja" — starburst
+   diganti hijau gonjreng #22B14C (burst_baru_hijau.png), pink tidak dipakai lagi. */
 .skill-card.is-newest { position: relative; }
 .skill-card.is-newest::after {
-  content: ""; position: absolute; top: 46px; right: 8px; width: 74px; height: 74px;
-  background: url("/assets/comic/burst_baru.png") center / contain no-repeat;
+  content: "BARU!"; position: absolute; top: 40px; right: 8px; width: 104px; height: 104px;
+  background: url("/assets/comic/burst_baru_hijau.png") center / contain no-repeat;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .02em;
+  color: #fff; line-height: 104px; text-align: center;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.9);
   transform: rotate(10deg); z-index: 5; pointer-events: none;
+  filter: drop-shadow(2px 3px 0 rgba(0,0,0,.85));
+}
+/* Stiker TERLARIS di kartu paling banyak dibeli (posisi #1 — kelas
+   is-bestseller dipasang di app.js). Bos 2026-12-09: stempel lama (emas, 76px) "kurang
+   nendang" — diganti starburst merah gonjreng + teks putih, ukuran dibesarkan. */
+.skill-card.is-bestseller { position: relative; }
+.skill-card.is-bestseller::before {
+  content: "TERLARIS"; position: absolute; top: 40px; left: 8px; width: 104px; height: 104px;
+  background: url("/assets/comic/burst_terlaris.png") center / contain no-repeat;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 19px; letter-spacing: .02em;
+  color: #fff; line-height: 104px; text-align: center;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.9);
+  transform: rotate(-10deg); z-index: 5; pointer-events: none;
+  filter: drop-shadow(2px 3px 0 rgba(0,0,0,.85));
 }
 .product-image-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--mint); border-bottom: 3px solid var(--ink); }
 .product-image-wrap a { display: block; height: 100%; }
@@ -241,7 +306,7 @@ html { scroll-behavior: smooth; }
 .product-desc { margin-top: 6px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.5; }
 .product-bottom { display: flex; align-items: center; gap: 10px; margin-top: 0; }
 .product-bottom .status-chip { margin-left: auto; }
-.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 24px; letter-spacing: .03em; white-space: nowrap; }
+.product-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 24px; letter-spacing: .03em; white-space: nowrap; color: var(--ink); /* warna eksplisit: harga harus tetap gelap di atas kartu putih, jangan ikut warna teks halaman (di tema navy, teks halaman krem -> harga jadi tak kelihatan) */ }
 .product-price s { color: var(--dim); font-size: 15px; margin-left: 4px; }
 /* Jumlah terjual di kartu ("23 Terjual") — bukti sosial, gaya komik sama kayak harga.
    Baris sendiri di bawah harga, mepet (margin kecil). */
@@ -405,6 +470,7 @@ body.gate-locked { overflow: hidden; }
 /* Halaman detail skill: sembunyikan hero, katalog, tutorial, kontak */
 body.detail-mode .hero-wrap,
 body.detail-mode .ticker,
+body.detail-mode #featured,
 body.detail-mode #showcase,
 body.detail-mode .tutorial-block,
 body.detail-mode .contact-band { display: none; }
@@ -413,7 +479,7 @@ body.detail-mode .contact-band { display: none; }
 .detail-points { list-style: none; text-align: left; max-width: 520px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 8px; }
 .detail-points li { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--text); padding-left: 26px; position: relative; }
 .detail-points li::before { content: "★"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
-.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 34px; letter-spacing: .03em; margin: 16px 0 4px; }
+.detail-price { font-family: "Comic Neue", "Comic Sans MS", cursive; font-weight: 900; font-size: 34px; letter-spacing: .03em; margin: 16px 0 4px; color: var(--ink); /* sama seperti .product-price: jangan ikut warna teks halaman */ }
 .detail-price s { color: var(--dim); font-size: 18px; margin-left: 6px; }
 #download-view .btn-beli, #download-view .btn-tutor { max-width: 420px; margin-left: auto; margin-right: auto; }
 #download-view .btn-tutor { margin-top: 10px; }
@@ -456,6 +522,11 @@ body.detail-mode .contact-band { display: none; }
   .filter-list { gap: 8px; }
   .pill { min-height: 40px; padding: 0 14px; }
   #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  /* Kartu khusus di HP: judul lebih kecil, tumpang tindih lebih dalam */
+  .featured-section { margin: 20px 0 0; }
+  .featured-title { font-size: 26px; margin-bottom: 12px; }
+  .featured-grid { padding: 0 4px; }
+  .featured-grid .featured-right { margin-left: -26px; }
   /* Kartu vertikal ringkas 2 kolom di HP: gambar di atas, isi di bawah */
   .skill-card { display: block; position: relative; }
   .product-image-wrap { flex: none; width: auto; aspect-ratio: 4 / 3; border-bottom: 3px solid var(--ink); border-right: none; }
@@ -489,7 +560,8 @@ body.detail-mode .contact-band { display: none; }
   .deco-kitten-face { width: 56px; top: -16px; left: 12px; }
   .deco-mascot { width: 84px; right: 8px; }
   .deco-kitten { width: 72px; right: 12px; bottom: 64px; top: auto; }
-  .skill-card.is-newest::after { width: 48px; height: 48px; top: 46px; bottom: auto; left: auto; right: 8px; }
+  .skill-card.is-newest::after { width: 64px; height: 64px; top: 40px; bottom: auto; left: auto; right: 8px; font-size: 15px; line-height: 64px; }
+  .skill-card.is-bestseller::before { width: 64px; height: 64px; top: 40px; left: 8px; font-size: 12px; line-height: 64px; }
   #download-view h2 { font-size: 32px; }
   .tutorial-block h2 { font-size: 40px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
@@ -586,3 +658,91 @@ body.admin-mode .main-nav { display: none; }
    .upload-form didefinisikan setelahnya) supaya tab bisa menyembunyikan
    form yang tidak aktif. */
 .upload-form.hidden { display: none; }
+
+/* ===== REDESIGN 2026-12-09 — disetujui bos 11:01 WIB, push ke preview ===== */
+/* ===== REDESIGN 2026-12-09 (disetujui bos) — palet navy + skyline + proporsi HP + versi padat (bukan file asli) ===== */
+body {
+  background-image: url("/assets/comic/halftone_multi.png"), url("/assets/comic/city_skyline.svg"), linear-gradient(180deg, #0B2A4A 0%, #081F38 100%);
+  background-size: 240px 240px, 1600px auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-attachment: fixed, fixed, scroll;
+  background-position: 0 0, center bottom, 0 0;
+  color: #F5E9C8;
+}
+h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
+.featured-title { color: #FFC81A; }
+.section-subtitle { color: #F5E9C8; }
+.product-count { color: #FFC81A; }
+.muted { color: #B9C8DC; }
+#skill-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+.catalog-title-row h2 { font-size: 38px; }
+.featured-title { font-size: 24px; margin-bottom: 10px; }
+.featured-grid { max-width: 560px; }
+.skill-card.is-newest::after, .skill-card.is-bestseller::before { width: 76px; height: 76px; line-height: 76px; top: 28px; }
+.skill-card.is-newest::after { font-size: 20px; }
+.skill-card.is-bestseller::before { font-size: 15px; }
+.product-image-wrap { aspect-ratio: 4 / 3; }
+.product-name { font-size: 17px; }
+.product-price { font-size: 19px; }
+.product-price s { font-size: 12px; }
+.ticker-track span { font-size: 20px; }
+.skill-card { box-shadow: 4px 4px 0 var(--ink); }
+.skill-card:nth-child(3n+1) { box-shadow: 4px 4px 0 var(--red); }
+.skill-card:nth-child(3n+2) { box-shadow: 4px 4px 0 var(--navy); }
+.skill-card:nth-child(3n+3) { box-shadow: 4px 4px 0 var(--gold); }
+@media (max-width: 700px) {
+  #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .featured-grid .featured-right { margin-left: -10px; }
+  .catalog-title-row h2 { font-size: 32px; }
+  .featured-title { font-size: 20px; }
+  .skill-card.is-newest::after, .skill-card.is-bestseller::before { width: 48px; height: 48px; line-height: 48px; top: 24px; }
+  .skill-card.is-newest::after { font-size: 15px; }
+  .skill-card.is-bestseller::before { font-size: 11px; }
+  .product-name { font-size: 16px; }
+  .product-price { font-size: 15px; }
+  .ticker-track span { font-size: 16px; }
+}
+/* ===== REDESIGN 2026-12-09 (disetujui bos) 5 — kotak info kartu lebih padat (deskripsi TETAP sembunyi di HP) ===== */
+.product-info { padding: 8px 12px 10px; }
+.product-meta { font-size: 12px; }
+.product-name { font-size: 16px; margin-top: 3px; }
+.product-desc { margin-top: 4px; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.product-price { font-size: 17px; }
+.product-price s { font-size: 11px; }
+.status-chip { width: 52px; height: 52px; }
+.status-chip.disc-chip { width: 60px; height: 60px; font-size: 22px; line-height: 60px; }
+.sold-count { font-size: 13px; }
+.btn-beli { font-size: 18px; padding: 7px 10px; margin-top: 8px; }
+@media (max-width: 700px) {
+  .product-desc { display: none; }
+  .product-info { padding: 6px 8px 8px; }
+  .product-meta { font-size: 10px; }
+  .product-name { font-size: 15px; margin-top: 2px; }
+  .product-price { font-size: 15px; }
+  .status-chip { width: 38px; height: 38px; }
+  .status-chip.disc-chip { width: 42px; height: 42px; font-size: 14px; line-height: 42px; }
+  .sold-count { font-size: 11px; }
+  .btn-beli { font-size: 14px; padding: 6px 6px; margin-top: 6px; }
+}
+/* ===== REDESIGN 2026-12-09 (disetujui bos) 6 — antar baris tulisan di kotak info lebih rapat ===== */
+.product-meta, .product-name, .product-price, .sold-count { line-height: 1; }
+.product-name { margin-top: 2px; }
+.product-desc { line-height: 1.3; }
+.btn-beli { margin-top: 6px; }
+@media (max-width: 700px) {
+  .product-name { margin-top: 1px; }
+  .btn-beli { margin-top: 5px; }
+}
+/* ===== REDESIGN 2026-12-09 (disetujui bos) 7 — chip FREE nimpa elemen lain (bos 10:51 WIB: gapapa) ===== */
+.product-bottom { position: relative; }
+.status-chip { position: absolute; right: 0; top: 0; transform: translateY(-50%); margin-left: 0; }
+/* ===== REDESIGN 2026-12-09 (disetujui bos) 9 — deskripsi disembunyikan di kartu (bos 10:59 WIB) ===== */
+.product-desc { display: none; }
+/* ===== REDESIGN 2026-12-09 (disetujui bos) 8 — font display: Carter One ganti Bangers (pilihan bos 11:00 WIB) ===== */
+@font-face {
+  font-family: "Bangers";
+  src: url("/assets/comic/fonts/CarterOne.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

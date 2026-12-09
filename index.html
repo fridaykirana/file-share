@@ -35,7 +35,7 @@
   <h1 class="visually-hidden">ARV Supply — Skill video lirik siap pakai</h1>
   <!-- Hero video (16:9) — video + tombol bergerak sebagai satu lapis saat scroll -->
   <div class="hero-video" data-speed="0.08">
-    <video class="hero-video-el" src="https://arvsupply.vercel.app/assets/comic/hero_video.mp4" poster="https://arvsupply.vercel.app/assets/comic/hero_poster_frame.jpg" autoplay muted loop playsinline preload="auto" aria-label="Video intro ARV Supply — Skill video lirik siap pakai"></video>
+    <video class="hero-video-el" src="https://arvsupply.vercel.app/assets/comic/hero_video.mp4" poster="https://arvsupply.vercel.app/assets/comic/hero_poster_frame.jpg" muted loop playsinline preload="none" aria-label="Video intro ARV Supply — Skill video lirik siap pakai"></video>
     <div class="hero-video-btns">
       <a class="hero-btn hero-btn-katalog" href="#showcase">KATALOG</a>
       <a class="hero-btn hero-btn-tutorial btn-tutor" href="#tutorial">TUTORIAL</a>
@@ -64,6 +64,19 @@
     <p class="paid-note hidden" id="paid-note"></p>
   </div>
   <a class="btn-tutor" id="dl-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
+</section>
+
+<!-- Kartu khusus: Terlaris + Terbaru, miring seperti kipas kartu (bos
+     2026-12-09, opsi 1 — dua-duanya kelihatan, tidak disembunyikan).
+     Posisi: di antara pita berjalan (ticker) dan judul KATALOG TERBARU
+     (bos 2026-12-09, garis hijau di screenshot) — supaya jelas ini etalase
+     khusus sebelum katalog, bukan bagian dari grid yang ikut ke-filter.
+     Diisi renderFeatured() di app.js; hidden sampai datanya terisi.
+     PENTING: section ini di luar #showcase, jadi di halaman detail ia ikut
+     disembunyikan lewat body.detail-mode #featured di styles.css. -->
+<section class="featured-section container" id="featured" hidden>
+  <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
+  <div class="featured-grid" id="featured-grid"></div>
 </section>
 
 <!-- Etalase skill (halaman utama) -->
@@ -237,7 +250,7 @@
 <div class="torn-divider" aria-hidden="true"></div>
 <section class="contact-band">
   <img class="deco-burst deco-boom" src="/assets/comic/burst_boom.png" alt="" aria-hidden="true">
-  <img class="deco-mascot" src="/assets/comic/mascot_bolt.webp" alt="" aria-hidden="true">
+  <img class="deco-mascot" src="/assets/comic/cat_cool.webp" alt="" aria-hidden="true">
   <img class="deco-kitten-face" src="/assets/comic/cat_kitten_face.webp" alt="" aria-hidden="true">
   <div class="contact-band-inner">
   <div><p class="eyebrow">BUTUH SKILL LAIN?</p><h2>Request skill<br><em>baru.</em></h2></div>
