@@ -1585,8 +1585,9 @@ async function freeDownload(fileId, btn) {
 // -> polling check-order sampai lunas -> paid-download memberi link
 // download sekali pakai. Kembali dari halaman bayar Lunasi membawa ?paid=1
 // (tanpa order_id); order dipulihkan dari sessionStorage.
-// Jalur lama Midtrans (create-payment + Snap) TIDAK dipakai lagi, tapi
-// kodenya disimpan di startMidtransBuy() sebagai cadangan — jangan hapus.
+// Jalur lama Midtrans (create-payment + Snap) SUDAH DIHAPUS: endpoint
+// servernya dihapus 9 Des 21:40 WIB, kode klien dihapus 9 Des 22:2x WIB
+// (hardening item 1). Kalau perlu dikembalikan, ambil dari riwayat git.
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
   const btn = document.querySelector("#btn-beli");
@@ -1927,56 +1928,6 @@ async function freeDownload(fileId, btn) {
     } catch (e) {}
     saveLunasiQr(product, data);
     showLunasiQr(data);
-    btn.textContent = "Menunggu pembayaran…";
-    poll(data.order_id, product, true);
-  }
-  // ---------- Jalur cadangan (TIDAK DIPAKAI): Midtrans ----------
-  // Disimpan kalau Lunasi bermasalah. Alur lama: buka halaman bayar Snap
-  // Midtrans (QRIS, 15 menit) di tab baru. Untuk mengaktifkan lagi, ganti
-  // btn.addEventListener di bawah dari startLunasiBuy ke startMidtransBuy.
-  // JANGAN hapus — Midtrans tetap jadi cadangan (bos 2026-12-09).
-  async function startMidtransBuy() {
-    const product = currentPaidProduct;
-    if (!product) {
-      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
-      return;
-    }
-    // Buka tab pembayaran SEGERA (sinkron, saat klik) supaya tidak diblokir
-    // popup-blocker — window.open setelah await sering dianggap bukan gestur
-    // pengguna. URL-nya diisi setelah create-payment berhasil.
-    // TANPA "noopener": dengan noopener, window.open mengembalikan null
-    // (per spec) sehingga tab kosong tidak bisa dinavigasi ke URL Snap.
-    // Tab ini langsung diarahkan ke Midtrans (penyedia pembayaran tepercaya).
-    const payWin = window.open("", "_blank");
-    btn.disabled = true;
-    btn.textContent = "Membuat pembayaran…";
-    let data = {};
-    try {
-      data = await api("create-payment", {
-        method: "POST",
-        body: JSON.stringify({ product, finish_url: finishUrl }),
-      });
-    } catch (e) {}
-    if (!data.redirect_url || !data.order_id) {
-      try { if (payWin) payWin.close(); } catch (e) {}
-      showNote("Gagal membuat pembayaran, coba lagi sebentar.");
-      resetBuyButton();
-      return;
-    }
-    try {
-      // Simpan order PER PRODUK (map JSON), supaya beli 2 skill dalam satu
-      // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
-      // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
-      // Kunci tunggal lama tetap ditulis sebagai fallback.
-      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
-      orders[product] = data.order_id;
-      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
-      sessionStorage.setItem("arv-paid-order", data.order_id);
-      sessionStorage.setItem("arv-paid-product", product);
-    } catch (e) {}
-    showNote("Selesaikan pembayaran di tab Midtrans (QRIS, 15 menit), lalu kembali ke sini — link download muncul otomatis.");
-    if (payWin) payWin.location.href = data.redirect_url;
-    else window.open(data.redirect_url, "_blank", "noopener");
     btn.textContent = "Menunggu pembayaran…";
     poll(data.order_id, product, true);
   }
