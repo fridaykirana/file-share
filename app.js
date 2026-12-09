@@ -677,7 +677,7 @@ async function submitEditForm(e, rowEl, row) {
     if (newFile && row.storage_path && row.storage_path !== storagePath) {
       await removeStorageFile(bucket, row.storage_path);
     }
-    uploadStatus("✅ '" + title + "' sudah diperbarui.");
+    uploadStatus("✅ '" + escapeHtml(title) + "' sudah diperbarui.");
     await loadAdminList();
     await loadCatalog();
   } catch (err) {
@@ -716,7 +716,7 @@ async function deleteSkill(rowEl, row) {
   const previewPath = previewStoragePath(row.preview_path);
   const { error } = await sb.from("shared_files").delete().eq("id", row.id);
   if (error) {
-    uploadStatus("❌ Gagal menghapus '" + (row.title || row.id) + "': " + error.message, true);
+    uploadStatus("❌ Gagal menghapus '" + escapeHtml(row.title || row.id) + "': " + escapeHtml(error.message), true);
     btn.disabled = false;
     btn.classList.remove("armed");
     btn.textContent = "🗑 Hapus";
@@ -727,7 +727,7 @@ async function deleteSkill(rowEl, row) {
   const warns = [];
   if (!(await removeStorageFile(bucket, row.storage_path))) warns.push("file skill lama gagal dihapus dari storage");
   if (previewPath && !(await removeStorageFile(BUCKET, previewPath))) warns.push("preview lama gagal dihapus dari storage");
-  uploadStatus("✅ '" + (row.title || row.id) + "' sudah dihapus." +
+  uploadStatus("✅ '" + escapeHtml(row.title || row.id) + "' sudah dihapus." +
     (warns.length ? " (Catatan: " + warns.join("; ") + ".)" : ""));
   await loadAdminList();
   await loadCatalog();
@@ -789,8 +789,8 @@ async function submitToggleForm(e, rowEl, row, toPaid) {
     return;
   }
   uploadStatus(toPaid
-    ? "✅ '" + (row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
-    : "✅ '" + (row.title || row.id) + "' sekarang gratis.");
+    ? "✅ '" + escapeHtml(row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
+    : "✅ '" + escapeHtml(row.title || row.id) + "' sekarang gratis.");
   await loadAdminList();
   await loadCatalog();
 }
@@ -837,8 +837,8 @@ async function submitVisForm(e, rowEl, row, toVisible) {
     return;
   }
   uploadStatus(toVisible
-    ? "✅ '" + (row.title || row.id) + "' sekarang tampil di katalog."
-    : "✅ '" + (row.title || row.id) + "' sekarang tersembunyi dari katalog.");
+    ? "✅ '" + escapeHtml(row.title || row.id) + "' sekarang tampil di katalog."
+    : "✅ '" + escapeHtml(row.title || row.id) + "' sekarang tersembunyi dari katalog.");
   await loadAdminList();
   await loadCatalog();
 }
