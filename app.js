@@ -245,8 +245,7 @@ function buildCard(row, num) {
   const media = preview
     ? mediaForPreview(preview, row)
     : '<a href="/f/' + row.id + '"><div class="file-icon">📄</div></a>';
-  const tutor = hasTutorial(row.category)
-    ? '<a class="btn-tutor" href="#tutorial">▶ Lihat Tutorial</a>' : "";
+  // (bos 2026-12-09 10:45 WIB: tombol "Lihat Tutorial" dihapus dari kartu — halaman detail + blok tutorial tetap ada)
   // Badge "Custom Foto" dari kolom database custom_foto (diatur lewat
   // centang di form upload/edit admin) — bukan daftar hardcoded lagi.
   const customFoto = row.custom_foto === true
@@ -266,7 +265,6 @@ function buildCard(row, num) {
       '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
       '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' + soldHtml +
       '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
-      tutor +
       '</div>';
     return el;
   }
@@ -286,7 +284,6 @@ function buildCard(row, num) {
     // disamakan untuk semua skill gratis.
     '<div class="product-bottom"><span class="product-price">' + formatRp(0) + ' <s>' + formatRp(25000) + '</s></span><span class="status-chip"><i></i>FREE</span></div>' + soldHtml +
     '<a class="btn-beli" href="/f/' + row.id + '">Beli — Rp.0</a>' +
-    tutor +
     '</div>';
   return el;
 }
