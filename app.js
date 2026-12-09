@@ -242,16 +242,25 @@ async function loadCatalog() {
   if (!grid) return;
   // Katalog publik HANYA memakai visible=true — skill yang
   // disembunyikan dari admin tidak muncul di sini.
+  // Urutan katalog (bos 2026-12-09): paling banyak dibeli dulu
+  // (sold_count desc), kalau sama yang paling baru dulu (created_at desc).
   const { data, error } = await sb.from("shared_files")
-    .select("*").eq("visible", true).order("created_at", { ascending: true });
+    .select("*").eq("visible", true)
+    .order("sold_count", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error || !data) return; // gagal muat
   grid.querySelectorAll(".skill-card").forEach((el) => el.remove());
   SKILL_ROWS = {};
+  // Stiker BARU! mengikuti skill terbaru (created_at terbesar) — dicari
+  // langsung dari data, bukan dari posisi baris lagi. Kartu #1 (paling
+  // laris) dapat stiker TERLARIS.
+  const newestId = data.length
+    ? data.reduce((a, b) => (a.created_at > b.created_at ? a : b), data[0]).id
+    : null;
   data.forEach((row, i) => {
     const card = buildCard(row, i + 1);
-    // Stiker BARU! mengikuti skill terbaru (created_at terbesar = baris
-    // terakhir karena query order ascending). Bukan hardcode id lagi.
-    if (i === data.length - 1) card.classList.add("is-newest");
+    if (newestId && row.id === newestId) card.classList.add("is-newest");
+    if (i === 0) card.classList.add("is-bestseller");
     grid.appendChild(card);
     SKILL_ROWS[row.id] = row;
   });

@@ -208,6 +208,17 @@ html { scroll-behavior: smooth; }
   background: url("/assets/comic/burst_baru.png") center / contain no-repeat;
   transform: rotate(10deg); z-index: 5; pointer-events: none;
 }
+/* Stiker TERLARIS di kartu paling banyak dibeli (posisi #1 — kelas
+   is-bestseller dipasang di app.js). Starburst emas kosong + teks,
+   pola sama seperti chip diskon. */
+.skill-card.is-bestseller { position: relative; }
+.skill-card.is-bestseller::before {
+  content: "TERLARIS"; position: absolute; top: 46px; left: 8px; width: 76px; height: 76px;
+  background: url("/assets/comic/badge_disc.png") center / contain no-repeat;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 16px; letter-spacing: .02em;
+  color: var(--ink); line-height: 76px; text-align: center;
+  transform: rotate(-10deg); z-index: 5; pointer-events: none;
+}
 .product-image-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--mint); border-bottom: 3px solid var(--ink); }
 .product-image-wrap a { display: block; height: 100%; }
 .product-image { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
@@ -490,6 +501,7 @@ body.detail-mode .contact-band { display: none; }
   .deco-mascot { width: 84px; right: 8px; }
   .deco-kitten { width: 72px; right: 12px; bottom: 64px; top: auto; }
   .skill-card.is-newest::after { width: 48px; height: 48px; top: 46px; bottom: auto; left: auto; right: 8px; }
+  .skill-card.is-bestseller::before { width: 48px; height: 48px; top: 46px; left: 8px; font-size: 11px; line-height: 48px; }
   #download-view h2 { font-size: 32px; }
   .tutorial-block h2 { font-size: 40px; }
   .tutor-row { gap: 16px; padding: 22px 0; }
