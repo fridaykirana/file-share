@@ -66,6 +66,19 @@
   <a class="btn-tutor" id="dl-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
 </section>
 
+<!-- Kartu khusus: Terlaris + Terbaru, miring seperti kipas kartu (bos
+     2026-12-09, opsi 1 — dua-duanya kelihatan, tidak disembunyikan).
+     Posisi: di antara pita berjalan (ticker) dan judul KATALOG TERBARU
+     (bos 2026-12-09, garis hijau di screenshot) — supaya jelas ini etalase
+     khusus sebelum katalog, bukan bagian dari grid yang ikut ke-filter.
+     Diisi renderFeatured() di app.js; hidden sampai datanya terisi.
+     PENTING: section ini di luar #showcase, jadi di halaman detail ia ikut
+     disembunyikan lewat body.detail-mode #featured di styles.css. -->
+<section class="featured-section container" id="featured" hidden>
+  <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
+  <div class="featured-grid" id="featured-grid"></div>
+</section>
+
 <!-- Etalase skill (halaman utama) -->
 <section id="showcase" class="catalog-section container">
   <div class="catalog-title-row">
@@ -81,14 +94,6 @@
     </div>
     <span class="product-count" id="skill-count">MEMUAT…</span>
   </div>
-
-  <!-- Kartu khusus: Terlaris + Terbaru, miring seperti kipas kartu (bos
-       2026-12-09, opsi 1 — dua-duanya kelihatan, tidak disembunyikan).
-       Diisi renderFeatured() di app.js; hidden sampai datanya terisi. -->
-  <section class="featured-section" id="featured" hidden>
-    <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
-    <div class="featured-grid" id="featured-grid"></div>
-  </section>
 
   <div id="skill-grid">
   </div>

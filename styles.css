@@ -217,7 +217,7 @@ html { scroll-behavior: smooth; }
    dua kartu miring sedikit, pinggirnya tumpang tindih, dua-duanya kelihatan).
    Kartu di sini memakai .skill-card yang sama seperti grid, jadi tampilannya
    identik (termasuk stiker TERLARIS / BARU!). */
-.featured-section { margin: 8px 0 30px; }
+.featured-section { margin: 28px 0 0; }
 .featured-title {
   font-family: "Bangers", "Comic Neue", cursive; font-size: 34px; letter-spacing: .04em;
   /* Merah seperti judul "KATALOG TERBARU" + bayangan hitam — JANGAN hitam:
@@ -469,6 +469,7 @@ body.gate-locked { overflow: hidden; }
 /* Halaman detail skill: sembunyikan hero, katalog, tutorial, kontak */
 body.detail-mode .hero-wrap,
 body.detail-mode .ticker,
+body.detail-mode #featured,
 body.detail-mode #showcase,
 body.detail-mode .tutorial-block,
 body.detail-mode .contact-band { display: none; }
@@ -521,7 +522,7 @@ body.detail-mode .contact-band { display: none; }
   .pill { min-height: 40px; padding: 0 14px; }
   #skill-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
   /* Kartu khusus di HP: judul lebih kecil, tumpang tindih lebih dalam */
-  .featured-section { margin: 4px 0 22px; }
+  .featured-section { margin: 20px 0 0; }
   .featured-title { font-size: 26px; margin-bottom: 12px; }
   .featured-grid { padding: 0 4px; }
   .featured-grid .featured-right { margin-left: -26px; }
