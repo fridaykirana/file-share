@@ -153,6 +153,42 @@ function formatRp(n) {
   return "Rp." + String(v);
 }
 
+// Confetti rayakan bayar sukses — kanvas sekali pakai, warna brand ARV, tanpa
+// library (bos 2026-12-09 19:50 WIB: komik retro, rame, playful, atraktif).
+// Hanya dipanggil saat pembayaran terverifikasi LANGSUNG (bukan refresh/pulih).
+// Gagal = hiasan saja, pembayaran tetap jalan.
+function fireArvConfetti() {
+  try {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const colors = ["#FFC81A", "#C81F1E", "#0B2A4A", "#F5E9C8", "#FF6A00"];
+    const c = document.createElement("canvas");
+    c.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999";
+    document.body.appendChild(c);
+    const x = c.getContext("2d");
+    const W = (c.width = innerWidth), H = (c.height = innerHeight);
+    const ps = [];
+    for (let i = 0; i < 130; i++) {
+      ps.push({ x: W / 2 + (Math.random() - .5) * W * .5, y: H * .28, vx: (Math.random() - .5) * 11, vy: -Math.random() * 11 - 3, s: Math.random() * 7 + 4, r: Math.random() * Math.PI, vr: (Math.random() - .5) * .3, col: colors[i % colors.length], round: Math.random() < .4 });
+    }
+    const t0 = performance.now();
+    (function tick(t) {
+      const el = (t - t0) / 1000;
+      x.clearRect(0, 0, W, H);
+      let alive = false;
+      for (const p of ps) {
+        p.vy += .28; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        if (p.y < H + 20) alive = true;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.col;
+        if (p.round) { x.beginPath(); x.arc(0, 0, p.s / 2, 0, 7); x.fill(); }
+        else x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66);
+        x.restore();
+      }
+      if (el < 2.2 && alive) requestAnimationFrame(tick);
+      else c.remove();
+    })(t0);
+  } catch (e) {}
+}
+
 // Chip diskon gaya starburst FREE: "80%" dari harga coret. Tanpa harga
 // coret (atau coret <= harga) tidak ada chip — hanya harga yang tampil.
 function discChip(price, strike) {
@@ -1588,7 +1624,7 @@ async function freeDownload(fileId, btn) {
     btn.disabled = false;
     btn.textContent = "Beli — " + formatRp(currentPaidPrice);
   }
-  async function poll(orderId, product) {
+  async function poll(orderId, product, celebrate) {
     // Gagal cek berturut-turut (backend mati / order tidak ada): jangan
     // polling diam-diam sampai 15 menit tanpa kabar (kelemahan 2026-12-08).
     let failCount = 0;
@@ -1632,7 +1668,12 @@ async function freeDownload(fileId, btn) {
           // Pakai expires_at dari server kalau ada: link hasil refresh atau
           // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
           const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
-          showNote('Pembayaran berhasil! 🎉 <a id="dl-link" href="' + dl.url + '" download>Download skill-nya di sini</a><br>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br>⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.');
+          showNote('Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
+          // Rayakan HANYA saat verifikasi langsung (celebrate=true); refresh/pulih tidak.
+          if (celebrate) {
+            note.classList.add("pop-in");
+            try { fireArvConfetti(); } catch (e) {}
+          }
           btn.textContent = "✅ Sudah dibeli";
           btn.disabled = true;
           const dlIv = startDlCountdown(dlDeadline);
@@ -1755,7 +1796,7 @@ async function freeDownload(fileId, btn) {
     }
     if (data.expires_at) startPayCountdown(data.expires_at);
     btn.textContent = "Menunggu pembayaran…";
-    poll(data.order_id, product);
+    poll(data.order_id, product, true);
   }
   // ---------- Jalur cadangan (TIDAK DIPAKAI): Midtrans ----------
   // Disimpan kalau Lunasi bermasalah. Alur lama: buka halaman bayar Snap
@@ -1805,7 +1846,7 @@ async function freeDownload(fileId, btn) {
     if (payWin) payWin.location.href = data.redirect_url;
     else window.open(data.redirect_url, "_blank", "noopener");
     btn.textContent = "Menunggu pembayaran…";
-    poll(data.order_id, product);
+    poll(data.order_id, product, true);
   }
   btn.addEventListener("click", () => { startLunasiBuy(); });
   // Kembali dari halaman bayar: redirect Lunasi membawa ?paid=1 (TANPA

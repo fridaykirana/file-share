@@ -354,6 +354,55 @@ html { scroll-behavior: smooth; }
 .btn-unduh:hover, .btn-beli:hover, .btn-tutor:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .btn-unduh:active, .btn-beli:active, .btn-tutor:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn-beli:disabled { opacity: .6; cursor: wait; }
+/* Tombol download besar — ganti link teks kecil di paid-note (bos 2026-12-09 19:29 WIB).
+   v1 hijau cerah ditolak ("Murahan banget"); v2 emerald+emas & v3 sunset/navy halus ditolak
+   ("Kurang Artistik dan berkarakter") — v4 komik: halftone pop-art, bayangan keras, tombol
+   miring. Bos PILIH NAVY 20:14 WIB (varian B: navy + teks/ring emas); sunset jadi arsip mockup. */
+.paid-note a.btn-download {
+  display: block; width: 100%; margin: 12px 0; text-align: center; text-decoration: none;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 24px; letter-spacing: .08em;
+  color: #FFC81A;
+  background:
+    radial-gradient(rgba(255,255,255,.20) 1.2px, transparent 1.4px),
+    linear-gradient(115deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 38%),
+    linear-gradient(180deg, #2B6CB0 0%, #0B2A4A 55%, #081F38 100%);
+  background-size: 11px 11px, auto, auto;
+  padding: 16px 12px; border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: inset 0 0 0 2px #FFC81A, 5px 5px 0 var(--ink);
+  cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,.45);
+  transform: rotate(1deg);
+}
+.paid-note a.btn-download:hover { transform: translate(-2px,-2px) rotate(1deg); box-shadow: inset 0 0 0 2px #FFC81A, 7px 7px 0 var(--ink); }
+.paid-note a.btn-download:active { transform: translate(3px,3px) rotate(1deg); box-shadow: inset 0 0 0 2px #FFC81A, none; }
+.paid-note a.btn-download .dl-ico { color: #FFC81A; }
+/* Baris tombol download + kucing kiri-kanan (bos 2026-12-09 19:44 WIB). */
+.dl-row { display: flex; align-items: center; gap: 4px; margin: 12px 0; }
+.paid-note .dl-row .btn-download { flex: 1; min-width: 0; margin: 0; }
+.dl-cat { width: 56px; flex: none; pointer-events: none; }
+.dl-cat-left { transform: rotate(-5deg); }
+.dl-cat-right { transform: rotate(5deg); }
+.paid-note .dl-warning {
+  display: block; margin-top: 10px; padding: 10px 12px;
+  font-size: 16px; line-height: 1.5; font-weight: 900; color: var(--deep-red);
+  background: #FDECEA; border: 2px solid var(--red); border-radius: 12px;
+}
+/* Animasi sukses bayar — komik retro rame/playful (bos 2026-12-09 19:50 WIB).
+   .pop-in hanya ditambah saat pembayaran terverifikasi LANGSUNG (bukan refresh/pulih). */
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(.88) rotate(-2deg); }
+  60% { opacity: 1; transform: scale(1.04) rotate(.6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.paid-note.pop-in { animation: popIn .45s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes catWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg); }
+  75% { transform: rotate(7deg); }
+}
+.paid-note.pop-in .dl-cat-left, .paid-note.pop-in .dl-cat-right { animation: catWiggle .7s ease-in-out .1s 2; }
+@media (prefers-reduced-motion: reduce) {
+  .paid-note.pop-in, .paid-note.pop-in .dl-cat-left, .paid-note.pop-in .dl-cat-right { animation: none; }
+}
 .paid-note { margin-top: 10px; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--muted); }
 .paid-note a { font-weight: 700; color: var(--red); }
 /* Timer hitung mundur link download berbayar: harus kelihatan jelas. */
