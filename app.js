@@ -1067,6 +1067,14 @@ async function showDownload(id) {
     // tombolnya tetap disabled — kelihatan bisa diklik padahal tidak
     // (bug 2026-12-08).
     if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
+    // Peringatan dini soal kode unik (bos 10 Des 04:19 WIB: pembeli merasa
+    // tertipu karena harga katalog beda dengan nominal QR) — nominal persis
+    // baru ketahuan pas klik Beli, tapi pembeli sudah diperingatkan dulu.
+    const hint = $("#paid-hint");
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = "Total bayar = harga + kode unik 3 digit — nominal persisnya muncul pas klik Beli. Ada panduan bayar pakai 1 HP.";
+    }
     return;
   }
   currentPaidProduct = null;
@@ -1812,14 +1820,27 @@ async function freeDownload(fileId, btn) {
     // Nominal PERSIS dari server (harga + kode unik) — pembeli WAJIB bayar
     // segitu, bukan harga katalog. Kode unik yang membuat Lunasi bisa
     // mencocokkan pembayaran ke order ini.
+    // TAMPILAN BARU (bos 10 Des 04:19–04:20 WIB): total bayar PALING
+    // MENONJOL duluan + rincian harga + kode unik, supaya pembeli tidak
+    // merasa tertipu (katalog 7k tapi QR minta 7,8k); tombol besar
+    // "Bayar Pakai 1 HP" + panduan scan 1 HP ala gambar Telegram bos
+    // (SS QR → upload dari galeri di aplikasi pembayaran).
     const base = Number(data.base_amount) || currentPaidPrice;
     const uniq = Number(data.amount) - base;
     showNote(
-      "Scan QRIS di bawah untuk bayar <b>" + formatRp(data.amount) + "</b> — bayar PERSIS segitu, jangan dibulatkan (harga " + formatRp(base) + " + kode unik " + formatRp(uniq) + ").<br>" +
+      '<div style="text-align:center;font-size:22px;font-weight:900">Total bayar: ' + formatRp(data.amount) + '</div>' +
+      '<div class="muted small" style="text-align:center">Harga skill ' + formatRp(base) + ' + kode unik ' + formatRp(uniq) + '. Kode unik ini penanda orderanmu — biar pembayaranmu langsung kehitung otomatis.</div>' +
+      '<p style="text-align:center;margin:12px 0 4px"><a class="btn-beli" href="' + data.checkout_url + '" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">📱 Bayar Pakai 1 HP — Buka Halaman Bayar</a></p>' +
+      '<div style="text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0">' +
+      '🟢 <b>Cara Scan QRIS pakai 1 HP:</b><br>' +
+      '👉 Screenshot (SS) QR di bawah ini<br>' +
+      '👉 Buka DANA / GoPay / OVO / m-banking → Scan QRIS → upload foto QR dari galeri<br>' +
+      '👉 Bayar <b>' + formatRp(data.amount) + '</b> persis, jangan dibulatkan<br>' +
+      '<span class="muted small">Bisa semua pembayaran (m-banking / E-wallet)</span>' +
+      '</div>' +
       '<div id="lunasi-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0"><img id="lunasi-qr" src="' + data.qris_image_url + '" alt="QRIS bayar ' + formatRp(data.amount) + '" style="width:240px;max-width:78vw;height:auto;display:block"></div>' +
       '<span id="lunasi-qr-fallback" hidden>Gambar QR gagal dimuat — <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span><br>' +
-      '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.<br>' +
-      '<span class="muted small">Atau <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span>'
+      '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.'
     );
     const qrImg = document.querySelector("#lunasi-qr");
     if (qrImg) qrImg.addEventListener("error", () => {
