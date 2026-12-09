@@ -1036,7 +1036,7 @@ function escapeHtml(s) {
 // ---------- Unggah skill baru (dua form admin, dua jalur berbeda) ----------
 // SEMUA file skill -> bucket PRIVAT paid-files (gratis maupun berbayar).
 // Gratis diunduh lewat signed URL dari Edge Function free-download;
-// berbayar lewat checkout Midtrans + paid-download. Preview SELALU ke
+// berbayar lewat checkout Lunasi + paid-download. Preview SELALU ke
 // bucket publik shared-files (preview memang untuk dilihat semua orang).
 // Harga checkout dibaca server dari baris database, bukan dari browser.
 async function submitSkillUpload(e, paid) {
@@ -1494,18 +1494,22 @@ async function freeDownload(fileId, btn) {
   }
 }
 
-// ---------- Beli skill berbayar (Midtrans Sandbox) ----------
-// Alur: klik Beli -> create-payment (Edge Function) -> buka halaman bayar
-// Midtrans (QRIS, 15 menit) di tab baru -> polling check-order sampai lunas
-// -> paid-download memberi link download sekali pakai. Kembali dari Midtrans
-// (callbacks.finish) membawa ?order_id=... sehingga halaman ikut mengecek.
+// ---------- Beli skill berbayar (Lunasi — jalur utama) ----------
+// Alur: klik Beli -> lunasi-create-payment (Edge Function) -> tampilkan QR
+// QRIS di halaman ini (bayar PERSIS amount = harga + kode unik, 30 menit)
+// -> polling check-order sampai lunas -> paid-download memberi link
+// download sekali pakai. Kembali dari halaman bayar Lunasi membawa ?paid=1
+// (tanpa order_id); order dipulihkan dari sessionStorage.
+// Jalur lama Midtrans (create-payment + Snap) TIDAK dipakai lagi, tapi
+// kodenya disimpan di startMidtransBuy() sebagai cadangan — jangan hapus.
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
   const btn = document.querySelector("#btn-beli");
   const note = document.querySelector("#paid-note");
   if (!btn) return;
   const POLL_MS = 3000;
-  const POLL_MAX = 300; // 15 menit, sama dengan masa berlaku Snap
+  const POLL_MAX = 600; // 30 menit, sama dengan masa berlaku QRIS Lunasi
+  let payIv = null; // interval hitung mundur bayar QRIS Lunasi
 
   function showNote(html) {
     if (!note) return;
@@ -1534,6 +1538,43 @@ async function freeDownload(fileId, btn) {
     tick();
     iv = setInterval(tick, 1000);
     return iv;
+  }
+  // Hitung mundur bayar QRIS Lunasi dari expires_at server (30 menit).
+  // Pola sama seperti startDlCountdown: cek elemen tiap detik, berhenti
+  // sendiri kalau elemennya sudah tidak ada (note diganti note lain).
+  function startPayCountdown(expiresAt) {
+    if (payIv) clearInterval(payIv);
+    const tick = () => {
+      const el = document.querySelector("#pay-countdown");
+      if (!el) { if (payIv) clearInterval(payIv); payIv = null; return; }
+      const left = Math.max(0, new Date(expiresAt).getTime() - Date.now());
+      const m = Math.floor(left / 60000);
+      const s = Math.floor((left % 60000) / 1000);
+      el.textContent = m + ":" + String(s).padStart(2, "0");
+      if (left <= 0) { clearInterval(payIv); payIv = null; }
+    };
+    tick();
+    payIv = setInterval(tick, 1000);
+  }
+  // Note gagal + tombol coba lagi (buat order Lunasi baru). Dipakai poll()
+  // saat pembayaran expired/cancelled/gagal dan saat waktu cek habis.
+  function showRetryNote(html) {
+    showNote(html + '<br><button class="btn-beli" id="btn-retry-pay" type="button" style="margin-top:8px">🔄 Buat pembayaran baru</button>');
+    const rb = document.querySelector("#btn-retry-pay");
+    if (rb) rb.addEventListener("click", () => { startLunasiBuy(); });
+  }
+  // Muat lib QR (/qrcode.min.js, qrcode-generator 1.4.4, MIT) secara malas —
+  // hanya saat pembeli bayar, supaya katalog tidak ikut berat. Dipakai
+  // startLunasiBuy untuk menggambar QR dari qris_payload.
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "/qrcode.min.js";
+      s.onload = () => resolve(!!window.qrcode);
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
   }
   async function api(path, opts) {
     const res = await fetch(FN + path, {
@@ -1572,6 +1613,7 @@ async function freeDownload(fileId, btn) {
       }
       failCount = 0;
       if (st.status === "paid" && st.download_token) {
+        if (payIv) { clearInterval(payIv); payIv = null; }
         // Pastikan order ini untuk skill di halaman ini (check-order
         // mengembalikan product; kalau belum ada, pakai product yang
         // diteruskan ke poll). Kalau bukan, jangan tampilkan link download
@@ -1614,20 +1656,113 @@ async function freeDownload(fileId, btn) {
         return false;
       }
       if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
-        showNote("Pembayaran " + st.status + ". Silakan coba beli lagi.");
+        if (payIv) { clearInterval(payIv); payIv = null; }
+        showRetryNote("Pembayaran " + st.status + ".");
         resetBuyButton();
         return false;
       }
     }
-    showNote("Waktu pengecekan habis. Kalau sudah bayar, muat ulang halaman ini — link download muncul otomatis.");
+    if (payIv) { clearInterval(payIv); payIv = null; }
+    showRetryNote("Waktu pengecekan habis. Kalau sudah bayar, muat ulang halaman ini — link download muncul otomatis.");
     resetBuyButton();
     return false;
   }
-  // Kembali dari Midtrans harus balik ke halaman ini (bawa ?skill= kalau ada).
+  // Tombol kembali di halaman bayar Lunasi harus balik ke halaman ini
+  // (bawa ?skill= kalau ada). Lunasi memakai URL ini sebagai redirect_url.
   const fu = new URLSearchParams(location.search);
   fu.set("paid", "1");
   const finishUrl = location.origin + location.pathname + "?" + fu.toString();
-  btn.addEventListener("click", async () => {
+  // ---------- Jalur utama: Lunasi ----------
+  // QRIS tampil di halaman ini — pembeli scan dari HP-nya sendiri sambil
+  // halaman ini memantau lewat polling. Tidak buka tab baru. Kalau gambar
+  // QR gagal dimuat, tombol halaman bayar Lunasi (checkout_url) yang tampil.
+  async function startLunasiBuy() {
+    const product = currentPaidProduct || getFileId();
+    if (!product) {
+      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Membuat pembayaran…";
+    let data = {};
+    try {
+      data = await api("lunasi-create-payment", {
+        method: "POST",
+        body: JSON.stringify({ product, finish_url: finishUrl }),
+      });
+    } catch (e) {}
+    if (!data.order_id || !data.qris_image_url || !data.amount) {
+      showNote("Gagal membuat pembayaran, coba lagi sebentar.");
+      resetBuyButton();
+      return;
+    }
+    try {
+      // Simpan order PER PRODUK (map JSON), supaya beli 2 skill dalam satu
+      // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
+      // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
+      // Kunci tunggal lama tetap ditulis sebagai fallback.
+      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+      orders[product] = data.order_id;
+      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
+      sessionStorage.setItem("arv-paid-order", data.order_id);
+      sessionStorage.setItem("arv-paid-product", product);
+    } catch (e) {}
+    // Nominal PERSIS dari server (harga + kode unik) — pembeli WAJIB bayar
+    // segitu, bukan harga katalog. Kode unik yang membuat Lunasi bisa
+    // mencocokkan pembayaran ke order ini.
+    const base = Number(data.base_amount) || currentPaidPrice;
+    const uniq = Number(data.amount) - base;
+    showNote(
+      "Scan QRIS di bawah untuk bayar <b>" + formatRp(data.amount) + "</b> — bayar PERSIS segitu, jangan dibulatkan (harga " + formatRp(base) + " + kode unik " + formatRp(uniq) + ").<br>" +
+      '<div id="lunasi-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0"><img id="lunasi-qr" src="' + data.qris_image_url + '" alt="QRIS bayar ' + formatRp(data.amount) + '" style="width:240px;max-width:78vw;height:auto;display:block"></div>' +
+      '<span id="lunasi-qr-fallback" hidden>Gambar QR gagal dimuat — <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span><br>' +
+      '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.<br>' +
+      '<span class="muted small">Atau <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span>'
+    );
+    const qrImg = document.querySelector("#lunasi-qr");
+    if (qrImg) qrImg.addEventListener("error", () => {
+      // Abaikan kalau <img> ini sudah tidak di DOM lagi (sudah diganti QR
+      // SVG) — event error-nya bisa tetap jalan sesudahnya dan malah
+      // menampilkan lagi fallback yang sudah disembunyikan (bug retry
+      // 2026-12-09: fallback muncul padahal QR SVG sudah tampil).
+      if (!qrImg.isConnected) return;
+      const box = document.querySelector("#lunasi-qr-box");
+      if (box && box.querySelector("svg")) return;
+      qrImg.style.display = "none";
+      const fb = document.querySelector("#lunasi-qr-fallback");
+      if (fb) fb.hidden = false;
+    });
+    // Gambar QR dari Lunasi (qris_image_url) ternyata 404 saat dites
+    // 2026-12-09 — jadi QR digambar sendiri dari qris_payload pakai lib
+    // qrcode-generator (lokal, /qrcode.min.js, dimuat malas). Kalau lib
+    // gagal dimuat, <img> di atas tetap jadi cadangan; kalau itu pun
+    // gagal, tautan halaman bayar yang tampil.
+    if (data.qris_payload) {
+      loadQrLib().then((ok) => {
+        const box = document.querySelector("#lunasi-qr-box");
+        if (!ok || !box || !box.isConnected) return;
+        try {
+          const qr = qrcode(0, "M");
+          qr.addData(data.qris_payload);
+          qr.make();
+          box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8 });
+          const svg = box.querySelector("svg");
+          if (svg) { svg.style.width = "240px"; svg.style.maxWidth = "78vw"; svg.style.height = "auto"; svg.style.display = "block"; }
+          const fb = document.querySelector("#lunasi-qr-fallback");
+          if (fb) fb.hidden = true;
+        } catch (e) { /* biarkan <img> sebagai cadangan */ }
+      });
+    }
+    if (data.expires_at) startPayCountdown(data.expires_at);
+    btn.textContent = "Menunggu pembayaran…";
+    poll(data.order_id, product);
+  }
+  // ---------- Jalur cadangan (TIDAK DIPAKAI): Midtrans ----------
+  // Disimpan kalau Lunasi bermasalah. Alur lama: buka halaman bayar Snap
+  // Midtrans (QRIS, 15 menit) di tab baru. Untuk mengaktifkan lagi, ganti
+  // btn.addEventListener di bawah dari startLunasiBuy ke startMidtransBuy.
+  // JANGAN hapus — Midtrans tetap jadi cadangan (bos 2026-12-09).
+  async function startMidtransBuy() {
     const product = currentPaidProduct;
     if (!product) {
       showNote("Produk tidak ditemukan, muat ulang halaman ini.");
@@ -1671,8 +1806,11 @@ async function freeDownload(fileId, btn) {
     else window.open(data.redirect_url, "_blank", "noopener");
     btn.textContent = "Menunggu pembayaran…";
     poll(data.order_id, product);
-  });
-  // Kembali dari Midtrans: finish redirect membawa ?order_id=...
+  }
+  btn.addEventListener("click", () => { startLunasiBuy(); });
+  // Kembali dari halaman bayar: redirect Lunasi membawa ?paid=1 (TANPA
+  // ?order_id= — Lunasi tidak meneruskan order id). Order dipulihkan dari
+  // sessionStorage; ?order_id= tetap didukung untuk tautan lama Midtrans.
   const params = new URLSearchParams(location.search);
   const retOrder = params.get("order_id");
   const pageProduct = getFileId();
