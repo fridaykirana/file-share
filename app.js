@@ -758,9 +758,48 @@ function openToggleForm(rowEl, row) {
   slot.querySelector("form").addEventListener("submit", (e) => submitToggleForm(e, rowEl, row, toPaid));
 }
 
-// Ganti status = UPDATE flag DB saja (is_paid + price/strike_price).
-// File TIDAK pindah: semua file skill sudah di satu bucket privat
-// (paid-files), jadi tidak ada download/upload/hapus file di sini.
+// Saat gratis -> berbayar, pastikan file skill TIDAK tersisa di bucket
+// PUBLIK (shared-files). Salinan publik adalah sisa upload lama (sebelum
+// semua file skill masuk bucket privat); kalau tidak dipindah, skill
+// berbayar tetap bisa diunduh gratis lewat link langsung (bocor 2x:
+// UI Lirik + Mixed Kinetik, lalu 3 skill gratis, Des 2026).
+// Urutan aman: salin dulu ke privat (upsert false = jangan timpa file
+// privat yang sudah ada; 409 = sudah ada, lanjut), baru hapus salinan
+// publik. Kalau ada langkah yang gagal, return error dan flag berbayar
+// TIDAK diubah. Kalau tidak ada salinan publik, tidak ada yang dilakukan.
+async function moveSkillFileToPrivate(row) {
+  const path = row.storage_path;
+  if (!path) return { moved: false, error: "File skill tidak tercatat (storage_path kosong) — status tidak diubah." };
+  const pubUrl = SUPABASE_URL + "/storage/v1/object/public/shared-files/" + path;
+  let pubExists = false;
+  try {
+    const head = await fetch(pubUrl, { method: "HEAD" });
+    pubExists = head.ok;
+  } catch (e) { pubExists = false; }
+  if (!pubExists) return { moved: false, error: null };
+  let blob;
+  try {
+    const res = await fetch(pubUrl);
+    if (!res.ok) return { moved: false, error: "Salinan publik tidak bisa dibaca — status tidak diubah." };
+    blob = await res.blob();
+  } catch (e) { return { moved: false, error: "Gagal membaca salinan publik — status tidak diubah." }; }
+  try {
+    await uploadFileXHR(blob, path, function () {}, "paid-files");
+  } catch (e) {
+    if (String((e && e.message) || e).indexOf("(409)") === -1) {
+      return { moved: false, error: "Gagal menyalin file ke tempat privat: " + ((e && e.message) || e) + " — status tidak diubah." };
+    }
+    // 409 = file sudah ada di privat, lanjut hapus salinan publik.
+  }
+  const removed = await removeStorageFile("shared-files", path);
+  if (!removed) return { moved: false, error: "File sudah aman di privat, tapi salinan publik gagal dihapus — status tidak diubah. Coba lagi." };
+  return { moved: true, error: null };
+}
+
+// Ganti status = UPDATE flag DB (is_paid + price/strike_price).
+// Arah gratis -> berbayar: pindahkan dulu salinan publik ke privat
+// (moveSkillFileToPrivate). Arah berbayar -> gratis: file tetap di
+// privat, free-download memang mengambil dari sana.
 async function submitToggleForm(e, rowEl, row, toPaid) {
   e.preventDefault();
   const form = e.target;
@@ -779,6 +818,16 @@ async function submitToggleForm(e, rowEl, row, toPaid) {
   btn.disabled = true;
   status.textContent = "Menyimpan…";
   status.classList.remove("err");
+  let moved = false;
+  if (toPaid) {
+    const res = await moveSkillFileToPrivate(row);
+    if (res.error) {
+      setErr(res.error);
+      btn.disabled = false;
+      return;
+    }
+    moved = res.moved;
+  }
   const upd = toPaid
     ? { is_paid: true, price: price, strike_price: strike }
     : { is_paid: false, price: null, strike_price: null };
@@ -789,7 +838,7 @@ async function submitToggleForm(e, rowEl, row, toPaid) {
     return;
   }
   uploadStatus(toPaid
-    ? "✅ '" + escapeHtml(row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")."
+    ? "✅ '" + escapeHtml(row.title || row.id) + "' sekarang berbayar (" + formatRp(price) + (strike ? ", coret " + formatRp(strike) : "") + ")." + (moved ? " File dipindah dari publik ke privat." : "")
     : "✅ '" + escapeHtml(row.title || row.id) + "' sekarang gratis.");
   await loadAdminList();
   await loadCatalog();
