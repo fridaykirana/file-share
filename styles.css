@@ -220,7 +220,12 @@ html { scroll-behavior: smooth; }
 .featured-section { margin: 8px 0 30px; }
 .featured-title {
   font-family: "Bangers", "Comic Neue", cursive; font-size: 34px; letter-spacing: .04em;
-  text-align: center; color: var(--ink); margin: 0 0 16px; transform: rotate(-1deg);
+  /* Merah seperti judul "KATALOG TERBARU" + bayangan hitam — JANGAN hitam:
+     judul ini h2, dan h2 global punya text-shadow hitam 4px; kalau isinya
+     hitam juga (var(--ink)), tulisannya jadi gumpalan hitam yang tidak bisa
+     dibaca (bos 2026-12-09). */
+  text-align: center; color: var(--red); text-shadow: 3px 3px 0 var(--ink);
+  margin: 0 0 16px; transform: rotate(-1deg);
 }
 .featured-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 720px; margin: 0 auto; padding: 0 8px; }
 .featured-grid .skill-card { margin: 0; }
