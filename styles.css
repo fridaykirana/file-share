@@ -116,6 +116,12 @@ html { scroll-behavior: smooth; }
   background: var(--gold); color: var(--ink); font-size: 30px; line-height: 1;
   border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
 }
+/* Sembunyikan tombol play setelah diketuk (initHeroLite menambah class hidden).
+   WAJIB selektor gabungan: .hero-play-btn sendiri display:flex (spesifikasi sama
+   dengan .hidden tapi didefinisikan sesudahnya, jadi .hidden saja kalah — itu
+   penyebab bug tombol tidak hilang, bos 2026-12-09). Pola sama seperti
+   .skill-card.hidden / .upload-form.hidden. */
+.hero-play-btn.hidden { display: none; }
 .hero-play-btn .hero-play-label {
   font-family: "Bangers", "Comic Neue", cursive; font-size: 18px; letter-spacing: .08em;
   color: var(--ink); background: var(--paper);
