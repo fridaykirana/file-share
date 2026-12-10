@@ -229,10 +229,10 @@
         </label>
         <label class="check-row"><input id="up-custom-foto-paid" type="checkbox"> Bisa custom pakai foto sendiri</label>
         <label>Harga tayang (Rp) *
-          <input id="up-price" type="number" step="500" placeholder="cth: 5000">
+          <input id="up-price" type="number" step="100" placeholder="cth: 5000">
         </label>
         <label>Harga coret (Rp) — opsional, kosongkan kalau tidak ada diskon
-          <input id="up-strike" type="number" step="500" placeholder="cth: 25000">
+          <input id="up-strike" type="number" step="100" placeholder="cth: 25000">
         </label>
         <label>Kelebihan skill (opsional — satu poin satu baris)
           <textarea id="up-points-paid" rows="4" maxlength="600" placeholder="Video lirik gaya VS Code&#10;Typing sinkron vokal&#10;Hasil 9:16 Full HD"></textarea>
@@ -242,6 +242,27 @@
       </form>
 
       <div id="upload-list"></div>
+
+      <form id="ticker-form" class="upload-form">
+        <h3>Tulisan berjalan (ticker)</h3>
+        <p class="muted small">Teks yang berjalan di pita atas beranda — 4 kolom, satu kolom per frasa. Tanda ✦ disisipkan otomatis di antara frasa. Kosongkan kolom kalau frasanya tidak dipakai. Tersimpan langsung, tanpa deploy.</p>
+        <label>Frasa 1
+          <input id="ticker-1" type="text" maxlength="40" placeholder="cth: MOTION GRAFIK">
+        </label>
+        <label>Frasa 2
+          <input id="ticker-2" type="text" maxlength="40" placeholder="cth: VIDEO LIRIK">
+        </label>
+        <label>Frasa 3
+          <input id="ticker-3" type="text" maxlength="40" placeholder="cth: INSTALL SKILL AI">
+        </label>
+        <label>Frasa 4
+          <input id="ticker-4" type="text" maxlength="40" placeholder="cth: TUTORIAL">
+        </label>
+        <p class="muted small">Pratinjau: <strong id="ticker-preview">—</strong></p>
+        <button class="btn primary" type="submit">💾 Simpan Tulisan Berjalan</button>
+        <button class="btn" type="button" id="ticker-reset">↩ Kembalikan ke bawaan</button>
+        <p id="ticker-status" class="muted small"></p>
+      </form>
 
       <h3>Skill yang sudah tayang</h3>
       <p id="admin-count" class="muted small"></p>
