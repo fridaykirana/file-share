@@ -1067,6 +1067,14 @@ async function showDownload(id) {
     // tombolnya tetap disabled — kelihatan bisa diklik padahal tidak
     // (bug 2026-12-08).
     if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
+    // Peringatan dini soal kode unik (bos 10 Des 04:19 WIB: pembeli merasa
+    // tertipu karena harga katalog beda dengan nominal QR) — nominal persis
+    // baru ketahuan pas klik Beli, tapi pembeli sudah diperingatkan dulu.
+    const hint = $("#paid-hint");
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = "Total bayar = harga + kode unik Rp1–200 — nominal persisnya muncul di kode bayar setelah lanjutkan pembelian. Ada panduan bayar pakai 1 HP.";
+    }
     return;
   }
   currentPaidProduct = null;
@@ -1579,22 +1587,98 @@ async function freeDownload(fileId, btn) {
   }
 }
 
-// ---------- Beli skill berbayar (Lunasi — jalur utama) ----------
-// Alur: klik Beli -> lunasi-create-payment (Edge Function) -> tampilkan QR
-// QRIS di halaman ini (bayar PERSIS amount = harga + kode unik, 30 menit)
-// -> polling check-order sampai lunas -> paid-download memberi link
-// download sekali pakai. Kembali dari halaman bayar Lunasi membawa ?paid=1
-// (tanpa order_id); order dipulihkan dari sessionStorage.
-// Jalur lama Midtrans (create-payment + Snap) TIDAK dipakai lagi, tapi
-// kodenya disimpan di startMidtransBuy() sebagai cadangan — jangan hapus.
+// ---------- Beli skill berbayar (ARV Finance — alur 3 langkah, bos 10 Des 10:54 WIB) ----------
+// (1) Ringkasan order + pilih metode + kontak pembeli -> (2) tombol
+// "Lanjutkan pembelian" -> BARU panggil pay-create -> (3) kode bayar (QR)
+// + countdown 30 mnt -> polling check-order sampai lunas -> paid-download.
+// pay-create HANYA dipanggil di langkah 2, jadi klik tidak sengaja / loop
+// tidak langsung bikin order. Koreksi bos 10:55 WIB: langkah (1) BUKAN
+// cuma pilih metode — itu ringkasan order lengkap (nama produk, harga dasar,
+// metode QRIS, keterangan total akhir sudah termasuk kode unik Rp1–200).
+// Contoh dinamis per produk (papan Luna 10 Des, disetujui bos via papan):
+// Rp.{base} + Rp1-200 = Rp.{base+1}-Rp.{base+200} — gaya formatRp situs.
+// Koreksi bos 10:56 WIB: langkah (1) WAJIB ada kolom kontak "Email atau
+// nomor HP" (wajib diisi; tombol Lanjutkan nonaktif sampai valid) —
+// dikirim ke pay-create sebagai buyer_contact.
+// Koreksi bos 11:03 WIB ("Masa nomor doang, namanya juga dong"): langkah
+// (1) juga WAJIB ada kolom "Nama" pembeli — dikirim sebagai buyer_name.
+// Tombol Lanjutkan nonaktif sampai NAMA + KONTAK keduanya valid.
+// ---------- Peringatan browser TikTok (bos 10 Des 15:28 WIB) ----------
+// Browser dalam aplikasi TikTok TIDAK BISA mengunduh file — pembeli yang
+// bayar dari browser TikTok bisa kehilangan file (sudah bayar, file tidak
+// ke-download). Karena itu: deteksi UA TikTok -> tampilkan banner
+// peringatan yang jelas di atas halaman + di langkah bayar + di layar
+// sukses bayar. Pembelian TIDAK diblokir — hanya peringatan.
+// Berlaku untuk seluruh toko (gratis + berbayar), bukan cuma checkout.
+function isTikTokUA(ua) {
+  const s = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  return /TikTok|musical_ly|Bytedance/i.test(s || "");
+}
+function isAndroidUA(ua) {
+  const s = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  return /Android/i.test(s || "");
+}
+function tiktokIntentUrl() {
+  try {
+    return "intent://" + location.host + location.pathname + location.search +
+      "#Intent;scheme=https;package=com.android.chrome;end";
+  } catch (e) { return ""; }
+}
+function escAttr(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+}
+// HTML peringatan TikTok (string kosong bila bukan UA TikTok).
+function tiktokWarningHTML() {
+  if (!isTikTokUA()) return "";
+  const action = isAndroidUA()
+    ? '<a class="btn-beli" href="' + escAttr(tiktokIntentUrl()) + '" style="display:inline-block;margin-top:8px">Buka di Chrome</a>'
+    : '<div style="margin-top:6px">Ketuk titik tiga di pojok kanan atas, lalu pilih <b>Buka di browser</b>.</div>';
+  return '<div style="background:#FFF3CD;border:2px solid #B7791F;border-radius:12px;padding:12px;margin:10px 0;text-align:left">' +
+    '⚠️ <b>Kamu membuka dari aplikasi TikTok.</b><br>' +
+    'Browser TikTok tidak bisa mengunduh file. Sebelum bayar, buka toko ini di browser HP kamu (Chrome/Safari) supaya filenya bisa di-download.' +
+    action + '</div>';
+}
+// Banner atas halaman (seluruh toko). Dijalankan sekali saat app.js dimuat
+// (script di akhir body, DOM sudah siap). Sticky + z-index di atas entry
+// gate (z-index 100) supaya langsung terlihat.
+(function showTikTokBanner() {
+  if (!isTikTokUA()) return;
+  try {
+    const holder = document.createElement("div");
+    holder.innerHTML = tiktokWarningHTML();
+    const banner = holder.firstChild;
+    if (!banner) return;
+    banner.style.position = "sticky";
+    banner.style.top = "0";
+    banner.style.zIndex = "9999";
+    banner.style.margin = "0";
+    document.body.insertBefore(banner, document.body.firstChild);
+  } catch (e) {}
+})();
+
+// Jalur lama Lunasi (lunasi-create-payment) SUDAH TIDAK dipakai — diganti
+// ARV Finance. Jalur lama Midtrans (create-payment + Snap) TIDAK dipakai
+// lagi, tapi kodenya disimpan di startMidtransBuy() sebagai cadangan —
+// jangan hapus.
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
+  // Endpoint ARV Finance LIVE (project file-share). Go-live 10 Des 2026.
+  const ARV_FN = "https://ekqkzxsamvstdxmxqrsf.supabase.co/functions/v1/";
+  const ARV_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE"; // anon key PUBLIK project live
+  // Metode pembayaran (saat ini hanya QRIS). Tambah metode baru = tambah
+  // entri di sini + tangani id-nya di startArvBuy.
+  const PAYMENT_METHODS = [
+    { id: "qris", name: "QRIS", desc: "DANA / GoPay / OVO / m-banking — semua aplikasi yang bisa scan QRIS" },
+  ];
+  // Mode tes lokal/preview: ?arv_test=1 membuat pay-create dipanggil
+  // dengan is_test=true (order tes, tidak pernah lunas). Bukan untuk pembeli.
+  const ARV_TEST = new URLSearchParams(location.search).has("arv_test");
   const btn = document.querySelector("#btn-beli");
   const note = document.querySelector("#paid-note");
   if (!btn) return;
   const POLL_MS = 3000;
-  const POLL_MAX = 600; // 30 menit, sama dengan masa berlaku QRIS Lunasi
-  let payIv = null; // interval hitung mundur bayar QRIS Lunasi
+  const POLL_MAX = 600; // 30 menit, sama dengan masa berlaku QRIS ARV Finance
+  let payIv = null; // interval hitung mundur bayar QRIS ARV Finance
 
   function showNote(html) {
     if (!note) return;
@@ -1624,7 +1708,7 @@ async function freeDownload(fileId, btn) {
     iv = setInterval(tick, 1000);
     return iv;
   }
-  // Hitung mundur bayar QRIS Lunasi dari expires_at server (30 menit).
+  // Hitung mundur bayar QRIS ARV Finance dari expires_at server (30 menit).
   // Pola sama seperti startDlCountdown: cek elemen tiap detik, berhenti
   // sendiri kalau elemennya sudah tidak ada (note diganti note lain).
   function startPayCountdown(expiresAt) {
@@ -1641,16 +1725,17 @@ async function freeDownload(fileId, btn) {
     tick();
     payIv = setInterval(tick, 1000);
   }
-  // Note gagal + tombol coba lagi (buat order Lunasi baru). Dipakai poll()
+  // Note gagal + tombol coba lagi (buat order ARV baru — kembali ke
+  // langkah 1 ringkasan order, BUKAN langsung bikin order). Dipakai poll()
   // saat pembayaran expired/cancelled/gagal dan saat waktu cek habis.
   function showRetryNote(html) {
     showNote(html + '<br><button class="btn-beli" id="btn-retry-pay" type="button" style="margin-top:8px">🔄 Buat pembayaran baru</button>');
     const rb = document.querySelector("#btn-retry-pay");
-    if (rb) rb.addEventListener("click", () => { startLunasiBuy(); });
+    if (rb) rb.addEventListener("click", () => { showPayMethodStep(); });
   }
   // Muat lib QR (/qrcode.min.js, qrcode-generator 1.4.4, MIT) secara malas —
   // hanya saat pembeli bayar, supaya katalog tidak ikut berat. Dipakai
-  // startLunasiBuy untuk menggambar QR dari qris_payload.
+  // showArvQr untuk menggambar QR dari qris_payload.
   function loadQrLib() {
     if (window.qrcode) return Promise.resolve(true);
     return new Promise((resolve) => {
@@ -1669,18 +1754,31 @@ async function freeDownload(fileId, btn) {
     });
     return res.json().catch(() => ({}));
   }
+  // Sama seperti api(), tapi ke endpoint ARV Finance (live). Dipakai
+  // seluruh alur beli ARV (pay-create, check-order, paid-download).
+  async function apiArv(path, opts) {
+    const res = await fetch(ARV_FN + path, {
+      method: (opts && opts.method) || "GET",
+      headers: { apikey: ARV_ANON_KEY, "Content-Type": "application/json" },
+      body: opts && opts.body,
+    });
+    return res.json().catch(() => ({}));
+  }
   function resetBuyButton() {
     btn.disabled = false;
     btn.textContent = "Beli — " + formatRp(currentPaidPrice);
   }
-  async function poll(orderId, product, celebrate) {
+  async function poll(orderId, product, celebrate, apiCall) {
+    // apiCall: apiArv untuk order ARV Finance, api (live) untuk order
+    // Midtrans cadangan. Default live supaya jalur cadangan tidak berubah.
+    const ac = apiCall || api;
     // Gagal cek berturut-turut (backend mati / order tidak ada): jangan
     // polling diam-diam sampai 15 menit tanpa kabar (kelemahan 2026-12-08).
     let failCount = 0;
     for (let i = 0; i < POLL_MAX; i++) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       let st = {};
-      try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
+      try { st = await ac("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
       if (!st || typeof st.status === "undefined") {
         // Order tidak ditemukan = pasti, tidak usah ditunggu.
         if (st && st.error === "order_not_found") {
@@ -1711,14 +1809,14 @@ async function freeDownload(fileId, btn) {
           return false;
         }
         let dl = {};
-        try { dl = await api("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
+        try { dl = await ac("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
         if (dl.url) {
-          clearLunasiQr(product);
+          clearArvQr(product);
           try { trackStat("download", product); } catch (e) {}
           // Pakai expires_at dari server kalau ada: link hasil refresh atau
           // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
           const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
-          showNote('Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
+          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
           // Rayakan HANYA saat verifikasi langsung (celebrate=true); refresh/pulih tidak.
           if (celebrate) {
             note.classList.add("pop-in");
@@ -1747,7 +1845,7 @@ async function freeDownload(fileId, btn) {
         return false;
       }
       if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
-        clearLunasiQr(product);
+        clearArvQr(product);
         if (payIv) { clearInterval(payIv); payIv = null; }
         showRetryNote("Pembayaran " + st.status + ".");
         resetBuyButton();
@@ -1759,23 +1857,25 @@ async function freeDownload(fileId, btn) {
     resetBuyButton();
     return false;
   }
-  // Tombol kembali di halaman bayar Lunasi harus balik ke halaman ini
-  // (bawa ?skill= kalau ada). Lunasi memakai URL ini sebagai redirect_url.
+  // Tombol kembali di halaman bayar Midtrans harus balik ke halaman ini
+  // (bawa ?skill= kalau ada). Midtrans memakai URL ini sebagai redirect_url
+  // (finish_url); ARV Finance tidak memakai redirect (QR tampil di halaman).
   const fu = new URLSearchParams(location.search);
   fu.set("paid", "1");
   const finishUrl = location.origin + location.pathname + "?" + fu.toString();
-  // ---------- Jalur utama: Lunasi ----------
+  // ---------- Jalur utama: ARV Finance ----------
   // QRIS tampil di halaman ini — pembeli scan dari HP-nya sendiri sambil
-  // halaman ini memantau lewat polling. Tidak buka tab baru. Kalau gambar
-  // QR gagal dimuat, tombol halaman bayar Lunasi (checkout_url) yang tampil.
+  // halaman ini memantau lewat polling. Tidak buka tab baru. QR digambar
+  // sendiri dari qris_payload pay-create (tidak ada qris_image_url /
+  // checkout_url dari server — pay-create hanya mengembalikan payload).
   // ---------- QRIS tahan refresh (perbaikan 2026-12-09) ----------
-  // Data QR (payload, nominal, checkout_url, expires_at) HANYA ada di
-  // respons lunasi-create-payment — check-order tidak mengembalikannya.
-  // Dulu yang disimpan cuma order_id, jadi habis refresh poll() hanya
-  // bisa menunggu diam-diam: QR tidak pernah digambar lagi dan pembeli
-  // mengira QR-nya hilang. Sekarang data QR ikut disimpan per produk di
-  // sessionStorage, dan saat pulih QR digambar lagi dari data itu.
-  function saveLunasiQr(product, data) {
+  // Data QR (payload, nominal, expires_at) HANYA ada di respons
+  // pay-create — check-order tidak mengembalikannya. Dulu yang disimpan
+  // cuma order_id, jadi habis refresh poll() hanya bisa menunggu diam-diam:
+  // QR tidak pernah digambar lagi dan pembeli mengira QR-nya hilang.
+  // Sekarang data QR ikut disimpan per produk di sessionStorage, dan saat
+  // pulih QR digambar lagi dari data itu.
+  function saveArvQr(product, data) {
     try {
       const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
       map[product] = {
@@ -1783,20 +1883,18 @@ async function freeDownload(fileId, btn) {
         amount: data.amount,
         base_amount: data.base_amount,
         qris_payload: data.qris_payload,
-        qris_image_url: data.qris_image_url,
-        checkout_url: data.checkout_url,
         expires_at: data.expires_at,
       };
       sessionStorage.setItem("arv-paid-qr", JSON.stringify(map));
     } catch (e) {}
   }
-  function loadLunasiQr(product) {
+  function loadArvQr(product) {
     try {
       const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
       return (map && map[product]) || null;
     } catch (e) { return null; }
   }
-  function clearLunasiQr(product) {
+  function clearArvQr(product) {
     try {
       const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
       if (map && map[product]) {
@@ -1805,44 +1903,43 @@ async function freeDownload(fileId, btn) {
       }
     } catch (e) {}
   }
-  // Gambar note QRIS dari data create-payment — dipakai saat klik Beli DAN
-  // saat pulih habis refresh. Countdown lanjut dari expires_at yang
-  // tersimpan, bukan mulai lagi dari 30:00.
-  function showLunasiQr(data) {
+  // Gambar note QRIS dari data pay-create — dipakai saat lanjutkan
+  // pembelian DAN saat pulih habis refresh. Countdown lanjut dari
+  // expires_at yang tersimpan, bukan mulai lagi dari 30:00.
+  function showArvQr(data) {
     // Nominal PERSIS dari server (harga + kode unik) — pembeli WAJIB bayar
-    // segitu, bukan harga katalog. Kode unik yang membuat Lunasi bisa
+    // segitu, bukan harga katalog. Kode unik yang membuat ARV Finance bisa
     // mencocokkan pembayaran ke order ini.
+    // TAMPILAN (bos 10 Des 04:19–04:20 WIB, dipertahankan dari PR #8):
+    // total bayar PALING MENONJOL duluan + rincian harga + kode unik,
+    // supaya pembeli tidak merasa tertipu (katalog 7k tapi QR minta 7,8k);
+    // panduan scan 1 HP ala gambar Telegram bos (SS QR → upload dari
+    // galeri di aplikasi pembayaran). Tombol "Buka Halaman Bayar" Lunasi
+    // TIDAK ADA lagi — pay-create tidak mengembalikan checkout_url.
     const base = Number(data.base_amount) || currentPaidPrice;
     const uniq = Number(data.amount) - base;
     showNote(
-      "Scan QRIS di bawah untuk bayar <b>" + formatRp(data.amount) + "</b> — bayar PERSIS segitu, jangan dibulatkan (harga " + formatRp(base) + " + kode unik " + formatRp(uniq) + ").<br>" +
-      '<div id="lunasi-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0"><img id="lunasi-qr" src="' + data.qris_image_url + '" alt="QRIS bayar ' + formatRp(data.amount) + '" style="width:240px;max-width:78vw;height:auto;display:block"></div>' +
-      '<span id="lunasi-qr-fallback" hidden>Gambar QR gagal dimuat — <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span><br>' +
-      '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.<br>' +
-      '<span class="muted small">Atau <a href="' + data.checkout_url + '" target="_blank" rel="noopener">buka halaman bayar Lunasi ↗</a></span>'
+      '<div style="text-align:center;font-size:22px;font-weight:900">Total bayar: ' + formatRp(data.amount) + '</div>' +
+      '<div class="muted small" style="text-align:center">Harga skill ' + formatRp(base) + ' + kode unik ' + formatRp(uniq) + '. Kode unik ini penanda orderanmu — biar pembayaranmu langsung kehitung otomatis.</div>' +
+      '<div style="text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0">' +
+      '🟢 <b>Cara Scan QRIS pakai 1 HP:</b><br>' +
+      '👉 Screenshot (SS) QR di bawah ini<br>' +
+      '👉 Buka DANA / GoPay / OVO / m-banking → Scan QRIS → upload foto QR dari galeri<br>' +
+      '👉 Bayar <b>' + formatRp(data.amount) + '</b> persis, jangan dibulatkan<br>' +
+      '✅ <b>Bisa pakai semua jenis m-banking / E-wallet</b>' +
+      '</div>' +
+      '<div id="arv-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0;min-width:240px;min-height:240px;display:flex;align-items:center;justify-content:center">Memuat QR…</div>' +
+      '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.'
     );
-    const qrImg = document.querySelector("#lunasi-qr");
-    if (qrImg) qrImg.addEventListener("error", () => {
-      // Abaikan kalau <img> ini sudah tidak di DOM lagi (sudah diganti QR
-      // SVG) — event error-nya bisa tetap jalan sesudahnya dan malah
-      // menampilkan lagi fallback yang sudah disembunyikan (bug retry
-      // 2026-12-09: fallback muncul padahal QR SVG sudah tampil).
-      if (!qrImg.isConnected) return;
-      const box = document.querySelector("#lunasi-qr-box");
-      if (box && box.querySelector("svg")) return;
-      qrImg.style.display = "none";
-      const fb = document.querySelector("#lunasi-qr-fallback");
-      if (fb) fb.hidden = false;
-    });
-    // Gambar QR dari Lunasi (qris_image_url) ternyata 404 saat dites
-    // 2026-12-09 — jadi QR digambar sendiri dari qris_payload pakai lib
-    // qrcode-generator (lokal, /qrcode.min.js, dimuat malas). Kalau lib
-    // gagal dimuat, <img> di atas tetap jadi cadangan; kalau itu pun
-    // gagal, tautan halaman bayar yang tampil.
+    // QR digambar sendiri dari qris_payload pakai lib qrcode-generator
+    // (lokal, /qrcode.min.js, dimuat malas). pay-create tidak memberi
+    // qris_image_url, jadi tidak ada <img> cadangan — kalau lib gagal,
+    // pembeli diarahkan buat pembayaran baru (langkah 1).
     if (data.qris_payload) {
       loadQrLib().then((ok) => {
-        const box = document.querySelector("#lunasi-qr-box");
-        if (!ok || !box || !box.isConnected) return;
+        const box = document.querySelector("#arv-qr-box");
+        if (!box || !box.isConnected) return;
+        if (!ok) { showRetryNote("QR gagal digambar."); return; }
         try {
           const qr = qrcode(0, "M");
           qr.addData(data.qris_payload);
@@ -1850,18 +1947,19 @@ async function freeDownload(fileId, btn) {
           box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8 });
           const svg = box.querySelector("svg");
           if (svg) { svg.style.width = "240px"; svg.style.maxWidth = "78vw"; svg.style.height = "auto"; svg.style.display = "block"; }
-          const fb = document.querySelector("#lunasi-qr-fallback");
-          if (fb) fb.hidden = true;
-        } catch (e) { /* biarkan <img> sebagai cadangan */ }
+        } catch (e) { showRetryNote("QR gagal digambar."); }
       });
     }
     if (data.expires_at) startPayCountdown(data.expires_at);
   }
   // Pulihkan order habis refresh: cek status dulu, baru gambar QR kalau
   // order masih menunggu bayar. Dipanggil dari blok pulih di bawah.
-  async function restorePendingOrder(orderId, product) {
+  // apiCall: apiArv untuk order ARV Finance (tersimpan), api (live) untuk
+  // ?order_id= warisan Midtrans.
+  async function restorePendingOrder(orderId, product, apiCall) {
+    const ac = apiCall || api;
     let st = {};
-    try { st = await api("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
+    try { st = await ac("check-order?order_id=" + encodeURIComponent(orderId)); } catch (e) {}
     if (!st || typeof st.status === "undefined") {
       if (st && st.error === "order_not_found") {
         showNote("Order tidak ditemukan. Silakan coba beli lagi.");
@@ -1869,49 +1967,145 @@ async function freeDownload(fileId, btn) {
         return;
       }
       // Server tidak merespons: serahkan ke poll (3x gagal → pesan).
-      poll(orderId, product, false);
+      poll(orderId, product, false, ac);
       return;
     }
-    if (st.status === "paid") { poll(orderId, product, false); return; }
+    if (st.status === "paid") { poll(orderId, product, false, ac); return; }
     if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
-      clearLunasiQr(product);
+      clearArvQr(product);
       showRetryNote("Pembayaran " + st.status + ".");
       resetBuyButton();
       return;
     }
     // Masih pending: gambar lagi QR dari data yang tersimpan saat klik Beli.
-    const qr = loadLunasiQr(product);
+    const qr = loadArvQr(product);
     if (qr && qr.order_id === orderId && qr.qris_payload && qr.expires_at && new Date(qr.expires_at).getTime() > Date.now()) {
       btn.disabled = true;
-      showLunasiQr(qr);
+      showArvQr(qr);
       btn.textContent = "Menunggu pembayaran…";
-      poll(orderId, product, false);
+      poll(orderId, product, false, ac);
       return;
     }
     // QR tidak tersimpan (order dibuat sebelum perbaikan ini) atau sudah
     // kadaluarsa: jangan gantung di "Memeriksa…" — arahkan bikin baru.
-    clearLunasiQr(product);
+    clearArvQr(product);
     showRetryNote("QR pembayaran sebelumnya tidak bisa dipulihkan (mis. halaman dibuka di tab baru).");
     resetBuyButton();
   }
-  async function startLunasiBuy() {
+  // Nama produk untuk ringkasan order — dari judul halaman detail.
+  function productName() {
+    const el = document.querySelector("#dl-name");
+    return (el && el.textContent.trim()) || currentPaidProduct || "Skill";
+  }
+  // Validasi ringan kontak (bos 10 Des 10:56 WIB): email (ada @ + titik
+  // (bos 10 Des 15:19 WIB: "format yg benar, biar gak ngisi asal-asalan").
+  // Email: pola lengkap user@domain.tld (TLD min 2 huruf, tanpa spasi,
+  // tanpa titik ganda). HP: nomor Indonesia 08xx / 62xx / +62xx.
+  function validContact(v) {
+    const s = String(v || "").trim();
+    if (!s || s.length > 100) return false;
+    if (s.indexOf("@") >= 0) {
+      return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(s) && s.indexOf("..") < 0;
+    }
+    const d = s.replace(/[\s\-.]/g, "");
+    return /^(?:\+?62|0)?8\d{8,11}$/.test(d);
+  }
+  // Validasi nama (bos 10 Des 11:03 WIB): wajib diisi, maks 100 karakter.
+  // Format benar (bos 10 Des 15:19 WIB): minimal 2 huruf, tanpa angka.
+  function validName(v) {
+    const s = String(v || "").trim();
+    if (s.length < 2 || s.length > 100) return false;
+    if (/\d/.test(s)) return false;
+    const letters = s.match(/\p{L}/gu);
+    return !!letters && letters.length >= 2;
+  }
+  // ---------- Langkah 1 — ringkasan order + pilih metode + nama + kontak ----------
+  // TIDAK memanggil pay-create. Tombol "Lanjutkan pembelian" nonaktif
+  // sampai NAMA + KONTAK keduanya terisi valid (bos 10 Des 10:56 + 11:03 WIB).
+  function showPayMethodStep(msg) {
     const product = currentPaidProduct || getFileId();
-    if (!product) {
-      showNote("Produk tidak ditemukan, muat ulang halaman ini.");
+    if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
+    const methods = PAYMENT_METHODS.map((m, i) =>
+      '<label class="pay-method"><input type="radio" name="pay-method" value="' + m.id + '"' + (i === 0 ? " checked" : "") + '>' +
+      '<span><b>' + escapeHtml(m.name) + '</b><br><span class="muted small">' + escapeHtml(m.desc) + '</span></span></label>'
+    ).join("");
+    showNote(
+      (msg ? '<p style="color:#C0392B;font-weight:700">' + escapeHtml(msg) + '</p>' : "") +
+      '<div style="text-align:left"><b>Ringkasan order</b></div>' +
+      '<div class="pay-summary">' +
+        '<div class="pay-row"><span>Produk</span><b>' + escapeHtml(productName()) + '</b></div>' +
+        '<div class="pay-row"><span>Harga</span><b>' + formatRp(currentPaidPrice) + '</b></div>' +
+      '</div>' +
+      '<div style="text-align:left;margin-top:10px"><b>Pilih metode pembayaran</b></div>' +
+      methods +
+      '<label style="display:block;text-align:left;margin-top:10px"><b>Nama</b> <span style="color:#C0392B">*</span>' +
+      '<input id="buyer-name" type="text" autocomplete="name" maxlength="100" placeholder="Nama kamu" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
+      '<span id="buyer-name-hint" style="display:none;color:#C0392B;font-size:12px">Nama minimal 2 huruf, tanpa angka.</span></label>' +
+      '<label style="display:block;text-align:left;margin-top:10px"><b>Email atau nomor HP</b> <span style="color:#C0392B">*</span>' +
+      '<input id="buyer-contact" type="text" inputmode="text" autocomplete="email" placeholder="contoh: kamu@email.com / 081234567890" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
+      '<span id="buyer-contact-hint" style="display:none;color:#C0392B;font-size:12px">Isi email yang benar (contoh: kamu@email.com) atau nomor HP Indonesia (contoh: 081234567890).</span><br>' +
+      '<span class="muted small">Wajib diisi — untuk menghubungimu kalau ada kendala dengan pesananmu.</span></label>' +
+      '<p class="muted small">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
+      tiktokWarningHTML() +
+      '<button class="btn-beli" id="btn-continue-pay" type="button" style="margin-top:8px" disabled>Lanjutkan pembelian</button>' +
+      '<button class="btn-tutor" id="btn-cancel-pay" type="button">Batal</button>'
+    );
+    btn.disabled = true;
+    btn.textContent = "Pilih metode pembayaran…";
+    const nameEl = document.querySelector("#buyer-name");
+    const contact = document.querySelector("#buyer-contact");
+    const cont = document.querySelector("#btn-continue-pay");
+    const nameHint = document.querySelector("#buyer-name-hint");
+    const contactHint = document.querySelector("#buyer-contact-hint");
+    const syncContinue = () => {
+      const nameOk = validName(nameEl ? nameEl.value : "");
+      const contactOk = validContact(contact ? contact.value : "");
+      if (cont) cont.disabled = !(nameOk && contactOk);
+      if (nameHint) nameHint.style.display = (nameEl && nameEl.value.trim() && !nameOk) ? "block" : "none";
+      if (contactHint) contactHint.style.display = (contact && contact.value.trim() && !contactOk) ? "block" : "none";
+    };
+    if (nameEl) nameEl.addEventListener("input", syncContinue);
+    if (contact) {
+      contact.addEventListener("input", syncContinue);
+      try { contact.focus(); } catch (e) {}
+    }
+    if (cont) cont.addEventListener("click", () => { startArvBuy(); });
+    const cancel = document.querySelector("#btn-cancel-pay");
+    if (cancel) cancel.addEventListener("click", () => {
+      note.classList.add("hidden");
+      resetBuyButton();
+    });
+  }
+  // ---------- Langkah 2 — konfirmasi: BARU panggil pay-create ----------
+  // Order dibuat DI SINI (bukan saat klik Beli). Nama + kontak dikirim
+  // sebagai buyer_name + buyer_contact (keduanya wajib di server;
+  // tanpa/salah satu tidak valid -> pay-create 400).
+  async function startArvBuy() {
+    const method = (document.querySelector('input[name="pay-method"]:checked') || {}).value || "qris";
+    if (method !== "qris") { showPayMethodStep("Metode ini belum tersedia."); return; }
+    const buyerName = ((document.querySelector("#buyer-name") || {}).value || "").trim();
+    const contact = ((document.querySelector("#buyer-contact") || {}).value || "").trim();
+    if (!validName(buyerName) || !validContact(contact)) {
+      showPayMethodStep("Isi dulu nama serta email atau nomor HP yang valid.");
       return;
     }
-    btn.disabled = true;
-    btn.textContent = "Membuat pembayaran…";
+    const product = currentPaidProduct || getFileId();
+    if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
+    const cont = document.querySelector("#btn-continue-pay");
+    if (cont) { cont.disabled = true; cont.textContent = "Membuat kode bayar…"; }
     let data = {};
     try {
-      data = await api("lunasi-create-payment", {
+      data = await apiArv("pay-create", {
         method: "POST",
-        body: JSON.stringify({ product, finish_url: finishUrl }),
+        body: JSON.stringify({ product, buyer_name: buyerName, buyer_contact: contact, is_test: ARV_TEST || undefined }),
       });
     } catch (e) {}
-    if (!data.order_id || !data.qris_image_url || !data.amount) {
-      showNote("Gagal membuat pembayaran, coba lagi sebentar.");
-      resetBuyButton();
+    if (!data.order_id || !data.qris_payload || !data.amount) {
+      if (data.error === "rate_limited") {
+        showPayMethodStep("Terlalu banyak percobaan — coba lagi sebentar.");
+      } else {
+        showPayMethodStep("Gagal membuat kode bayar, coba lagi sebentar.");
+      }
       return;
     }
     try {
@@ -1925,15 +2119,15 @@ async function freeDownload(fileId, btn) {
       sessionStorage.setItem("arv-paid-order", data.order_id);
       sessionStorage.setItem("arv-paid-product", product);
     } catch (e) {}
-    saveLunasiQr(product, data);
-    showLunasiQr(data);
+    saveArvQr(product, data);
+    showArvQr(data);
     btn.textContent = "Menunggu pembayaran…";
-    poll(data.order_id, product, true);
+    poll(data.order_id, product, true, apiArv);
   }
   // ---------- Jalur cadangan (TIDAK DIPAKAI): Midtrans ----------
-  // Disimpan kalau Lunasi bermasalah. Alur lama: buka halaman bayar Snap
+  // Disimpan kalau ARV Finance bermasalah. Alur lama: buka halaman bayar Snap
   // Midtrans (QRIS, 15 menit) di tab baru. Untuk mengaktifkan lagi, ganti
-  // btn.addEventListener di bawah dari startLunasiBuy ke startMidtransBuy.
+  // btn.addEventListener di bawah dari showPayMethodStep ke startMidtransBuy.
   // JANGAN hapus — Midtrans tetap jadi cadangan (bos 2026-12-09).
   async function startMidtransBuy() {
     const product = currentPaidProduct;
@@ -1980,10 +2174,11 @@ async function freeDownload(fileId, btn) {
     btn.textContent = "Menunggu pembayaran…";
     poll(data.order_id, product, true);
   }
-  btn.addEventListener("click", () => { startLunasiBuy(); });
-  // Kembali dari halaman bayar: redirect Lunasi membawa ?paid=1 (TANPA
-  // ?order_id= — Lunasi tidak meneruskan order id). Order dipulihkan dari
-  // sessionStorage; ?order_id= tetap didukung untuk tautan lama Midtrans.
+  btn.addEventListener("click", () => { showPayMethodStep(); });
+  // Kembali dari halaman bayar / refresh: order dipulihkan dari
+  // sessionStorage; ?order_id= tetap didukung untuk tautan lama Midtrans
+  // (dicek ke live), ?paid=1 warisan Lunasi tidak lagi dipakai pembuat
+  // order — pemulihan cukup dari order tersimpan (?paid=1 diabaikan).
   const params = new URLSearchParams(location.search);
   const retOrder = params.get("order_id");
   const pageProduct = getFileId();
@@ -2013,7 +2208,9 @@ async function freeDownload(fileId, btn) {
     showNote("Memeriksa pembayaran…");
     btn.disabled = true;
     btn.textContent = "Memeriksa pembayaran…";
-    restorePendingOrder(toCheck, pageProduct || currentPaidProduct);
+    // ?order_id= warisan Midtrans dicek ke live; order tersimpan (ARV)
+    // dicek ke live juga.
+    restorePendingOrder(toCheck, pageProduct || currentPaidProduct, retOrder ? api : apiArv);
   }
 })();
 
