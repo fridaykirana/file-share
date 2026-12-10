@@ -354,6 +354,15 @@ html { scroll-behavior: smooth; }
 .btn-unduh:hover, .btn-beli:hover, .btn-tutor:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .btn-unduh:active, .btn-beli:active, .btn-tutor:active { transform: translate(3px, 3px); box-shadow: none; }
 .btn-beli:disabled { opacity: .6; cursor: wait; }
+/* Ringkasan order + pilih metode (alur beli 3 langkah ARV Finance,
+   bos 10 Des 10:54–10:56 WIB). */
+.pay-summary { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.pay-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.pay-method { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; text-align: left; }
+.pay-method input { margin-top: 4px; accent-color: var(--navy); }
+.pay-method:has(input:checked) { background: var(--cream); box-shadow: 3px 3px 0 var(--ink); }
+#btn-continue-pay:disabled { cursor: not-allowed; }
+#buyer-contact:focus, #buyer-name:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
 /* Tombol download besar — ganti link teks kecil di paid-note (bos 2026-12-09 19:29 WIB).
    v1 hijau cerah ditolak ("Murahan banget"); v2 emerald+emas & v3 sunset/navy halus ditolak
    ("Kurang Artistik dan berkarakter") — v4 komik: halftone pop-art, bayangan keras, tombol
