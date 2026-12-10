@@ -907,6 +907,7 @@ function showAdmin(session) {
     content.classList.remove("hidden");
     $("#admin-email").textContent = session.user.email;
     loadAdminList();
+    initTickerAdmin();
   } else if (rejectedEmail) {
     loginCard.classList.add("hidden");
     content.classList.add("hidden");
@@ -1254,6 +1255,80 @@ function uploadStatus(html, isError) {
   };
 }
 
+// ---------- Tulisan berjalan (ticker) ----------
+// Teks ticker dibaca dari tabel site_settings (key ticker_text); kalau
+// gagal / belum ada, pakai teks bawaan yang sama dengan index.html.
+// Admin mengubahnya dari kartu "Tulisan berjalan" di halaman admin
+// (?admin) — tersimpan langsung, tanpa deploy.
+const TICKER_DEFAULT = "MOTION GRAFIK ✦ VIDEO LIRIK ✦ INSTALL SKILL AI ✦ TUTORIAL ✦ ";
+function tickerPhrasesFromText(text) {
+  return String(text || "").split("✦").map((s) => s.trim()).filter(Boolean);
+}
+function tickerTextFromPhrases(phrases) {
+  const clean = (phrases || []).map((s) => String(s || "").trim()).filter(Boolean);
+  if (!clean.length) return "";
+  return clean.join(" ✦ ") + " ✦ ";
+}
+function applyTickerText(text) {
+  const spans = document.querySelectorAll(".ticker-track span");
+  if (!spans.length) return;
+  const t = (text && String(text).trim()) || TICKER_DEFAULT;
+  spans.forEach((sp) => { sp.textContent = t; });
+}
+async function loadTickerText() {
+  try {
+    const { data, error } = await sb.from("site_settings").select("value").eq("key", "ticker_text").maybeSingle();
+    if (!error && data && data.value) applyTickerText(data.value);
+  } catch (e) { /* gagal muat: biarkan teks bawaan */ }
+}
+// Isi 4 kolom admin dari nilai tersimpan + simpan / kembalikan ke bawaan.
+async function initTickerAdmin() {
+  const form = $("#ticker-form");
+  if (!form) return;
+  const inputs = [1, 2, 3, 4].map((i) => $("#ticker-" + i));
+  const preview = $("#ticker-preview");
+  const status = $("#ticker-status");
+  const readPhrases = () => inputs.map((el) => el ? el.value : "");
+  const refreshPreview = () => {
+    if (preview) preview.textContent = tickerTextFromPhrases(readPhrases()) || "(kosong — ticker pakai teks bawaan)";
+  };
+  inputs.forEach((el) => { if (el) el.addEventListener("input", refreshPreview); });
+  try {
+    const { data } = await sb.from("site_settings").select("value").eq("key", "ticker_text").maybeSingle();
+    const phrases = tickerPhrasesFromText((data && data.value) || TICKER_DEFAULT);
+    inputs.forEach((el, i) => { if (el) el.value = phrases[i] || ""; });
+  } catch (e) { /* gagal muat: kolom tetap kosong */ }
+  refreshPreview();
+  const saveTicker = async (value) => {
+    if (status) status.textContent = "Menyimpan…";
+    try {
+      const { error } = await sb.from("site_settings").upsert({ key: "ticker_text", value });
+      if (error) throw new Error(error.message);
+      applyTickerText(value);
+      return true;
+    } catch (err) {
+      if (status) status.textContent = "❌ " + err.message;
+      return false;
+    }
+  };
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = tickerTextFromPhrases(readPhrases()) || TICKER_DEFAULT;
+    if (await saveTicker(text)) {
+      if (status) status.textContent = "✅ Tersimpan — tulisan berjalan sudah berubah.";
+    }
+  });
+  const resetBtn = $("#ticker-reset");
+  if (resetBtn) resetBtn.addEventListener("click", async () => {
+    const phrases = tickerPhrasesFromText(TICKER_DEFAULT);
+    inputs.forEach((el, i) => { if (el) el.value = phrases[i] || ""; });
+    refreshPreview();
+    if (await saveTicker(TICKER_DEFAULT)) {
+      if (status) status.textContent = "✅ Kembali ke teks bawaan.";
+    }
+  });
+}
+
 // ---------- Gerbang masuk: follow TikTok dulu ----------
 const FOLLOW_KEY = "arv-followed";
 function gateUnlocked(admin) {
@@ -1422,6 +1497,7 @@ function updateGate(admin) {
   });
 
   const session = await initAuth();
+  loadTickerText(); // tidak ditunggu: gagal muat = tetap teks bawaan
   const params = new URLSearchParams(location.search);
   if (params.has("admin")) {
     showAdmin(session);
@@ -2373,7 +2449,7 @@ function tiktokWarningHTML() {
   btn.type = "button";
   btn.className = "hero-play-btn";
   btn.setAttribute("aria-label", "Putar video intro ARV Supply");
-  btn.innerHTML = "<span>▶</span><span class=\"hero-play-label\">PUTAR VIDEO</span>";
+  btn.innerHTML = "<span>▶</span>";
   btn.addEventListener("click", () => {
     video.preload = "auto";
     btn.classList.add("hidden");
