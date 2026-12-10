@@ -1090,7 +1090,12 @@ async function showDownload(id) {
   // di bucket privat paid-files, bukan URL publik langsung).
   const btn = $("#dl-button");
   btn.textContent = "Beli — Rp.0";
-  btn.onclick = () => freeDownload(id, btn);
+  // Bos 10 Des 16:47 WIB: download gratis wajib isi nama + email dulu
+  // (form muncul di bawah tombol, mirip checkout berbayar).
+  btn.onclick = () => {
+    if (typeof window.showFreeForm === "function") window.showFreeForm(id, btn);
+    else freeDownload(id, btn);
+  };
 }
 
 // ---------- Unggah (hanya Friday, pakai token sesi login) ----------
@@ -1557,7 +1562,9 @@ function initCatalogUI() {
 // free-download, tanpa Midtrans dan tanpa pembayaran. Gerbang follow
 // 3 ketukan di pintu masuk TIDAK berubah; tombol ini hanya muncul setelah
 // pengunjung lolos gerbang. Event download tetap dicatat ke site_stats.
-async function freeDownload(fileId, btn) {
+// Bos 10 Des 16:47 WIB: pengunduh wajib isi nama + email dulu (form
+// showFreeForm) — buyer dikirim ke free-download dan disimpan sebagai lead.
+async function freeDownload(fileId, btn, buyer) {
   if (!fileId) return;
   const label = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "Menyiapkan…"; }
@@ -1565,7 +1572,7 @@ async function freeDownload(fileId, btn) {
     const res = await fetch(SUPABASE_URL + "/functions/v1/free-download", {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: fileId }),
+      body: JSON.stringify({ file_id: fileId, buyer_name: buyer ? buyer.buyer_name : undefined, buyer_email: buyer ? buyer.buyer_email : undefined }),
     });
     const dl = await res.json().catch(() => ({}));
     if (!res.ok || !dl.url) throw new Error(dl.error || "gagal");
@@ -2019,6 +2026,72 @@ function tiktokWarningHTML() {
     const letters = s.match(/\p{L}/gu);
     return !!letters && letters.length >= 2;
   }
+  // Validasi email saja (bos 10 Des 16:47 WIB: download gratis wajib isi
+  // nama + email) — pola yang sama dengan cabang email di validContact.
+  function validEmail(v) {
+    const s = String(v || "").trim();
+    if (!s || s.length > 100) return false;
+    return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(s) && s.indexOf("..") < 0;
+  }
+  // ---------- Download GRATIS — wajib isi nama + email dulu ----------
+  // (bos 10 Des 16:47 WIB: "download gratis sekarang mirip sama yang
+  // berbayar, pas di klik download muncul kolom dibawahnya harus ngisi
+  // nama dan email"). Form muncul di bawah tombol (panel yang sama dengan
+  // langkah bayar), tombol Download nonaktif sampai NAMA + EMAIL valid.
+  // Data dikirim ke free-download dan disimpan sebagai lead; unduhan tetap
+  // lewat signed URL 10 menit. Diekspos ke window karena tombol gratis
+  // (#dl-button) dipasang di luar IIFE ini.
+  function showFreeForm(fileId, btn) {
+    if (!fileId) return;
+    showNote(
+      '<div style="text-align:left"><b>Download gratis</b></div>' +
+      '<div class="pay-summary">' +
+      '<div class="pay-row"><span>Produk</span><b>' + escapeHtml(productName()) + '</b></div>' +
+      '<div class="pay-row"><span>Harga</span><b>Rp.0</b></div>' +
+      '</div>' +
+      '<label style="display:block;text-align:left;margin-top:10px"><b>Nama</b> <span style="color:#C0392B">*</span>' +
+      '<input id="free-name" type="text" autocomplete="name" maxlength="100" placeholder="Nama kamu" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
+      '<span id="free-name-hint" style="display:none;color:#C0392B;font-size:12px">Nama minimal 2 huruf, tanpa angka.</span></label>' +
+      '<label style="display:block;text-align:left;margin-top:10px"><b>Email</b> <span style="color:#C0392B">*</span>' +
+      '<input id="free-email" type="email" inputmode="email" autocomplete="email" placeholder="contoh: kamu@email.com" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
+      '<span id="free-email-hint" style="display:none;color:#C0392B;font-size:12px">Isi email yang benar (contoh: kamu@email.com).</span><br>' +
+      '<span class="muted small">Wajib diisi — untuk menghubungimu kalau ada kendala dengan download ini.</span></label>' +
+      tiktokWarningHTML() +
+      '<button class="btn-beli" id="btn-free-download" type="button" style="margin-top:8px" disabled>Download</button>' +
+      '<button class="btn-tutor" id="btn-free-cancel" type="button">Batal</button>'
+    );
+    if (btn) { btn.disabled = true; btn.textContent = "Isi data dulu…"; }
+    const nameEl = document.querySelector("#free-name");
+    const emailEl = document.querySelector("#free-email");
+    const dl = document.querySelector("#btn-free-download");
+    const nameHint = document.querySelector("#free-name-hint");
+    const emailHint = document.querySelector("#free-email-hint");
+    const syncDl = () => {
+      const nameOk = validName(nameEl ? nameEl.value : "");
+      const emailOk = validEmail(emailEl ? emailEl.value : "");
+      if (dl) dl.disabled = !(nameOk && emailOk);
+      if (nameHint) nameHint.style.display = (nameEl && nameEl.value.trim() && !nameOk) ? "block" : "none";
+      if (emailHint) emailHint.style.display = (emailEl && emailEl.value.trim() && !emailOk) ? "block" : "none";
+    };
+    if (nameEl) nameEl.addEventListener("input", syncDl);
+    if (emailEl) {
+      emailEl.addEventListener("input", syncDl);
+      try { emailEl.focus(); } catch (e) {}
+    }
+    if (dl) dl.addEventListener("click", () => {
+      const buyerName = ((document.querySelector("#free-name") || {}).value || "").trim();
+      const buyerEmail = ((document.querySelector("#free-email") || {}).value || "").trim();
+      if (!validName(buyerName) || !validEmail(buyerEmail)) return;
+      note.classList.add("hidden");
+      freeDownload(fileId, btn, { buyer_name: buyerName, buyer_email: buyerEmail });
+    });
+    const cancel = document.querySelector("#btn-free-cancel");
+    if (cancel) cancel.addEventListener("click", () => {
+      note.classList.add("hidden");
+      if (btn) { btn.disabled = false; btn.textContent = "Beli — Rp.0"; }
+    });
+  }
+  window.showFreeForm = showFreeForm;
   // ---------- Langkah 1 — ringkasan order + pilih metode + nama + kontak ----------
   // TIDAK memanggil pay-create. Tombol "Lanjutkan pembelian" nonaktif
   // sampai NAMA + KONTAK keduanya terisi valid (bos 10 Des 10:56 + 11:03 WIB).
