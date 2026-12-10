@@ -1595,6 +1595,8 @@ async function freeDownload(fileId, btn) {
 // tidak langsung bikin order. Koreksi bos 10:55 WIB: langkah (1) BUKAN
 // cuma pilih metode — itu ringkasan order lengkap (nama produk, harga dasar,
 // metode QRIS, keterangan total akhir sudah termasuk kode unik Rp1–200).
+// Contoh dinamis per produk (papan Luna 10 Des, disetujui bos via papan):
+// Rp.{base} + Rp1-200 = Rp.{base+1}-Rp.{base+200} — gaya formatRp situs.
 // Koreksi bos 10:56 WIB: langkah (1) WAJIB ada kolom kontak "Email atau
 // nomor HP" (wajib diisi; tombol Lanjutkan nonaktif sampai valid) —
 // dikirim ke pay-create sebagai buyer_contact.
@@ -1944,23 +1946,26 @@ async function freeDownload(fileId, btn) {
     return (el && el.textContent.trim()) || currentPaidProduct || "Skill";
   }
   // Validasi ringan kontak (bos 10 Des 10:56 WIB): email (ada @ + titik
-  // sesudahnya) ATAU nomor HP 9–15 digit (awalan +/08 opsional; spasi/strip
-  // diabaikan). Satu kolom, terima keduanya.
+  // (bos 10 Des 15:19 WIB: "format yg benar, biar gak ngisi asal-asalan").
+  // Email: pola lengkap user@domain.tld (TLD min 2 huruf, tanpa spasi,
+  // tanpa titik ganda). HP: nomor Indonesia 08xx / 62xx / +62xx.
   function validContact(v) {
     const s = String(v || "").trim();
-    if (!s) return false;
-    if (s.indexOf("@") > 0) {
-      const at = s.indexOf("@");
-      return s.indexOf(".", at) > at + 1 && s.length > at + 2;
+    if (!s || s.length > 100) return false;
+    if (s.indexOf("@") >= 0) {
+      return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(s) && s.indexOf("..") < 0;
     }
-    const digits = s.replace(/[^0-9]/g, "");
-    return digits.length >= 9 && digits.length <= 15;
+    const d = s.replace(/[\s\-.]/g, "");
+    return /^(?:\+?62|0)?8\d{8,11}$/.test(d);
   }
-  // Validasi nama (bos 10 Des 11:03 WIB): teks bebas, wajib diisi
-  // (tidak boleh kosong/spasi saja), maks 100 karakter (maxlength input).
+  // Validasi nama (bos 10 Des 11:03 WIB): wajib diisi, maks 100 karakter.
+  // Format benar (bos 10 Des 15:19 WIB): minimal 2 huruf, tanpa angka.
   function validName(v) {
     const s = String(v || "").trim();
-    return s.length > 0 && s.length <= 100;
+    if (s.length < 2 || s.length > 100) return false;
+    if (/\d/.test(s)) return false;
+    const letters = s.match(/\p{L}/gu);
+    return !!letters && letters.length >= 2;
   }
   // ---------- Langkah 1 — ringkasan order + pilih metode + nama + kontak ----------
   // TIDAK memanggil pay-create. Tombol "Lanjutkan pembelian" nonaktif
@@ -1982,11 +1987,13 @@ async function freeDownload(fileId, btn) {
       '<div style="text-align:left;margin-top:10px"><b>Pilih metode pembayaran</b></div>' +
       methods +
       '<label style="display:block;text-align:left;margin-top:10px"><b>Nama</b> <span style="color:#C0392B">*</span>' +
-      '<input id="buyer-name" type="text" autocomplete="name" maxlength="100" placeholder="Nama kamu" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit"></label>' +
+      '<input id="buyer-name" type="text" autocomplete="name" maxlength="100" placeholder="Nama kamu" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
+      '<span id="buyer-name-hint" style="display:none;color:#C0392B;font-size:12px">Nama minimal 2 huruf, tanpa angka.</span></label>' +
       '<label style="display:block;text-align:left;margin-top:10px"><b>Email atau nomor HP</b> <span style="color:#C0392B">*</span>' +
       '<input id="buyer-contact" type="text" inputmode="text" autocomplete="email" placeholder="contoh: kamu@email.com / 081234567890" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
+      '<span id="buyer-contact-hint" style="display:none;color:#C0392B;font-size:12px">Isi email yang benar (contoh: kamu@email.com) atau nomor HP Indonesia (contoh: 081234567890).</span><br>' +
       '<span class="muted small">Wajib diisi — untuk menghubungimu kalau ada kendala dengan pesananmu.</span></label>' +
-      '<p class="muted small">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
+      '<p class="muted small">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
       '<button class="btn-beli" id="btn-continue-pay" type="button" style="margin-top:8px" disabled>Lanjutkan pembelian</button>' +
       '<button class="btn-tutor" id="btn-cancel-pay" type="button">Batal</button>'
     );
@@ -1995,8 +2002,14 @@ async function freeDownload(fileId, btn) {
     const nameEl = document.querySelector("#buyer-name");
     const contact = document.querySelector("#buyer-contact");
     const cont = document.querySelector("#btn-continue-pay");
+    const nameHint = document.querySelector("#buyer-name-hint");
+    const contactHint = document.querySelector("#buyer-contact-hint");
     const syncContinue = () => {
-      if (cont) cont.disabled = !(validName(nameEl ? nameEl.value : "") && validContact(contact ? contact.value : ""));
+      const nameOk = validName(nameEl ? nameEl.value : "");
+      const contactOk = validContact(contact ? contact.value : "");
+      if (cont) cont.disabled = !(nameOk && contactOk);
+      if (nameHint) nameHint.style.display = (nameEl && nameEl.value.trim() && !nameOk) ? "block" : "none";
+      if (contactHint) contactHint.style.display = (contact && contact.value.trim() && !contactOk) ? "block" : "none";
     };
     if (nameEl) nameEl.addEventListener("input", syncContinue);
     if (contact) {
