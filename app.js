@@ -2025,10 +2025,9 @@ function tiktokWarningHTML() {
   function showPayMethodStep(msg) {
     const product = currentPaidProduct || getFileId();
     if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
-    const methods = PAYMENT_METHODS.map((m, i) =>
-      '<label class="pay-method"><input type="radio" name="pay-method" value="' + m.id + '"' + (i === 0 ? " checked" : "") + '>' +
-      '<span><b>' + escapeHtml(m.name) + '</b><br><span class="muted small">' + escapeHtml(m.desc) + '</span></span></label>'
-    ).join("");
+    // Hanya ada satu metode (QRIS) — tidak ada kartu pilihan radio;
+    // tampilkan logo QRIS kecil + ikon e-wallet + "semua m-banking"
+    // (mockup disetujui bos 10 Des 16:10 WIB, gas live).
     showNote(
       (msg ? '<p style="color:#C0392B;font-weight:700">' + escapeHtml(msg) + '</p>' : "") +
       '<div style="text-align:left"><b>Ringkasan order</b></div>' +
@@ -2036,8 +2035,17 @@ function tiktokWarningHTML() {
         '<div class="pay-row"><span>Produk</span><b>' + escapeHtml(productName()) + '</b></div>' +
         '<div class="pay-row"><span>Harga</span><b>' + formatRp(currentPaidPrice) + '</b></div>' +
       '</div>' +
-      '<div style="text-align:left;margin-top:10px"><b>Pilih metode pembayaran</b></div>' +
-      methods +
+      '<div style="text-align:left;margin-top:10px"><b>Metode pembayaran</b></div>' +
+      '<div class="pay-method-new">' +
+      '<img src="assets/pay/qris.png" alt="QRIS" class="pay-qris-logo">' +
+      '<span class="pay-wallets">' +
+      '<img src="assets/pay/dana.png" alt="DANA">' +
+      '<img src="assets/pay/gopay.png" alt="GoPay">' +
+      '<img src="assets/pay/ovo.png" alt="OVO">' +
+      '<img src="assets/pay/shopeepay.png" alt="ShopeePay">' +
+      '<span>semua m-banking</span>' +
+      '</span>' +
+      '</div>' +
       '<label style="display:block;text-align:left;margin-top:10px"><b>Nama</b> <span style="color:#C0392B">*</span>' +
       '<input id="buyer-name" type="text" autocomplete="name" maxlength="100" placeholder="Nama kamu" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
       '<span id="buyer-name-hint" style="display:none;color:#C0392B;font-size:12px">Nama minimal 2 huruf, tanpa angka.</span></label>' +
@@ -2051,7 +2059,7 @@ function tiktokWarningHTML() {
       '<button class="btn-tutor" id="btn-cancel-pay" type="button">Batal</button>'
     );
     btn.disabled = true;
-    btn.textContent = "Pilih metode pembayaran…";
+    btn.textContent = "Isi data pembelian…";
     const nameEl = document.querySelector("#buyer-name");
     const contact = document.querySelector("#buyer-contact");
     const cont = document.querySelector("#btn-continue-pay");
@@ -2081,8 +2089,6 @@ function tiktokWarningHTML() {
   // sebagai buyer_name + buyer_contact (keduanya wajib di server;
   // tanpa/salah satu tidak valid -> pay-create 400).
   async function startArvBuy() {
-    const method = (document.querySelector('input[name="pay-method"]:checked') || {}).value || "qris";
-    if (method !== "qris") { showPayMethodStep("Metode ini belum tersedia."); return; }
     const buyerName = ((document.querySelector("#buyer-name") || {}).value || "").trim();
     const contact = ((document.querySelector("#buyer-contact") || {}).value || "").trim();
     if (!validName(buyerName) || !validContact(contact)) {
