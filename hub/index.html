@@ -6,136 +6,50 @@
 <title>ARV SUPPLY — Link</title>
 <meta name="description" content="ARV SUPPLY — skill edit video. Buka katalog, tutorial gratis, dan chat admin.">
 <style>
-  @font-face {
-    font-family: "Bangers";
-    src: url("../assets/comic/fonts/CarterOne.ttf") format("truetype");
-    font-display: swap;
-  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { min-height: 100%; }
   body {
     font-family: "Comic Neue", "Comic Sans MS", system-ui, sans-serif;
-    background: linear-gradient(180deg, #0B2A4A 0%, #081F38 100%);
+    background-color: #0B2A4A;
+    /* Navy poster + halftone halus seperti desain aslinya */
+    background-image:
+      radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.4px),
+      linear-gradient(180deg, #0B2A4A 0%, #081F38 100%);
+    background-size: 14px 14px, 100% 100%;
     color: #F5E9C8;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 44px 20px 28px;
-    position: relative;
+    padding: 28px 16px 32px;
     overflow-x: hidden;
   }
-  body::after {
-    content: "";
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    height: 120px;
-    background: url("../assets/comic/city_skyline.svg") bottom center / cover no-repeat;
-    opacity: .35;
-    pointer-events: none;
-  }
-  .wrap { width: 100%; max-width: 420px; position: relative; z-index: 1; text-align: center; }
-  .logo {
-    font-family: "Bangers", "Arial Black", sans-serif;
-    font-size: 52px;
-    line-height: 1;
-    color: #FFC81A;
-    letter-spacing: 2px;
-    text-shadow: 3px 3px 0 #081F38, 6px 6px 0 rgba(0,0,0,.35);
-  }
-  .logo span { color: #fff; }
-  /* Gelembung komik: balon percakapan putih dengan ekor */
-  .bubble {
-    position: relative;
-    background: #fff;
-    color: #0B2A4A;
-    border: 3px solid #081F38;
-    border-radius: 22px;
-    box-shadow: 5px 5px 0 rgba(0,0,0,.45);
-  }
-  .bubble::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -13px;
-    width: 22px;
-    height: 22px;
-    margin-left: -11px;
-    background: #fff;
-    border-right: 3px solid #081F38;
-    border-bottom: 3px solid #081F38;
-    transform: rotate(45deg) skew(12deg, 12deg);
-  }
-  .tag {
-    margin: 18px auto 0;
-    display: inline-block;
-    padding: 12px 18px;
-    font-size: 15px;
-    font-weight: 700;
-  }
-  .tag b { color: #E8590C; }
-  .btns { margin-top: 34px; display: flex; flex-direction: column; gap: 26px; }
-  a.btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    position: relative;
-    text-decoration: none;
-    font-family: "Bangers", "Arial Black", sans-serif;
-    font-size: 24px;
-    letter-spacing: 1px;
-    padding: 14px 18px;
-    border-radius: 26px;
-    border: 3px solid #081F38;
-    box-shadow: 5px 5px 0 rgba(0,0,0,.45);
-    transition: transform .08s ease, box-shadow .08s ease;
-  }
-  a.btn img.cat {
-    height: 88px;
-    width: auto;
-    filter: drop-shadow(2px 3px 0 rgba(0,0,0,.25));
-  }
-  a.btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 rgba(0,0,0,.45); }
-  /* Ekor gelembung tiap tombol, selang-seling kiri-kanan kayak lagi ngobrol */
-  a.btn::after {
-    content: "";
-    position: absolute;
-    bottom: -13px;
-    width: 22px;
-    height: 22px;
-    border-right: 3px solid #081F38;
-    border-bottom: 3px solid #081F38;
-    transform: rotate(45deg) skew(12deg, 12deg);
-  }
-  a.btn:nth-child(odd)::after { left: 30px; }
-  a.btn:nth-child(even)::after { right: 30px; left: auto; }
-  a.btn small {
+  .wrap { width: 100%; max-width: 420px; text-align: center; }
+  img { display: block; max-width: 100%; height: auto; }
+  .logo { width: 100%; margin: 0 auto; }
+  .tagline { width: 92%; margin: 10px auto 0; }
+  .panels { margin-top: 22px; display: flex; flex-direction: column; gap: 20px; }
+  a.panel {
     display: block;
-    font-family: "Comic Neue", "Comic Sans MS", system-ui, sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0;
-    margin-top: 3px;
-    opacity: .85;
+    border-radius: 18px;
+    text-decoration: none;
+    box-shadow: 0 6px 0 rgba(0,0,0,.35);
+    transition: transform .08s ease, box-shadow .08s ease;
+    -webkit-tap-highlight-color: transparent;
   }
-  .btn-yellow { background: #FFC81A; color: #081F38; }
-  .btn-yellow::after { background: #FFC81A; }
-  .btn-cream { background: #F5E9C8; color: #0B2A4A; }
-  .btn-cream::after { background: #F5E9C8; }
-  .btn-white { background: #ffffff; color: #0B2A4A; }
-  .btn-white::after { background: #ffffff; }
-  .foot { margin-top: 34px; font-size: 12px; color: #B9C8DC; line-height: 1.6; }
+  a.panel:active { transform: translateY(3px) scale(.985); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  a.panel img { width: 100%; border-radius: 18px; }
+  .foot { margin-top: 28px; font-size: 12px; color: #B9C8DC; line-height: 1.6; }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="logo">ARV <span>SUPPLY</span></div>
-    <div class="bubble tag">Skill edit video &bull; harga mulai <b>Rp0</b></div>
-    <div class="btns">
-      <a class="btn btn-yellow" href="/"><img class="cat" src="../assets/comic/cat-katalog.png" alt="Kucing katalog"><span>BUKA KATALOG ARV</span><small>Lihat semua skill — gratis &amp; berbayar</small></a>
-      <a class="btn btn-cream" href="https://vt.tiktok.com/ZS95gDautNYTN-r7SmZ/"><img class="cat" src="../assets/comic/cat-tutorial.png" alt="Kucing tutorial"><span>TUTORIAL GRATIS</span><small>Playlist cara pakai skill, 4 video</small></a>
-      <a class="btn btn-white" href="https://www.tiktok.com/@arvsupply"><img class="cat" src="../assets/comic/cat-chat.png" alt="Kucing chat admin"><span>CHAT ADMIN</span><small>Tanya-tanya dulu boleh banget</small></a>
-    </div>
+    <img class="logo" src="img/logo.webp" width="832" height="340" alt="ARV SUPPLY">
+    <img class="tagline" src="img/tagline.webp" width="697" height="133" alt="Skill edit video, harga mulai Rp0">
+    <nav class="panels" aria-label="Tautan ARV SUPPLY">
+      <a class="panel" href="/"><img src="img/panel-katalog.webp" width="833" height="452" alt="Buka katalog ARV — lihat semua skill, gratis dan berbayar"></a>
+      <a class="panel" href="https://vt.tiktok.com/ZS95gDautNYTN-r7SmZ/"><img src="img/panel-tutorial.webp" width="833" height="417" alt="Tutorial gratis — playlist cara pakai skill, 4 video"></a>
+      <a class="panel" href="https://tiktok.com/@arvsupply"><img src="img/panel-chat.webp" width="833" height="402" alt="Chat admin — tanya-tanya dulu boleh banget"></a>
+    </nav>
     <p class="foot">ARV SUPPLY &bull; Kab. Sampang, Jawa Timur<br>Skill dikirim otomatis setelah bayar.</p>
   </div>
 </body>
