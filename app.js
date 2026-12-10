@@ -1923,11 +1923,18 @@ function tiktokWarningHTML() {
     // panduan scan 1 HP ala gambar Telegram bos (SS QR → upload dari
     // galeri di aplikasi pembayaran). Tombol "Buka Halaman Bayar" Lunasi
     // TIDAK ADA lagi — pay-create tidak mengembalikan checkout_url.
+    // Diperbesar 10 Des 18:30 WIB (mockup Total QRIS disetujui bos):
+    // total BESAR persis di atas QR + rincian kode unik + peringatan
+    // jangan dibulatkan; di bawah QR ada logo QRIS + "Bayar pakai QRIS" besar.
     const base = Number(data.base_amount) || currentPaidPrice;
     const uniq = Number(data.amount) - base;
     showNote(
-      '<div style="text-align:center;font-size:22px;font-weight:900">Total bayar: ' + formatRp(data.amount) + '</div>' +
-      '<div class="muted small" style="text-align:center">Harga skill ' + formatRp(base) + ' + kode unik ' + formatRp(uniq) + '. Kode unik ini penanda orderanmu — biar pembayaranmu langsung kehitung otomatis.</div>' +
+      '<div style="text-align:center">' +
+      '<div style="font-size:38px;font-weight:900;line-height:1.1">Total : ' + formatRp(data.amount) + '</div>' +
+      '<div style="font-size:17px;font-weight:700;margin-top:4px">(' + formatRp(base) + ' + kode unik ' + formatRp(uniq) + ')</div>' +
+      '<div style="font-size:14px;font-weight:700;color:#b3261e;margin-top:2px">Bayar persis, jangan dibulatkan</div>' +
+      '</div>' +
+      '<div class="muted small" style="text-align:center">Kode unik ini penanda orderanmu — biar pembayaranmu langsung kehitung otomatis.</div>' +
       '<div style="text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0">' +
       '🟢 <b>Cara Scan QRIS pakai 1 HP:</b><br>' +
       '👉 Screenshot (SS) QR di bawah ini<br>' +
@@ -1936,6 +1943,10 @@ function tiktokWarningHTML() {
       '✅ <b>Bisa pakai semua jenis m-banking / E-wallet</b>' +
       '</div>' +
       '<div id="arv-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0;min-width:240px;min-height:240px;display:flex;align-items:center;justify-content:center">Memuat QR…</div>' +
+      '<div style="text-align:center;margin:12px 0 4px">' +
+      '<img src="assets/pay/qris.png" alt="QRIS" style="width:110px;max-width:40vw;height:auto;display:block;margin:0 auto 6px">' +
+      '<div style="font-size:24px;font-weight:900">Bayar pakai QRIS</div>' +
+      '</div>' +
       '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.'
     );
     // QR digambar sendiri dari qris_payload pakai lib qrcode-generator
