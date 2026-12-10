@@ -1944,7 +1944,7 @@ function tiktokWarningHTML() {
       '</div>' +
       '<div id="arv-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0;min-width:240px;min-height:240px;display:flex;align-items:center;justify-content:center">Memuat QR…</div>' +
       '<div style="text-align:center;margin:12px 0 4px">' +
-      '<img src="assets/pay/qris.png" alt="QRIS" style="width:110px;max-width:40vw;height:auto;display:block;margin:0 auto 6px">' +
+      '<img src="/assets/pay/qris.png" alt="QRIS" style="width:110px;max-width:40vw;height:auto;display:block;margin:0 auto 6px">' +
       '<div style="font-size:24px;font-weight:900">Bayar pakai QRIS</div>' +
       '</div>' +
       '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.'
@@ -2124,7 +2124,7 @@ function tiktokWarningHTML() {
       '</div>' +
       '<div style="text-align:left;margin-top:10px"><b>Metode pembayaran</b></div>' +
       '<div class="pay-method-new">' +
-      '<img src="assets/pay/qris.png" alt="QRIS" class="pay-qris-logo">' +
+      '<img src="/assets/pay/qris.png" alt="QRIS" class="pay-qris-logo">' +
       '<span class="pay-wallets">' +
       '<img src="assets/pay/dana.png" alt="DANA">' +
       '<img src="assets/pay/gopay.png" alt="GoPay">' +
