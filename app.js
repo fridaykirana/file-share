@@ -2449,7 +2449,7 @@ function tiktokWarningHTML() {
   btn.type = "button";
   btn.className = "hero-play-btn";
   btn.setAttribute("aria-label", "Putar video intro ARV Supply");
-  btn.innerHTML = "<span>▶</span><span class=\"hero-play-label\">PUTAR VIDEO</span>";
+  btn.innerHTML = "<span>▶</span>";
   btn.addEventListener("click", () => {
     video.preload = "auto";
     btn.classList.add("hidden");

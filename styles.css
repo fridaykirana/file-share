@@ -112,9 +112,9 @@ html { scroll-behavior: smooth; }
   background: none; border: 0; padding: 0; cursor: pointer;
 }
 .hero-play-btn > span:first-child {
-  display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%;
-  background: var(--gold); color: var(--ink); font-size: 30px; line-height: 1;
-  border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--gold); color: var(--ink); font-size: 20px; line-height: 1;
+  border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
 }
 /* Sembunyikan tombol play setelah diketuk (initHeroLite menambah class hidden).
    WAJIB selektor gabungan: .hero-play-btn sendiri display:flex (spesifikasi sama
@@ -122,12 +122,6 @@ html { scroll-behavior: smooth; }
    penyebab bug tombol tidak hilang, bos 2026-12-09). Pola sama seperti
    .skill-card.hidden / .upload-form.hidden. */
 .hero-play-btn.hidden { display: none; }
-.hero-play-btn .hero-play-label {
-  font-family: "Bangers", "Comic Neue", cursive; font-size: 18px; letter-spacing: .08em;
-  color: var(--ink); background: var(--paper);
-  padding: 3px 12px; border: 3px solid var(--ink); border-radius: 10px;
-  box-shadow: 3px 3px 0 var(--ink); transform: rotate(-2deg);
-}
 /* Tombol komik di atas video — awalan .hero-panel supaya menang atas aturan
    .btn-tutor (display:block; width:100%; font 14px) */
 .hero-panel a.hero-btn {
