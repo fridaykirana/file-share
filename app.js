@@ -1603,16 +1603,68 @@ async function freeDownload(fileId, btn) {
 // Koreksi bos 11:03 WIB ("Masa nomor doang, namanya juga dong"): langkah
 // (1) juga WAJIB ada kolom "Nama" pembeli — dikirim sebagai buyer_name.
 // Tombol Lanjutkan nonaktif sampai NAMA + KONTAK keduanya valid.
+// ---------- Peringatan browser TikTok (bos 10 Des 15:28 WIB) ----------
+// Browser dalam aplikasi TikTok TIDAK BISA mengunduh file — pembeli yang
+// bayar dari browser TikTok bisa kehilangan file (sudah bayar, file tidak
+// ke-download). Karena itu: deteksi UA TikTok -> tampilkan banner
+// peringatan yang jelas di atas halaman + di langkah bayar + di layar
+// sukses bayar. Pembelian TIDAK diblokir — hanya peringatan.
+// Berlaku untuk seluruh toko (gratis + berbayar), bukan cuma checkout.
+function isTikTokUA(ua) {
+  const s = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  return /TikTok|musical_ly|Bytedance/i.test(s || "");
+}
+function isAndroidUA(ua) {
+  const s = ua || (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  return /Android/i.test(s || "");
+}
+function tiktokIntentUrl() {
+  try {
+    return "intent://" + location.host + location.pathname + location.search +
+      "#Intent;scheme=https;package=com.android.chrome;end";
+  } catch (e) { return ""; }
+}
+function escAttr(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+}
+// HTML peringatan TikTok (string kosong bila bukan UA TikTok).
+function tiktokWarningHTML() {
+  if (!isTikTokUA()) return "";
+  const action = isAndroidUA()
+    ? '<a class="btn-beli" href="' + escAttr(tiktokIntentUrl()) + '" style="display:inline-block;margin-top:8px">Buka di Chrome</a>'
+    : '<div style="margin-top:6px">Ketuk titik tiga di pojok kanan atas, lalu pilih <b>Buka di browser</b>.</div>';
+  return '<div style="background:#FFF3CD;border:2px solid #B7791F;border-radius:12px;padding:12px;margin:10px 0;text-align:left">' +
+    '⚠️ <b>Kamu membuka dari aplikasi TikTok.</b><br>' +
+    'Browser TikTok tidak bisa mengunduh file. Sebelum bayar, buka toko ini di browser HP kamu (Chrome/Safari) supaya filenya bisa di-download.' +
+    action + '</div>';
+}
+// Banner atas halaman (seluruh toko). Dijalankan sekali saat app.js dimuat
+// (script di akhir body, DOM sudah siap). Sticky + z-index di atas entry
+// gate (z-index 100) supaya langsung terlihat.
+(function showTikTokBanner() {
+  if (!isTikTokUA()) return;
+  try {
+    const holder = document.createElement("div");
+    holder.innerHTML = tiktokWarningHTML();
+    const banner = holder.firstChild;
+    if (!banner) return;
+    banner.style.position = "sticky";
+    banner.style.top = "0";
+    banner.style.zIndex = "9999";
+    banner.style.margin = "0";
+    document.body.insertBefore(banner, document.body.firstChild);
+  } catch (e) {}
+})();
+
 // Jalur lama Lunasi (lunasi-create-payment) SUDAH TIDAK dipakai — diganti
 // ARV Finance. Jalur lama Midtrans (create-payment + Snap) TIDAK dipakai
 // lagi, tapi kodenya disimpan di startMidtransBuy() sebagai cadangan —
 // jangan hapus.
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
-  // Endpoint ARV Finance masih di project STAGING (backup). Saat go-live,
-  // ganti SATU konstanta ARV_FN (+ ARV_ANON_KEY) ke project live.
-  const ARV_FN = "https://vhtbqlzqmrvsnvvbvjoa.supabase.co/functions/v1/";
-  const ARV_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZodGJxbHpxbXJ2c252dmJ2am9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTQ3NjUsImV4cCI6MjExMjMzMDc2NX0.Y6rmPMLiiXLyc4X8R1dUpMUVVMjzENqwr_DyEssmeuE"; // anon key PUBLIK project backup
+  // Endpoint ARV Finance LIVE (project file-share). Go-live 10 Des 2026.
+  const ARV_FN = "https://ekqkzxsamvstdxmxqrsf.supabase.co/functions/v1/";
+  const ARV_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE"; // anon key PUBLIK project live
   // Metode pembayaran (saat ini hanya QRIS). Tambah metode baru = tambah
   // entri di sini + tangani id-nya di startArvBuy.
   const PAYMENT_METHODS = [
@@ -1702,7 +1754,7 @@ async function freeDownload(fileId, btn) {
     });
     return res.json().catch(() => ({}));
   }
-  // Sama seperti api(), tapi ke endpoint ARV Finance (staging). Dipakai
+  // Sama seperti api(), tapi ke endpoint ARV Finance (live). Dipakai
   // seluruh alur beli ARV (pay-create, check-order, paid-download).
   async function apiArv(path, opts) {
     const res = await fetch(ARV_FN + path, {
@@ -1764,7 +1816,7 @@ async function freeDownload(fileId, btn) {
           // Pakai expires_at dari server kalau ada: link hasil refresh atau
           // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
           const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
-          showNote('Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
+          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
           // Rayakan HANYA saat verifikasi langsung (celebrate=true); refresh/pulih tidak.
           if (celebrate) {
             note.classList.add("pop-in");
@@ -1994,6 +2046,7 @@ async function freeDownload(fileId, btn) {
       '<span id="buyer-contact-hint" style="display:none;color:#C0392B;font-size:12px">Isi email yang benar (contoh: kamu@email.com) atau nomor HP Indonesia (contoh: 081234567890).</span><br>' +
       '<span class="muted small">Wajib diisi — untuk menghubungimu kalau ada kendala dengan pesananmu.</span></label>' +
       '<p class="muted small">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
+      tiktokWarningHTML() +
       '<button class="btn-beli" id="btn-continue-pay" type="button" style="margin-top:8px" disabled>Lanjutkan pembelian</button>' +
       '<button class="btn-tutor" id="btn-cancel-pay" type="button">Batal</button>'
     );
@@ -2156,7 +2209,7 @@ async function freeDownload(fileId, btn) {
     btn.disabled = true;
     btn.textContent = "Memeriksa pembayaran…";
     // ?order_id= warisan Midtrans dicek ke live; order tersimpan (ARV)
-    // dicek ke staging.
+    // dicek ke live juga.
     restorePendingOrder(toCheck, pageProduct || currentPaidProduct, retOrder ? api : apiArv);
   }
 })();
