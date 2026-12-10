@@ -361,6 +361,17 @@ html { scroll-behavior: smooth; }
 .pay-method { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; text-align: left; }
 .pay-method input { margin-top: 4px; accent-color: var(--navy); }
 .pay-method:has(input:checked) { background: var(--cream); box-shadow: 3px 3px 0 var(--ink); }
+/* Metode bayar baru (mockup disetujui bos 10 Des 16:10 WIB, gas live):
+   hanya QRIS — logo kecil + ikon e-wallet, tanpa kartu pilihan, bukan tombol. */
+.pay-method-new { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; margin: 8px 0; text-align: left; }
+.pay-method-new .pay-qris-logo { height: 26px; width: auto; flex: none; }
+.pay-wallets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pay-wallets img { height: 16px; width: auto; }
+.pay-wallets span { font-size: 12px; color: #44403a; }
+/* Perbaikan kontras (bos 10 Des 15:49 WIB): .muted global ditimpa jadi
+   biru pucat #B9C8DC untuk latar gelap — di panel bayar yang terang
+   teks bantuan harus gelap supaya terbaca. */
+.paid-note .muted { color: #5c5648; }
 #btn-continue-pay:disabled { cursor: not-allowed; }
 #buyer-contact:focus, #buyer-name:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
 /* Tombol download besar — ganti link teks kecil di paid-note (bos 2026-12-09 19:29 WIB).
