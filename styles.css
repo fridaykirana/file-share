@@ -152,7 +152,7 @@ html { scroll-behavior: smooth; }
 .button-light:active { transform: translate(3px, 3px); box-shadow: none; }
 
 /* Pita berjalan gaya komik */
-.ticker { background: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); overflow: hidden; margin-top: 8px; }
+.ticker { background: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); overflow: hidden; margin-top: 0; }
 .ticker-track { display: flex; width: max-content; animation: ticker-move 28s linear infinite; }
 .ticker-track span { font-family: "Bangers", "Comic Neue", cursive; font-size: 32px; letter-spacing: .08em; color: var(--gold); white-space: nowrap; padding: 4px 0; }
 @keyframes ticker-move { to { transform: translateX(-50%); } }
