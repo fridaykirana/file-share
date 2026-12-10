@@ -1684,7 +1684,7 @@ function tiktokWarningHTML() {
   const note = document.querySelector("#paid-note");
   if (!btn) return;
   const POLL_MS = 3000;
-  const POLL_MAX = 600; // 30 menit, sama dengan masa berlaku QRIS ARV Finance
+  const POLL_MAX = 300; // 15 menit, sama dengan masa berlaku QRIS ARV Finance
   let payIv = null; // interval hitung mundur bayar QRIS ARV Finance
 
   function showNote(html) {
@@ -1715,7 +1715,7 @@ function tiktokWarningHTML() {
     iv = setInterval(tick, 1000);
     return iv;
   }
-  // Hitung mundur bayar QRIS ARV Finance dari expires_at server (30 menit).
+  // Hitung mundur bayar QRIS ARV Finance dari expires_at server (15 menit).
   // Pola sama seperti startDlCountdown: cek elemen tiap detik, berhenti
   // sendiri kalau elemennya sudah tidak ada (note diganti note lain).
   function startPayCountdown(expiresAt) {
@@ -1736,7 +1736,7 @@ function tiktokWarningHTML() {
   // langkah 1 ringkasan order, BUKAN langsung bikin order). Dipakai poll()
   // saat pembayaran expired/cancelled/gagal dan saat waktu cek habis.
   function showRetryNote(html) {
-    showNote(html + '<br><button class="btn-beli" id="btn-retry-pay" type="button" style="margin-top:8px">🔄 Buat pembayaran baru</button>');
+    showNote(html + '<br><button class="btn-beli" id="btn-retry-pay" type="button" style="margin-top:8px">🔄 Buat pembayaran baru</button><br><div style="text-align:center;margin-top:10px">Pembelianmu bermasalah? <a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener">💬 DM kita ya</a></div>');
     const rb = document.querySelector("#btn-retry-pay");
     if (rb) rb.addEventListener("click", () => { showPayMethodStep(); });
   }
@@ -1912,7 +1912,7 @@ function tiktokWarningHTML() {
   }
   // Gambar note QRIS dari data pay-create — dipakai saat lanjutkan
   // pembelian DAN saat pulih habis refresh. Countdown lanjut dari
-  // expires_at yang tersimpan, bukan mulai lagi dari 30:00.
+  // expires_at yang tersimpan, bukan mulai lagi dari 15:00.
   function showArvQr(data) {
     // Nominal PERSIS dari server (harga + kode unik) — pembeli WAJIB bayar
     // segitu, bukan harga katalog. Kode unik yang membuat ARV Finance bisa
@@ -1947,7 +1947,8 @@ function tiktokWarningHTML() {
       '<img src="/assets/pay/qris.png" alt="QRIS" style="width:110px;max-width:40vw;height:auto;display:block;margin:0 auto 6px">' +
       '<div style="font-size:24px;font-weight:900">Bayar pakai QRIS</div>' +
       '</div>' +
-      '⏱ Bayar sebelum <b id="pay-countdown">30:00</b> — setelah bayar, link download muncul otomatis di sini.'
+      '⏱ Bayar sebelum <b id="pay-countdown">15:00</b> — setelah bayar, link download muncul otomatis di sini.' +
+      '<div style="text-align:center;margin-top:14px">Pembelianmu bermasalah?<br><a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener" class="btn-beli" style="display:inline-block;text-decoration:none;margin-top:6px">💬 DM kita ya</a></div>'
     );
     // QR digambar sendiri dari qris_payload pakai lib qrcode-generator
     // (lokal, /qrcode.min.js, dimuat malas). pay-create tidak memberi
