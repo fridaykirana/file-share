@@ -152,9 +152,9 @@ html { scroll-behavior: smooth; }
 .button-light:active { transform: translate(3px, 3px); box-shadow: none; }
 
 /* Pita berjalan gaya komik */
-.ticker { background: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); overflow: hidden; margin-top: 28px; }
-.ticker-track { display: flex; width: max-content; animation: ticker-move 22s linear infinite; }
-.ticker-track span { font-family: "Bangers", "Comic Neue", cursive; font-size: 26px; letter-spacing: .08em; color: var(--gold); white-space: nowrap; padding: 8px 0; }
+.ticker { background: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); overflow: hidden; margin-top: 8px; }
+.ticker-track { display: flex; width: max-content; animation: ticker-move 28s linear infinite; }
+.ticker-track span { font-family: "Bangers", "Comic Neue", cursive; font-size: 32px; letter-spacing: .08em; color: var(--gold); white-space: nowrap; padding: 4px 0; }
 @keyframes ticker-move { to { transform: translateX(-50%); } }
 
 /* Onomatopoeia + burst dekorasi (improvisasi, bukan dari ZIP) */
@@ -621,7 +621,7 @@ body.detail-mode .contact-band { display: none; }
   .tutorial-block { padding: 32px 18px; }
   .deco-pow { width: 64px; right: 8px; top: -18px; }
   .ono-zoom { font-size: 32px; right: 12px; top: 10px; }
-  .ticker-track span { font-size: 20px; }
+  .ticker-track span { font-size: 26px; }
   .deco-boom { width: 76px; top: -30px; right: 16px; }
   .deco-crash { width: 84px; bottom: -24px; right: 12px; }
   .gate-mascot { width: 76px; top: -30px; right: -12px; }
@@ -754,7 +754,7 @@ h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
 .product-name { font-size: 17px; }
 .product-price { font-size: 19px; }
 .product-price s { font-size: 12px; }
-.ticker-track span { font-size: 20px; }
+.ticker-track span { font-size: 26px; }
 .skill-card { box-shadow: 4px 4px 0 var(--ink); }
 .skill-card:nth-child(3n+1) { box-shadow: 4px 4px 0 var(--red); }
 .skill-card:nth-child(3n+2) { box-shadow: 4px 4px 0 var(--navy); }
@@ -769,7 +769,7 @@ h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
   .skill-card.is-bestseller::before { font-size: 11px; }
   .product-name { font-size: 16px; }
   .product-price { font-size: 15px; }
-  .ticker-track span { font-size: 16px; }
+  .ticker-track span { font-size: 22px; }
 }
 /* ===== REDESIGN 2026-12-09 (disetujui bos) 5 — kotak info kartu lebih padat (deskripsi TETAP sembunyi di HP) ===== */
 .product-info { padding: 8px 12px 10px; }
