@@ -565,8 +565,8 @@ function openEditForm(rowEl, row) {
   if (!slot) return;
   const points = (row.points || []).join("\n");
   const priceFields = row.is_paid
-    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" value="' + (row.price || "") + '"></label>' +
-      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" value="' + (row.strike_price || "") + '"></label>'
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="100" value="' + (row.price || "") + '"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="100" value="' + (row.strike_price || "") + '"></label>'
     : "";
   slot.innerHTML =
     '<form class="admin-edit">' +
@@ -743,8 +743,8 @@ function openToggleForm(rowEl, row) {
   if (!slot) return;
   const toPaid = !row.is_paid;
   const body = toPaid
-    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="500" placeholder="cth: 5000"></label>' +
-      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="500" placeholder="cth: 25000"></label>'
+    ? '<label>Harga tayang (Rp) *<input type="number" data-f="price" step="100" placeholder="cth: 5000"></label>' +
+      '<label>Harga coret (Rp) — opsional<input type="number" data-f="strike" step="100" placeholder="cth: 25000"></label>'
     : '<p style="font-weight:700">Jadikan skill ini GRATIS? Pengunjung bisa mengunduhnya lewat tombol Beli — Rp.0 (tanpa bayar).</p>';
   const submitLabel = toPaid ? "Jadikan Berbayar" : "Ya, jadikan gratis";
   slot.innerHTML =
