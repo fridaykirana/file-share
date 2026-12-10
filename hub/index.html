@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ARV SUPPLY — Link</title>
+<meta name="description" content="ARV SUPPLY — Buka katalog, tutorial gratis, dan chat admin.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Comic Neue", "Comic Sans MS", system-ui, sans-serif;
+    background-color: #0B2A4A;
+    /* Navy poster + halftone halus seperti desain aslinya */
+    background-image:
+      radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.4px),
+      linear-gradient(180deg, #0B2A4A 0%, #081F38 100%);
+    background-size: 14px 14px, 100% 100%;
+    color: #F5E9C8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 32px;
+    overflow-x: hidden;
+  }
+  .wrap { width: 100%; max-width: 420px; text-align: center; }
+  img { display: block; max-width: 100%; height: auto; }
+  .logo { width: 100%; margin: 0 auto; }
+  .panels { margin-top: 22px; display: flex; flex-direction: column; gap: 20px; }
+  a.panel {
+    display: block;
+    border-radius: 18px;
+    text-decoration: none;
+    box-shadow: 0 6px 0 rgba(0,0,0,.35);
+    transition: transform .08s ease, box-shadow .08s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a.panel:active { transform: translateY(3px) scale(.985); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  a.panel img { width: 100%; border-radius: 18px; }
+  .foot { margin-top: 28px; font-size: 12px; color: #B9C8DC; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <img class="logo" src="/hub/img/logo.webp" width="832" height="340" alt="ARV SUPPLY">
+    <nav class="panels" aria-label="Tautan ARV SUPPLY">
+      <a class="panel" href="/"><img src="/hub/img/panel-katalog.webp" width="833" height="452" alt="Buka katalog ARV — lihat semua skill, gratis dan berbayar"></a>
+      <a class="panel" href="https://vt.tiktok.com/ZS95gDautNYTN-r7SmZ/"><img src="/hub/img/panel-tutorial.webp" width="833" height="417" alt="Tutorial gratis — playlist cara pakai skill, 4 video"></a>
+      <a class="panel" href="https://tiktok.com/@arvsupply"><img src="/hub/img/panel-chat.webp" width="833" height="402" alt="Chat admin — tanya-tanya dulu boleh banget"></a>
+    </nav>
+    <p class="foot">ARV SUPPLY</p>
+  </div>
+</body>
+</html>
