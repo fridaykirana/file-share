@@ -2083,6 +2083,9 @@ function tiktokWarningHTML() {
       const buyerEmail = ((document.querySelector("#free-email") || {}).value || "").trim();
       if (!validName(buyerName) || !validEmail(buyerEmail)) return;
       note.classList.add("hidden");
+      // Kembalikan teks tombol dulu supaya freeDownload menyimpan label
+      // yang benar ("Beli — Rp.0") dan mengembalikannya setelah unduhan.
+      if (btn) btn.textContent = "Beli — Rp.0";
       freeDownload(fileId, btn, { buyer_name: buyerName, buyer_email: buyerEmail });
     });
     const cancel = document.querySelector("#btn-free-cancel");

@@ -61,8 +61,13 @@
   <div id="dl-paid" class="hidden">
     <p class="detail-price" id="detail-price"></p>
     <button class="btn-beli" id="btn-beli" type="button">Beli — Rp.5000</button>
-    <p class="paid-note hidden" id="paid-note"></p>
+    <p class="muted small" id="paid-hint" hidden></p>
   </div>
+  <!-- #paid-note di luar #dl-paid (bos 10 Des 16:59 WIB): panel catatan dipakai
+       BERSAMA oleh checkout berbayar DAN form download gratis. Sebelumnya ia
+       di dalam #dl-paid yang disembunyikan untuk produk gratis, sehingga
+       form gratis terisi tapi tidak pernah terlihat. -->
+  <p class="paid-note hidden" id="paid-note"></p>
   <a class="btn-tutor" id="dl-tutor" href="/#tutorial">▶ Lihat Tutorial</a>
 </section>
 
