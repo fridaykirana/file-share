@@ -840,13 +840,13 @@ h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
 body.detail-mode #bundle-slider { display: none; }
 
 /* Media bundle: timer transparan + gembok + burst menempel di atas gambar.
-   Ukuran kartu TIDAK diubah (perintah bos 14:01 WIB); kipas di-crop ke
-   bagian bawah poster supaya MEMENUHI thumbnail,
-   tidak tenggelam kecil di dasar area navy kosong. */
+   Ukuran kartu TIDAK diubah (perintah bos 14:01 WIB). Aset kipas rasio
+   4:3 sama dengan thumbnail: tampil utuh tanpa crop paksa, 4 kartu mini
+   sama ukuran dan berbingkai penuh. */
 .bundle-media { background: var(--navy); }
 .bundle-media video {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 92%; z-index: 1;
+  object-fit: cover; object-position: 50% 50%; z-index: 1;
 }
 .bundle-veil {
   position: absolute; inset: 0; z-index: 5; pointer-events: none;
@@ -937,14 +937,19 @@ body.detail-mode #bundle-slider { display: none; }
   line-height: 1; padding: 6px 11px; border: 2.5px solid var(--ink); border-radius: 999px;
   box-shadow: 2.5px 2.5px 0 var(--ink); overflow: visible;
 }
-.bundle-buy { width: 100%; margin-top: 11px; }
-/* Tombol terkunci tetap terbaca jelas: jangan pudar (opacity .6 bawaan
-   .btn-beli:disabled bikin kuning pucat + teks samar). */
+.bundle-buy {
+  width: 100%; margin-top: 11px;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+.bundle-buy-lock { flex: none; }
+/* Warna tombol per keadaan (mockup): terkunci/habis/berakhir ABU-ABU,
+   kuning HANYA saat terbuka (bawaan .btn-beli). Jangan pudar: opacity
+   .6 bawaan .btn-beli:disabled bikin teks samar. */
 .bundle-buy:disabled {
-  opacity: 1; background: var(--gold); color: var(--ink);
+  opacity: 1; background: #c9ced8; color: #565e6d;
   cursor: not-allowed; box-shadow: 4px 4px 0 var(--ink);
 }
-.bundle-buy.is-soldout { background: var(--red); color: #fff; text-transform: uppercase; letter-spacing: .14em; }
+.bundle-buy.is-soldout { background: #c9ced8; color: #565e6d; text-transform: uppercase; letter-spacing: .14em; }
 /* Promo berakhir: seluruh kartu jadi abu-abu. */
 .bundle-card.bundle-ended { filter: grayscale(1); }
 

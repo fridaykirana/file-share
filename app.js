@@ -2512,6 +2512,8 @@ function tiktokWarningHTML() {
   "use strict";
   var card = document.getElementById("bundle-card");
   var buyBtn = document.getElementById("bundle-buy");
+  var buyLabel = document.getElementById("bundle-buy-label");
+  var buyLock = document.getElementById("bundle-buy-lock");
   var burst = document.getElementById("bundle-burst");
   var timerLabel = document.getElementById("bundle-timer-label");
   var hh = document.getElementById("bundle-hh");
@@ -2572,7 +2574,8 @@ function tiktokWarningHTML() {
     timerLabel.textContent = isOpen ? "Berakhir dalam" : "Terbuka dalam";
     buyBtn.disabled = !isOpen;
     buyBtn.classList.toggle("is-soldout", soldout);
-    buyBtn.textContent = soldout ? "HABIS"
+    if (buyLock) buyLock.style.display = next === "locked" ? "" : "none";
+    if (buyLabel) buyLabel.textContent = soldout ? "HABIS"
       : (ended ? "Promo Berakhir"
       : (isOpen ? "Beli Bundle — Rp11.600" : "Terkunci"));
   }
