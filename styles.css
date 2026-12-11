@@ -831,11 +831,10 @@ h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
   color: var(--ink);
 }
 #bundle-slider #featured.slide { flex: 0 0 min(736px, 92vw); margin: 0; padding: 0; max-width: none; }
-#bundle-slider #featured .featured-grid { margin: 0 auto; padding: 0 8px; gap: 16px; }
-/* Di dalam slider saja: dua kartu featured berdampingan bersih, tanpa
-   tumpang tindih ala kipas live (desain kartunya sendiri tidak diubah). */
-#bundle-slider #featured .featured-left,
-#bundle-slider #featured .featured-right { margin-left: 0; transform: none; }
+/* Penyajian featured di slide 2 PERSIS live (perintah bos 14:17 WIB):
+   dua kartu miring kipas rotate(-2deg)/rotate(2deg) + tumpang tindih
+   margin negatif dari aturan .featured-grid asli di atas — JANGAN
+   diluruskan/dijarangkan di sini. */
 /* Di halaman detail, slider ikut hilang seperti #featured. */
 body.detail-mode #bundle-slider { display: none; }
 
@@ -973,7 +972,6 @@ body.detail-mode #bundle-slider { display: none; }
 @media (max-width: 640px) {
   #bundle-slider { padding: 0 12px; }
   .bundle-track { gap: 12px; }
-  #bundle-slider #featured .featured-grid { padding: 0 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bundle-lockbadge { animation: none; }
