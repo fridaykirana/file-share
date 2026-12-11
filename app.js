@@ -2582,6 +2582,7 @@ function tiktokWarningHTML() {
   var detailStockFill = document.getElementById("bundle-detail-stock-fill");
   var detailBtn = document.getElementById("btn-beli");
   var detailNote = document.getElementById("paid-note");
+  var installGuide = document.getElementById("bundle-install-guide");
   var detailActive = false;
   var detailFromHome = false;
   if (!card || !buyBtn) return;
@@ -2836,6 +2837,7 @@ function tiktokWarningHTML() {
     });
     document.body.classList.add("bundle-detail-mode");
     if (detailExtra) detailExtra.classList.remove("hidden");
+    if (installGuide) installGuide.classList.remove("hidden");
     refreshDetailContent();
     // Formulir/QR checkout tidak boleh nyangkut dari kunjungan lain.
     if (detailNote && !checkoutInProgress()) {
@@ -2858,6 +2860,7 @@ function tiktokWarningHTML() {
     var view = document.getElementById("download-view");
     if (view) view.classList.add("hidden");
     if (detailExtra) detailExtra.classList.add("hidden");
+    if (installGuide) installGuide.classList.add("hidden");
     if (detailNote) { detailNote.classList.add("hidden"); detailNote.innerHTML = ""; }
     var showcase = document.getElementById("showcase");
     if (showcase) showcase.classList.remove("hidden");

@@ -1071,3 +1071,18 @@ body.bundle-detail-ended #download-view { filter: grayscale(1); }
 }
 body.bundle-detail-mode #dl-tutor { display: none; }
 body.bundle-detail-mode #dl-meta { color: var(--ink); font-weight: 800; }
+
+/* Petunjuk cara pasang bundle (APPEND, bos 11 Des 18:31 WIB).
+   Kartu cream di bawah daftar isi bundle, hanya di detail bundle. */
+.bundle-install-guide {
+  max-width: 520px; margin: 18px auto 0; text-align: left;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 5px 5px 0 var(--ink); padding: 16px 20px 14px; color: var(--ink);
+}
+.bundle-install-guide h3 {
+  font-family: "Carter One", "Bangers", "Comic Neue", cursive;
+  font-size: 20px; line-height: 1.15; color: var(--navy); margin-bottom: 8px;
+}
+.bundle-install-guide ol { margin-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.bundle-install-guide li { font-size: 14.5px; font-weight: 700; line-height: 1.55; }
+.bundle-install-guide li::marker { color: var(--red); font-weight: 900; }
