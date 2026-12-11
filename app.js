@@ -2495,3 +2495,267 @@ function tiktokWarningHTML() {
   window.addEventListener("scroll", onScroll, { passive: true });
   update();
 })();
+
+/* =====================================================================
+   PREVIEW-ONLY: Bundle "Spesial 12.12" (APPEND — jangan edit fungsi di
+   atas). Data bundle hardcode di sini, hapus saat go-live / diganti
+   baris DB (product id spesial-12-12). Override ?bundle=terkunci |
+   terbuka | habis | berakhir HANYA untuk verifikasi preview — WAJIB
+   dihapus sebelum merge ke main.
+   Alur beli memakai checkout NORMAL yang sudah ada: tombol bundle hanya
+   membuka halaman detail (fillDetail) dengan currentPaidProduct /
+   currentPaidPrice bundle; tombol "Beli" di halaman detail lalu
+   menjalankan showPayMethodStep -> pay-create seperti skill lain.
+   TIDAK ada alur bayar baru, TIDAK ada link /f/spesial-12-12.
+   ===================================================================== */
+(function initBundle1212() {
+  "use strict";
+  var card = document.getElementById("bundle-card");
+  var buyBtn = document.getElementById("bundle-buy");
+  var burst = document.getElementById("bundle-burst");
+  var timerLabel = document.getElementById("bundle-timer-label");
+  var hh = document.getElementById("bundle-hh");
+  var mm = document.getElementById("bundle-mm");
+  var ss = document.getElementById("bundle-ss");
+  var stockLeft = document.getElementById("bundle-stock-left");
+  var stockBar = document.getElementById("bundle-stock-bar");
+  var stockFill = document.getElementById("bundle-stock-fill");
+  if (!card || !buyBtn) return;
+
+  var OPEN_AT = Date.UTC(2026, 11, 11, 11, 0, 0); // buka 11 Des 2026 18:00 WIB
+  var CLOSE_AT = OPEN_AT + 24 * 3600 * 1000;       // tutup 12 Des 2026 18:00 WIB
+  var STOCK_LIMIT = 100;
+  var BUNDLE = {
+    id: "spesial-12-12",
+    title: "Spesial 12.12",
+    price: 11600,
+    strike: 230000,
+    storage_path: "spesial-12-12.zip",
+    preview: "/spesial-12-12-preview-poster.jpg",
+    points: ["Lirik Coding", "Dynamic Island WA Lirik", "3D Social Lirik", "Mixed Kinetik Media"],
+  };
+  var state = null; // locked | open | soldout | ended
+  var stockRemaining = STOCK_LIMIT;
+  var stockLoaded = false;
+
+  // PREVIEW-ONLY override: ?bundle=terkunci|terbuka|habis|berakhir
+  var override = null;
+  try {
+    var q = new URLSearchParams(location.search).get("bundle");
+    if (["terkunci", "terbuka", "habis", "berakhir"].indexOf(q) >= 0) override = q;
+  } catch (e) {}
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function computeState(now) {
+    if (override === "terkunci") return "locked";
+    if (override === "terbuka") return "open";
+    if (override === "habis") return "soldout";
+    if (override === "berakhir") return "ended";
+    if (now < OPEN_AT) return "locked";
+    if (now >= CLOSE_AT) return "ended";
+    if (stockLoaded && stockRemaining <= 0) return "soldout";
+    return "open";
+  }
+
+  function setState(next) {
+    if (next === state) return;
+    state = next;
+    var isOpen = next === "open";
+    var soldout = next === "soldout";
+    var ended = next === "ended";
+    card.classList.toggle("bundle-open", isOpen);
+    card.classList.toggle("bundle-soldout", soldout);
+    card.classList.toggle("bundle-ended", ended);
+    burst.textContent = soldout ? "STOK HABIS!"
+      : (ended ? "PROMO BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
+    timerLabel.textContent = isOpen ? "Berakhir dalam" : "Terbuka dalam";
+    buyBtn.disabled = !isOpen;
+    buyBtn.classList.toggle("is-soldout", soldout);
+    buyBtn.textContent = soldout ? "HABIS"
+      : (ended ? "Promo Berakhir"
+      : (isOpen ? "Beli Bundle — Rp11.600" : "Terkunci"));
+  }
+
+  function tick() {
+    var now = Date.now();
+    setState(computeState(now));
+    var diff = 0;
+    if (state === "locked") diff = OPEN_AT - now;
+    else if (state === "open") diff = CLOSE_AT - now;
+    if (diff <= 0) {
+      hh.textContent = mm.textContent = ss.textContent = "00";
+    } else {
+      var s = Math.floor(diff / 1000);
+      hh.textContent = pad(Math.floor(s / 3600));
+      mm.textContent = pad(Math.floor((s % 3600) / 60));
+      ss.textContent = pad(s % 60);
+    }
+  }
+
+  function renderStock() {
+    var left = Math.max(0, stockRemaining);
+    stockLeft.textContent = "Sisa " + left + "/" + STOCK_LIMIT;
+    stockBar.setAttribute("aria-valuenow", String(left));
+    stockFill.style.width = (left / STOCK_LIMIT * 100) + "%";
+  }
+
+  // Stok server; kalau endpoint belum ada (wajar saat preview), fallback 100.
+  function fetchStock() {
+    var url = SUPABASE_URL + "/functions/v1/bundle-stock";
+    fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && typeof d.remaining === "number") {
+          stockRemaining = d.remaining;
+          stockLoaded = true;
+          renderStock();
+          tick();
+        }
+      })
+      .catch(function () { /* fallback: tetap 100 */ });
+  }
+  renderStock();
+  fetchStock();
+  setInterval(fetchStock, 60000);
+  tick();
+  setInterval(tick, 250);
+
+  /* ---- Entry point checkout bundle (dipakai tombol + bisa dipanggil
+     dari konsol untuk uji). LOCK KEDAP: fungsi ini sendiri menolak
+     kalau keadaan bukan "open" — bukan cuma tombol yang disabled. ---- */
+  function bundleStartCheckout() {
+    if (state !== "open") return false;
+    if (typeof currentPaidProduct !== "undefined") currentPaidProduct = BUNDLE.id;
+    if (typeof currentPaidPrice !== "undefined") currentPaidPrice = BUNDLE.price;
+    fillDetail({
+      preview: BUNDLE.preview,
+      name: BUNDLE.title,
+      meta: "4 skill • Sekali bayar, file jadi milikmu",
+      desc: "Bundle Spesial 12.12 — Lirik Coding, Dynamic Island WA Lirik, 3D Social Lirik, dan Mixed Kinetik Media dalam satu paket.",
+      points: BUNDLE.points,
+      paid: true,
+      price: BUNDLE.price,
+      strike: BUNDLE.strike,
+      showTutorial: false,
+    });
+    var btn = document.getElementById("btn-beli");
+    if (btn && !btn.disabled) btn.textContent = "Beli — " + formatRp(BUNDLE.price);
+    var hint = document.getElementById("paid-hint");
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = "Total bayar = harga + kode unik Rp1–200 — nominal persisnya muncul di kode bayar setelah lanjutkan pembelian. Ada panduan bayar pakai 1 HP.";
+    }
+    try { window.scrollTo(0, 0); } catch (e) {}
+    return true;
+  }
+  window.bundleStartCheckout = bundleStartCheckout;
+  window.__bundleState = function () { return state; };
+  buyBtn.addEventListener("click", function () { bundleStartCheckout(); });
+
+  /* ---- Slider 2 slide: bundle <-> #featured. #featured awalnya
+     hidden/kosong sampai renderFeatured terisi — MutationObserver
+     mengaktifkan panah/dot setelah slide 2 terisi. ---- */
+  var track = document.getElementById("bundle-track");
+  var prevBtn = document.getElementById("bundle-prev");
+  var nextBtn = document.getElementById("bundle-next");
+  var dotsBox = document.getElementById("bundle-dots");
+  var featured = document.getElementById("featured");
+  var grid = document.getElementById("featured-grid");
+  if (!track || !prevBtn || !nextBtn || !dotsBox) return;
+  var slides = [card, featured];
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function slideVisible(s) { return !!s && !s.hidden; }
+  function visibleSlides() { return slides.filter(slideVisible); }
+  function slideLeft(s) { return s.offsetLeft - 8; }
+  function currentIndex() {
+    var vis = visibleSlides();
+    var best = 0, bd = Infinity;
+    vis.forEach(function (s, i) {
+      var d = Math.abs(slideLeft(s) - track.scrollLeft);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+  function goTo(i) {
+    var vis = visibleSlides();
+    if (!vis.length) return;
+    i = Math.max(0, Math.min(vis.length - 1, i));
+    track.scrollTo({ left: slideLeft(vis[i]), behavior: reduceMotion ? "auto" : "smooth" });
+  }
+  function updateSlider() {
+    var vis = visibleSlides();
+    var idx = currentIndex();
+    if (dotsBox.children.length !== slides.length) {
+      dotsBox.innerHTML = "";
+      slides.forEach(function (s, i) {
+        var d = document.createElement("button");
+        d.type = "button";
+        d.setAttribute("aria-label", "Ke slide " + (i + 1) + " dari " + slides.length);
+        d.addEventListener("click", function () { goTo(i); });
+        dotsBox.appendChild(d);
+      });
+    }
+    Array.prototype.forEach.call(dotsBox.children, function (d, i) {
+      d.classList.toggle("on", i === idx);
+      d.disabled = !slideVisible(slides[i]);
+    });
+    // Kalau kedua slide sudah muat tanpa scroll (desktop lebar), panah mati.
+    var noScroll = track.scrollWidth <= track.clientWidth + 1;
+    prevBtn.disabled = noScroll || idx <= 0;
+    nextBtn.disabled = noScroll || idx >= vis.length - 1;
+  }
+  prevBtn.addEventListener("click", function () { goTo(currentIndex() - 1); });
+  nextBtn.addEventListener("click", function () { goTo(currentIndex() + 1); });
+  track.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(currentIndex() - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); goTo(currentIndex() + 1); }
+  });
+  var scrollRaf = null;
+  track.addEventListener("scroll", function () {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(function () { scrollRaf = null; updateSlider(); });
+  }, { passive: true });
+  window.addEventListener("resize", updateSlider);
+  if ("MutationObserver" in window) {
+    var mo = new MutationObserver(function () { updateSlider(); });
+    if (grid) mo.observe(grid, { childList: true });
+    if (featured) mo.observe(featured, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  // Drag mouse (sentuhan pakai scroll bawaan).
+  var drag = null;
+  track.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse") return;
+    drag = { x: e.clientX, left: track.scrollLeft, moved: 0 };
+  });
+  track.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 6) {
+      drag.moved = Math.abs(dx);
+      track.classList.add("dragging");
+      track.scrollLeft = drag.left - dx;
+    }
+  });
+  function endDrag() {
+    if (!drag) return;
+    var moved = drag.moved;
+    drag = null;
+    track.classList.remove("dragging");
+    if (moved > 6) {
+      track.dataset.dragged = "1";
+      setTimeout(function () { track.dataset.dragged = ""; }, 80);
+      goTo(currentIndex());
+    }
+  }
+  track.addEventListener("pointerup", endDrag);
+  track.addEventListener("pointercancel", endDrag);
+  track.addEventListener("pointerleave", endDrag);
+  track.addEventListener("click", function (e) {
+    if (track.dataset.dragged === "1") {
+      e.preventDefault(); e.stopPropagation();
+      track.dataset.dragged = "";
+    }
+  }, true);
+  updateSlider();
+})();

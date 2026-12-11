@@ -79,10 +79,55 @@
      Diisi renderFeatured() di app.js; hidden sampai datanya terisi.
      PENTING: section ini di luar #showcase, jadi di halaman detail ia ikut
      disembunyikan lewat body.detail-mode #featured di styles.css. -->
-<section class="featured-section container" id="featured" hidden>
+<!-- PREVIEW-ONLY: slider bundle "Spesial 12.12" — data bundle hardcode di
+     kartu di bawah, hapus saat go-live / diganti baris DB (product id
+     spesial-12-12). Isi <section id="featured"> di dalam TIDAK BERUBAH. -->
+<div id="bundle-slider" class="bundle-slider" aria-label="Promo, skill baru, dan terlaris">
+<div class="bundle-track" id="bundle-track" tabindex="0">
+<!-- PREVIEW-ONLY: data bundle hardcode, hapus saat go-live / diganti baris DB -->
+<article class="skill-card bundle-card slide" id="bundle-card" aria-label="Paket bundle Spesial 12.12">
+  <div class="product-image-wrap bundle-media">
+    <video class="product-image preview-video" src="/spesial-12-12-preview.mp4" poster="/spesial-12-12-preview-poster.jpg" muted loop playsinline preload="metadata" data-gif="/spesial-12-12-preview.gif" aria-label="Preview Spesial 12.12"></video>
+    <span class="bundle-burst" id="bundle-burst">TERKUNCI</span>
+    <div class="bundle-timer" role="timer" aria-label="Timer bundle">
+      <div class="bundle-timer-label" id="bundle-timer-label">Terbuka dalam</div>
+      <div class="bundle-timer-digits"><span id="bundle-hh">--</span><i>:</i><span id="bundle-mm">--</span><i>:</i><span id="bundle-ss">--</span></div>
+      <div class="bundle-timer-units">Jam&nbsp;&nbsp;Menit&nbsp;&nbsp;Detik</div>
+    </div>
+    <div class="bundle-lockwrap"><div class="bundle-lockbadge" id="bundle-lockbadge">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path class="bundle-shackle" d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="#10131a" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="#10131a"/><circle cx="32" cy="40" r="4.6" fill="#ffd21f"/><rect x="30" y="40" width="4" height="8" rx="2" fill="#ffd21f"/></svg>
+    </div></div>
+    <div class="bundle-veil"></div>
+  </div>
+  <div class="product-info">
+    <div class="product-meta"><span>Bundle Promo</span><span>12.12</span></div>
+    <span class="product-name">Spesial 12.12</span>
+    <p class="product-desc">11 Des 18:00 – 12 Des 18:00 WIB</p>
+    <ul class="bundle-items">
+      <li><span class="bundle-tick">✓</span><span>Lirik Coding</span></li>
+      <li><span class="bundle-tick">✓</span><span>Dynamic Island WA Lirik</span></li>
+      <li><span class="bundle-tick">✓</span><span>3D Social Lirik</span></li>
+      <li><span class="bundle-tick">✓</span><span>Mixed Kinetik Media</span></li>
+    </ul>
+    <div class="bundle-stock" aria-label="Stok bundle">
+      <div class="bundle-stock-head"><span>Stok</span><span class="bundle-stock-left" id="bundle-stock-left">Sisa 100/100</span></div>
+      <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bundle-stock-bar"><div class="bundle-stock-fill" id="bundle-stock-fill"></div></div>
+    </div>
+    <div class="product-bottom"><span class="product-price">Rp11.600 <s>Rp230.000</s></span><span class="status-chip disc-chip"><i></i>HEMAT 95%</span></div>
+    <button class="btn-beli bundle-buy" id="bundle-buy" type="button" disabled>Terkunci</button>
+  </div>
+</article>
+<section class="featured-section container slide" id="featured" hidden>
   <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
   <div class="featured-grid" id="featured-grid"></div>
 </section>
+</div>
+<div class="bundle-controls">
+  <button class="bundle-arrow" id="bundle-prev" type="button" aria-label="Slide sebelumnya">←</button>
+  <div class="bundle-dots" id="bundle-dots" aria-label="Pilih slide"></div>
+  <button class="bundle-arrow" id="bundle-next" type="button" aria-label="Slide berikutnya">→</button>
+</div>
+</div>
 
 <!-- Etalase skill (halaman utama) -->
 <section id="showcase" class="catalog-section container">
