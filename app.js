@@ -64,7 +64,7 @@ function publicUrl(path) {
 }
 
 // ---------- Katalog dinamis (dari tabel shared_files) ----------
-const CAT_LABELS = { "video-lirik": "Video Lirik", "mixed-media": "Mixed Media" };
+const CAT_LABELS = { "video-lirik": "Video Lirik", "mixed-media": "Mixed Media", "iklan-produk": "Iklan Produk" };
 function catLabel(slug) {
   if (CAT_LABELS[slug]) return CAT_LABELS[slug];
   return String(slug || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -191,6 +191,40 @@ function fireArvConfetti() {
 
 // Chip diskon gaya starburst FREE: "80%" dari harga coret. Tanpa harga
 // coret (atau coret <= harga) tidak ada chip — hanya harga yang tampil.
+
+// First Sale Intro Iklan Produk: sisa slot + harga dari server
+// (first-sale-stock). Default promo; server pay-create yang menegakkan.
+const FIRST_SALE_ID = "intro-iklan-produk";
+let FIRST_SALE = { remaining: 20, limit: 20, price: 9700, normal_price: 17900 };
+function applyFirstSale() {
+  const left = FIRST_SALE.remaining;
+  document.querySelectorAll("[data-fs-sticker]").forEach((el) => {
+    el.textContent = "FIRST SALE · Sisa " + left + "/" + FIRST_SALE.limit;
+    el.style.display = left > 0 ? "" : "none";
+  });
+  document.querySelectorAll("[data-fs-price]").forEach((el) => { el.textContent = formatRp(FIRST_SALE.price); });
+  document.querySelectorAll("[data-fs-strike]").forEach((el) => { el.style.display = left > 0 ? "" : "none"; });
+  document.querySelectorAll("[data-fs-disc]").forEach((el) => { el.style.display = left > 0 ? "" : "none"; });
+  document.querySelectorAll("[data-fs-buy]").forEach((el) => { el.textContent = "Beli — " + formatRp(FIRST_SALE.price); });
+  if (currentPaidProduct === FIRST_SALE_ID) {
+    currentPaidPrice = FIRST_SALE.price;
+    const priceEl = $("#detail-price");
+    if (priceEl) priceEl.innerHTML = formatRp(FIRST_SALE.price) +
+      (left > 0 ? " <s>" + formatRp(FIRST_SALE.normal_price) + "</s> " + discChip(FIRST_SALE.price, FIRST_SALE.normal_price) +
+        ' <span class="first-sale-sticker" data-fs-sticker>FIRST SALE · Sisa ' + left + "/" + FIRST_SALE.limit + "</span>" : "");
+    const buyBtn = $("#btn-beli");
+    if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(FIRST_SALE.price);
+  }
+}
+async function refreshFirstSale() {
+  try {
+    const r = await fetch(SUPABASE_URL + "/functions/v1/first-sale-stock");
+    if (!r.ok) return;
+    const d = await r.json();
+    if (Number.isInteger(d.remaining)) FIRST_SALE = d;
+  } catch (e) {}
+  applyFirstSale();
+}
 function discChip(price, strike) {
   const p = Number(price) || 0;
   const s = Number(strike) || 0;
@@ -288,19 +322,20 @@ function buildCard(row, num) {
     ? '<span class="custom-foto-badge">Custom Foto</span>' : "";
   // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
   if (row.is_paid) {
-    const strike = row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "";
+    const isFirstSale = row.id === FIRST_SALE_ID;
+    const strike = row.strike_price ? " <s" + (isFirstSale ? " data-fs-strike" : "") + ">" + formatRp(row.strike_price) + "</s>" : "";
     el.innerHTML =
       '<div class="product-image-wrap">' + media +
       (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
       '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
-      '</button><span class="card-arrow">↗</span>' + customFoto + '</div>' +
+      '</button><span class="card-arrow">↗</span>' + customFoto + (isFirstSale ? '<span class="first-sale-sticker" data-fs-sticker>FIRST SALE · Sisa ' + FIRST_SALE.remaining + '/' + FIRST_SALE.limit + '</span>' : '') + '</div>' +
       '<div class="product-info">' +
       '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
       '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
-      '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
-      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' + soldHtml +
-      '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
+      '<p class="product-desc' + (isFirstSale ? ' fs-desc' : '') + '">' + escapeHtml(isFirstSale ? "Siapkan 1 foto produkmu (produk apa saja) dan skill ini akan mengubahnya menjadi seperti video iklan profesional!!" : (row.description || "")) + '</p>' +
+      '<div class="product-bottom"><span class="product-price">' + (isFirstSale ? '<span data-fs-price>' + formatRp(FIRST_SALE.price) + '</span>' : formatRp(row.price)) + strike + '</span>' + (isFirstSale ? '<span data-fs-disc>' + discChip(row.price, row.strike_price) + '</span>' : discChip(row.price, row.strike_price)) + '</div>' + soldHtml +
+      '<a class="btn-beli" ' + (isFirstSale ? 'data-fs-buy ' : '') + 'href="/f/' + row.id + '">Beli — ' + formatRp(isFirstSale ? FIRST_SALE.price : row.price) + '</a>' +
       '</div>';
     return el;
   }
@@ -364,6 +399,7 @@ async function loadCatalog() {
   initCatalogUI();
   renderFeatured(data);
   observePreviewVideos();
+  refreshFirstSale();
   // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
   // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
   // bergeser turun saat kartu muncul (balapan scroll vs render, audit
@@ -1075,6 +1111,7 @@ async function showDownload(id) {
     // tombolnya tetap disabled — kelihatan bisa diklik padahal tidak
     // (bug 2026-12-08).
     if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
+    if (id === FIRST_SALE_ID) { refreshFirstSale(); const t = $("#dl-tutor"); if (t) t.classList.add("hidden"); }
     // Peringatan dini soal kode unik (bos 10 Des 04:19 WIB: pembeli merasa
     // tertipu karena harga katalog beda dengan nominal QR) — nominal persis
     // baru ketahuan pas klik Beli, tapi pembeli sudah diperingatkan dulu.

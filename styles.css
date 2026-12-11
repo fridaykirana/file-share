@@ -1086,3 +1086,15 @@ body.bundle-detail-mode #dl-meta { color: var(--ink); font-weight: 800; }
 .bundle-install-guide ol { margin-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .bundle-install-guide li { font-size: 14.5px; font-weight: 700; line-height: 1.55; }
 .bundle-install-guide li::marker { color: var(--red); font-weight: 900; }
+
+/* Stiker FIRST SALE Intro Iklan Produk */
+.first-sale-sticker {
+  position: absolute; left: 8px; bottom: 8px; z-index: 4;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 14px; letter-spacing: .05em;
+  background: var(--red, #C81F1E); color: #fff;
+  padding: 3px 9px; border: 2px solid var(--ink); border-radius: 8px;
+  transform: rotate(-3deg); box-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap; pointer-events: none;
+}
+#detail-price .first-sale-sticker { position: static; display: inline-block; transform: rotate(-2deg); vertical-align: middle; }
+.skill-card .product-desc.fs-desc { display: block; font-size: 12px; line-height: 1.35; }
