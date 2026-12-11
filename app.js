@@ -20,7 +20,7 @@ const ADMIN_EMAILS = ["fridaykirana@gmail.com", "sayfuddd@gmail.com"];
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
 
-// ---------- Statistik sederhana (gratis, Supabase): gerbang dilihat / lolos / download ----------
+// ---------- Statistik sederhana (gratis, Supabase): gerbang download gratis dilihat / lolos / download ----------
 // Fire-and-forget: gagal kirim pun situs tetap jalan normal, tidak ada yang terasa pengunjung.
 function trackStat(event, fileId) {
   try {
@@ -893,7 +893,7 @@ async function submitVisForm(e, rowEl, row, toVisible) {
 }
 function showAdmin(session) {
   document.body.classList.add("admin-mode");
-  updateGate(true); // halaman admin tidak pakai gerbang follow
+  window.__followGateAdmin = true; // admin tidak diganggu gerbang follow download gratis
   $("#admin-view").classList.remove("hidden");
   const loginCard = $("#admin-login");
   const rejectedCard = $("#admin-rejected");
@@ -1101,6 +1101,9 @@ async function showDownload(id) {
   // Bos 10 Des 16:47 WIB: download gratis wajib isi nama + email dulu
   // (form muncul di bawah tombol, mirip checkout berbayar).
   btn.onclick = () => {
+    // Bos 11 Des 17:06-17:08 WIB: klik Download -> formulir nama+email
+    // dulu; prompt follow muncul SESUDAH submit, baru file terdownload
+    // (gerbangnya di dalam showFreeForm).
     if (typeof window.showFreeForm === "function") window.showFreeForm(id, btn);
     else freeDownload(id, btn);
   };
@@ -1336,23 +1339,20 @@ async function initTickerAdmin() {
   });
 }
 
-// ---------- Gerbang masuk: follow TikTok dulu ----------
+// ---------- Gerbang follow: HANYA sebelum download GRATIS ----------
+// Bos 11 Des 17:06 WIB: gerbang masuk dimatikan — pengunjung langsung
+// melihat katalog. Follow TikTok diminta saat menekan download skill
+// gratis saja (3 ketukan honor-system seperti gerbang lama) SESUDAH
+// formulir nama+email disubmit; lolos baru file terdownload. Checkout
+// berbayar + bundle TIDAK
+// melewati gerbang ini. Yang sudah pernah lolos (localStorage
+// "arv-followed") tidak diganggu lagi. Event site_stats gate_shown /
+// gate_passed kini mencatat gerbang download gratis ini (dengan file_id).
 const FOLLOW_KEY = "arv-followed";
-function gateUnlocked(admin) {
-  try {
-    if (localStorage.getItem(FOLLOW_KEY) === "1") return true;
-  } catch (e) {}
-  return !!admin;
+function followDone() {
+  try { return localStorage.getItem(FOLLOW_KEY) === "1"; } catch (e) { return false; }
 }
-function updateGate(admin) {
-  const gate = $("#entry-gate");
-  if (!gate) return;
-  const open = gateUnlocked(admin);
-  gate.classList.toggle("hidden", open);
-  document.body.classList.toggle("gate-locked", !open);
-}
-(function initGate() {
-  // Gerbang 3 ketukan (tanpa deteksi): Follow -> Sudah follow -> centang -> masuk.
+(function initFollowGate() {
   // Ketukan 1 membuka profil TikTok: Android pakai intent:// (buka aplikasi,
   // fallback ke web kalau aplikasinya tidak ada), iOS pakai skema aplikasi
   // (fallback ke web), sisanya buka tab baru ke profil web.
@@ -1391,10 +1391,13 @@ function updateGate(admin) {
       window.open(link.url, "_blank", "noopener");
     }
   }
+  const gate = $("#entry-gate");
   const btn = $("#gate-btn");
+  const cancelBtn = $("#gate-cancel");
   const GATE_DELAY_MS = 3000; // jeda setelah ketuk Follow, biar tidak langsung bisa ketuk lewat
   let step = 0;
   let stepAt = 0;
+  let pending = null; // { fileId, proceed } download gratis yang menunggu lolos
   try {
     step = parseInt(sessionStorage.getItem("arv-gate-step") || "0", 10) || 0;
     stepAt = parseInt(sessionStorage.getItem("arv-gate-step-at") || "0", 10) || 0;
@@ -1430,12 +1433,19 @@ function updateGate(admin) {
     } catch (e) {}
   }
   function finishStep1() {
-    step = 1;
-    saveStep();
+    if (step !== 1) return;
     renderStep();
   }
-  if (btn) {
-    // Lanjutan: kalau ketuk Follow sudah lewat 3 detik, langsung tampil Sudah follow.
+  function hideGate() {
+    if (gate) gate.classList.add("hidden");
+    document.body.classList.remove("gate-locked");
+  }
+  function showGate() {
+    if (!gate) return false;
+    gate.classList.remove("hidden");
+    document.body.classList.add("gate-locked");
+    // Lanjutan: kalau ketuk Follow sudah lewat 3 detik (mis. baru balik
+    // dari aplikasi TikTok), langsung tampil Sudah follow.
     if (step === 1 && stepAt) {
       const remaining = GATE_DELAY_MS - (Date.now() - stepAt);
       if (remaining <= 0) renderStep();
@@ -1446,6 +1456,19 @@ function updateGate(admin) {
     } else {
       renderStep();
     }
+    return true;
+  }
+  // Pintu masuk gerbang: dipanggil tombol download gratis. Sudah follow
+  // (atau admin) -> langsung lanjut; belum -> tampilkan gerbang dulu,
+  // proceed() dijalankan sesudah lolos. Overlay hilang/gagal tampil ->
+  // tetap lanjut, download tidak boleh ikut macet gara-gara gerbang.
+  window.requestFollowThen = function (fileId, proceed, onCancel) {
+    if (followDone() || window.__followGateAdmin) { proceed(); return; }
+    pending = { fileId: fileId || null, proceed, onCancel };
+    if (!showGate()) { pending = null; proceed(); return; }
+    try { trackStat("gate_shown", pending.fileId); } catch (e) {}
+  };
+  if (btn) {
     btn.addEventListener("click", () => {
       if (step === 0) {
         openTikTokProfile();
@@ -1461,24 +1484,34 @@ function updateGate(admin) {
       } else {
         try { localStorage.setItem(FOLLOW_KEY, "1"); } catch (e) {}
         try { sessionStorage.removeItem("arv-gate-step"); sessionStorage.removeItem("arv-gate-step-at"); } catch (e) {}
-        trackStat("gate_passed");
-        updateGate(false);
+        step = 0;
+        stepAt = 0;
+        const done = pending;
+        pending = null;
+        try { trackStat("gate_passed", done ? done.fileId : null); } catch (e) {}
+        hideGate();
+        if (done && typeof done.proceed === "function") done.proceed();
       }
     });
   }
-  updateGate(false);
-  // Gerbang dilihat (sekali per sesi browser): pengunjung baru yang belum lolos.
-  // Halaman admin tidak dihitung — admin tidak pernah melihat gerbang.
+  function cancelGate() {
+    // Batal: tutup gerbang, progres ketukan disimpan supaya bisa lanjut
+    // lagi nanti; download tidak dijalankan, formulir tetap terbuka.
+    const cancelled = pending;
+    pending = null;
+    hideGate();
+    if (cancelled && typeof cancelled.onCancel === "function") cancelled.onCancel();
+  }
+  if (cancelBtn) cancelBtn.addEventListener("click", cancelGate);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && gate && !gate.classList.contains("hidden")) cancelGate();
+  });
+  // Admin tidak diganggu gerbang download gratis.
   try {
-    if (!new URLSearchParams(location.search).has("admin") &&
-        !gateUnlocked(false) && !sessionStorage.getItem("arv-stat-shown")) {
-      sessionStorage.setItem("arv-stat-shown", "1");
-      trackStat("gate_shown");
-    }
+    sb.auth.getSession().then(({ data }) => {
+      if (data && data.session && isAdmin(data.session)) window.__followGateAdmin = true;
+    }).catch(() => {});
   } catch (e) {}
-  sb.auth.getSession().then(({ data }) => {
-    if (data && data.session && isAdmin(data.session)) updateGate(true);
-  }).catch(() => {});
 })();
 
 // ---------- Init ----------
@@ -1642,9 +1675,10 @@ function initCatalogUI() {
 // ---------- Unduh skill GRATIS (Beli Rp.0) ----------
 // File skill gratis tinggal di bucket PRIVAT paid-files (sama seperti
 // berbayar) — unduhan lewat signed URL 10 menit dari Edge Function
-// free-download, tanpa Midtrans dan tanpa pembayaran. Gerbang follow
-// 3 ketukan di pintu masuk TIDAK berubah; tombol ini hanya muncul setelah
-// pengunjung lolos gerbang. Event download tetap dicatat ke site_stats.
+// free-download, tanpa Midtrans dan tanpa pembayaran. Sebelum sampai
+// sini pengunjung melewati gerbang follow 3 ketukan sesudah submit
+// formulir (requestFollowThen, bos 11 Des 17:06-17:08 WIB). Event
+// download tetap dicatat ke site_stats.
 // Bos 10 Des 16:47 WIB: pengunduh wajib isi nama + email dulu (form
 // showFreeForm) — buyer dikirim ke free-download dan disimpan sebagai lead.
 async function freeDownload(fileId, btn, buyer) {
@@ -2177,11 +2211,19 @@ function tiktokWarningHTML() {
       const buyerName = ((document.querySelector("#free-name") || {}).value || "").trim();
       const buyerEmail = ((document.querySelector("#free-email") || {}).value || "").trim();
       if (!validName(buyerName) || !validEmail(buyerEmail)) return;
-      note.classList.add("hidden");
-      // Kembalikan teks tombol dulu supaya freeDownload menyimpan label
-      // yang benar ("Beli — Rp.0") dan mengembalikannya setelah unduhan.
-      if (btn) btn.textContent = "Beli — Rp.0";
-      freeDownload(fileId, btn, { buyer_name: buyerName, buyer_email: buyerEmail });
+      // Bos 11 Des 17:08 WIB: sesudah isi nama+email, prompt follow dulu;
+      // lolos (atau sudah pernah follow) baru file terdownload. Formulir
+      // tetap terbuka di belakang gerbang — batal follow kembali ke
+      // formulir yang sama, data tidak hilang.
+      const proceed = () => {
+        note.classList.add("hidden");
+        // Kembalikan teks tombol dulu supaya freeDownload menyimpan label
+        // yang benar ("Beli — Rp.0") dan mengembalikannya setelah unduhan.
+        if (btn) btn.textContent = "Beli — Rp.0";
+        freeDownload(fileId, btn, { buyer_name: buyerName, buyer_email: buyerEmail });
+      };
+      if (typeof window.requestFollowThen === "function") window.requestFollowThen(fileId, proceed);
+      else proceed();
     });
     const cancel = document.querySelector("#btn-free-cancel");
     if (cancel) cancel.addEventListener("click", () => {

@@ -495,7 +495,7 @@ html { scroll-behavior: smooth; }
 .footer-admin { background: none; border: none; padding: 0; font-size: 12px; font-weight: 700; color: var(--gold); cursor: pointer; font-family: inherit; }
 .footer-admin:hover { color: var(--paper); }
 
-/* Gerbang masuk: kartu komik di atas kertas krem */
+/* Gerbang follow sebelum download gratis: kartu komik di atas kertas krem */
 .entry-gate { position: fixed; inset: 0; z-index: 100; background: var(--cream);
   background-image: radial-gradient(rgba(122, 18, 38, .14) 2px, transparent 2.2px); background-size: 24px 24px;
   display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -509,7 +509,10 @@ html { scroll-behavior: smooth; }
 .entry-gate-card h2 { font-size: 44px; line-height: .95; margin: 0; }
 .entry-gate-card p { margin: 0; font-size: 15px; font-weight: 700; }
 .entry-gate-card .btn { display: block; width: 100%; text-align: center; }
+.gate-main { font-size: 19px !important; line-height: 1.35; }
 .gate-hint { font-size: 13px !important; }
+.gate-cancel { background: none !important; border: none !important; box-shadow: none !important;
+  font-size: 14px !important; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px !important; }
 .gate-check { background: var(--mint) !important; border-color: var(--ink) !important; color: var(--ink) !important; font-size: 26px !important; font-weight: 800; line-height: 1.2; }
 body.gate-locked { overflow: hidden; }
 
