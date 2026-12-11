@@ -53,6 +53,21 @@
   <div class="file-icon" id="dl-fileicon">📄</div>
   <h2 id="dl-name">Memuat…</h2>
   <p id="dl-meta" class="muted"></p>
+  <!-- Panel khusus bundle di halaman detail (timer/stok/status).
+       Tersembunyi untuk skill biasa; diisi app.js initBundle1212. -->
+  <div id="bundle-detail-extra" class="bundle-detail-extra hidden" aria-label="Promo bundle Spesial 12.12">
+    <span class="bundle-detail-label">BUNDLE PROMO</span>
+    <span class="bundle-detail-burst" id="bundle-detail-burst">TERKUNCI</span>
+    <div class="bundle-detail-timer" role="timer" aria-label="Timer bundle">
+      <div class="bundle-detail-timer-label" id="bundle-detail-timer-label">Terbuka dalam</div>
+      <div class="bundle-detail-timer-digits"><span id="bundle-detail-hh">--</span><i>:</i><span id="bundle-detail-mm">--</span><i>:</i><span id="bundle-detail-ss">--</span></div>
+      <div class="bundle-detail-timer-units">Jam&nbsp;&nbsp;Menit&nbsp;&nbsp;Detik</div>
+    </div>
+    <div class="bundle-stock bundle-detail-stock" aria-label="Stok bundle">
+      <div class="bundle-stock-head"><span>Stok</span><span class="bundle-stock-left" id="bundle-detail-stock-left">Sisa 100/100</span></div>
+      <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bundle-detail-stock-bar"><div class="bundle-stock-fill" id="bundle-detail-stock-fill"></div></div>
+    </div>
+  </div>
   <p id="dl-desc" class="detail-desc"></p>
   <ul id="dl-points" class="detail-points"></ul>
   <div id="dl-free">
@@ -79,12 +94,12 @@
      Diisi renderFeatured() di app.js; hidden sampai datanya terisi.
      PENTING: section ini di luar #showcase, jadi di halaman detail ia ikut
      disembunyikan lewat body.detail-mode #featured di styles.css. -->
-<!-- PREVIEW-ONLY: slider bundle "Spesial 12.12" — data bundle hardcode di
-     kartu di bawah, hapus saat go-live / diganti baris DB (product id
-     spesial-12-12). Isi <section id="featured"> di dalam TIDAK BERUBAH. -->
+<!-- Slider bundle "Spesial 12.12" — konfigurasi kartu dibaca app.js
+     dari baris DB product id spesial-12-12 (visible=false). Isi
+     <section id="featured"> di dalam TIDAK BERUBAH. -->
 <div id="bundle-slider" class="bundle-slider" aria-label="Promo, skill baru, dan terlaris">
 <div class="bundle-track" id="bundle-track" tabindex="0">
-<!-- PREVIEW-ONLY: data bundle hardcode, hapus saat go-live / diganti baris DB -->
+<!-- Kartu bundle; nilai awal fallback, diperbarui dari baris DB oleh app.js -->
 <article class="skill-card bundle-card slide" id="bundle-card" aria-label="Paket bundle Spesial 12.12">
   <div class="product-image-wrap bundle-media">
     <video class="product-image preview-video" src="/spesial-12-12-preview.mp4" poster="/spesial-12-12-preview-poster.jpg" muted loop playsinline preload="metadata" data-gif="/spesial-12-12-preview.gif" aria-label="Preview Spesial 12.12"></video>
@@ -114,7 +129,7 @@
       <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bundle-stock-bar"><div class="bundle-stock-fill" id="bundle-stock-fill"></div></div>
     </div>
     <div class="product-bottom"><span class="product-price">Rp11.600 <s>Rp230.000</s></span><span class="status-chip disc-chip"><i></i>HEMAT 95%</span></div>
-    <button class="btn-beli bundle-buy" id="bundle-buy" type="button" disabled><svg class="bundle-buy-lock" id="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span id="bundle-buy-label">Terkunci</span></button>
+    <button class="btn-beli bundle-buy is-locked" id="bundle-buy" type="button"><svg class="bundle-buy-lock" id="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span id="bundle-buy-label">Terkunci</span></button>
   </div>
 </article>
 <section class="featured-section container slide" id="featured" hidden>

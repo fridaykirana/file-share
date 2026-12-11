@@ -810,7 +810,7 @@ h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
   font-display: swap;
 }
 
-/* ===== PREVIEW-ONLY: Slider bundle "Spesial 12.12" (APPEND — jangan edit
+/* ===== Slider bundle "Spesial 12.12" (APPEND — jangan edit
    aturan di atas). Hapus blok ini + markup #bundle-slider saat go-live. ===== */
 #bundle-slider { max-width: 1320px; margin: auto; padding: 0 32px; }
 .bundle-track {
@@ -977,3 +977,94 @@ body.detail-mode #bundle-slider { display: none; }
   .bundle-lockbadge { animation: none; }
   .bundle-track, .bundle-veil, .bundle-stock-fill, .bundle-burst, .bundle-lockbadge { transition: none !important; }
 }
+
+/* ===== Halaman detail bundle "Spesial 12.12" (APPEND) =====
+   Panel timer/stok/status di dalam #download-view yang sama dengan
+   detail skill lain. Hanya tampil saat body.bundle-detail-mode. */
+.bundle-detail-extra {
+  position: relative; max-width: 420px; margin: 16px auto 4px;
+  background: var(--navy); border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 5px 5px 0 var(--ink); padding: 18px 18px 16px; color: #fff;
+}
+.bundle-detail-label {
+  position: absolute; top: -13px; left: 16px; background: var(--red); color: #fff;
+  border: 2.5px solid var(--ink); border-radius: 999px; padding: 4px 12px;
+  font-size: 12px; font-weight: 900; letter-spacing: .12em; transform: rotate(-2deg);
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+}
+.bundle-detail-burst {
+  position: absolute; top: -16px; right: -8px; width: 76px; height: 76px; z-index: 2;
+  display: grid; place-items: center; text-align: center; padding: 8px;
+  background: var(--red); color: #fff; font-family: "Bangers", "Comic Neue", cursive;
+  font-size: 11px; line-height: 1.05; letter-spacing: .03em;
+  clip-path: polygon(50% 0, 61% 12%, 76% 5%, 79% 20%, 94% 18%, 90% 33%, 100% 42%, 90% 52%, 99% 64%, 86% 68%, 88% 84%, 74% 81%, 70% 96%, 58% 86%, 46% 100%, 39% 87%, 24% 94%, 23% 79%, 7% 82%, 12% 67%, 0 57%, 11% 47%, 3% 33%, 17% 30%, 16% 14%, 31% 19%, 38% 4%);
+  transform: rotate(10deg);
+}
+.bundle-detail-extra.is-open .bundle-detail-burst { background: #22B14C; }
+.bundle-detail-extra.is-soldout .bundle-detail-burst {
+  position: relative; top: auto; right: auto; margin: 2px auto 8px;
+  width: 118px; height: 118px; padding: 20px; font-size: 22px;
+  transform: rotate(-8deg); background: var(--red);
+}
+.bundle-detail-extra.is-ended .bundle-detail-burst { background: #8a8f98; }
+.bundle-detail-timer { text-align: center; background: transparent; }
+.bundle-detail-timer-label {
+  color: #fff; font-weight: 800; font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+}
+.bundle-detail-timer-digits {
+  margin-top: 1px; font-family: "Bangers", "Comic Neue", cursive;
+  font-size: 44px; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0 #000;
+}
+.bundle-detail-timer-digits i { font-style: normal; color: #fff; margin: 0 1px; }
+.bundle-detail-timer-units {
+  margin-top: 2px; color: #fff; font-weight: 800; font-size: 8.5px;
+  letter-spacing: .34em; text-transform: uppercase;
+}
+.bundle-detail-extra.is-soldout .bundle-detail-timer,
+.bundle-detail-extra.is-ended .bundle-detail-timer { display: none; }
+.bundle-detail-stock { margin-top: 14px; text-align: left; }
+.bundle-detail-stock .bundle-stock-head { color: #fff; }
+.bundle-detail-stock .bundle-stock-left { color: var(--gold); }
+.bundle-detail-extra.is-soldout .bundle-detail-stock-fill { width: 0; }
+/* Isi bundle di detail: centang hijau seperti kartu slider. */
+body.bundle-detail-mode .detail-points li::before { content: "✓"; color: #22B14C; }
+body.bundle-detail-mode .detail-desc { color: var(--ink); }
+.bundle-detail-hemat {
+  position: static; transform: rotate(-2deg); display: inline-block; vertical-align: middle;
+  width: auto; height: auto; background: var(--red); background-image: none;
+  color: #fff; font-family: "Comic Neue", "Comic Sans MS", cursive; font-size: 15px; font-weight: 800;
+  line-height: 1; padding: 7px 12px; border: 2.5px solid var(--ink); border-radius: 999px;
+  box-shadow: 2.5px 2.5px 0 var(--ink); overflow: visible;
+}
+/* Tombol beli detail bundle per keadaan: abu-abu terkunci/habis/
+   berakhir, kuning hanya terbuka (bawaan .btn-beli). */
+#btn-beli.bundle-detail-buy {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+#btn-beli.bundle-detail-buy:disabled {
+  opacity: 1; background: #c9ced8; color: #565e6d;
+  cursor: not-allowed; box-shadow: 4px 4px 0 var(--ink);
+}
+#btn-beli.bundle-detail-buy.is-soldout {
+  background: #c9ced8; color: #565e6d; text-transform: uppercase; letter-spacing: .14em;
+}
+/* Promo berakhir: seluruh halaman detail bundle jadi abu-abu. */
+body.bundle-detail-ended #download-view { filter: grayscale(1); }
+/* Tombol kartu bundle: tetap bisa diklik masuk detail di semua
+   keadaan; abu-abu saat terkunci/habis/berakhir, kuning saat terbuka. */
+.bundle-buy.is-locked, .bundle-buy.is-ended {
+  opacity: 1; background: #c9ced8; color: #565e6d; box-shadow: 4px 4px 0 var(--ink);
+}
+.bundle-buy.is-soldout { background: #c9ced8; color: #565e6d; }
+/* Perbaikan chip HEMAT detail: kalahkan aturan .status-chip lama
+   (absolute + lingkaran badge) supaya pill terbaca utuh sebaris harga. */
+#detail-price .bundle-detail-hemat {
+  position: static; transform: rotate(-2deg); display: inline-block; vertical-align: middle;
+  width: auto; height: auto; min-width: 0; background: var(--red); background-image: none;
+  color: #fff; font-size: 15px; font-weight: 800; line-height: 1;
+  padding: 7px 12px; border: 2.5px solid var(--ink); border-radius: 999px;
+  box-shadow: 2.5px 2.5px 0 var(--ink); overflow: visible;
+}
+body.bundle-detail-mode #dl-tutor { display: none; }
+body.bundle-detail-mode #dl-meta { color: var(--ink); font-weight: 800; }

@@ -1011,6 +1011,13 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
 }
 
 async function showDownload(id) {
+  // Bundle Spesial 12.12: baris DB visible=false (tidak masuk katalog),
+  // tapi halaman detailnya sah dibuka dari kartu slider / tautan /f/.
+  // Detail dirender initBundle1212 dari konfigurasi yang sama dengan kartu.
+  if (id === "spesial-12-12" && typeof window.__openBundleDetail === "function") {
+    window.__openBundleDetail(false);
+    return;
+  }
   $("#showcase").classList.add("hidden");
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
@@ -2497,16 +2504,16 @@ function tiktokWarningHTML() {
 })();
 
 /* =====================================================================
-   PREVIEW-ONLY: Bundle "Spesial 12.12" (APPEND — jangan edit fungsi di
-   atas). Data bundle hardcode di sini, hapus saat go-live / diganti
-   baris DB (product id spesial-12-12). Override ?bundle=terkunci |
-   terbuka | habis | berakhir HANYA untuk verifikasi preview — WAJIB
-   dihapus sebelum merge ke main.
-   Alur beli memakai checkout NORMAL yang sudah ada: tombol bundle hanya
-   membuka halaman detail (fillDetail) dengan currentPaidProduct /
-   currentPaidPrice bundle; tombol "Beli" di halaman detail lalu
-   menjalankan showPayMethodStep -> pay-create seperti skill lain.
-   TIDAK ada alur bayar baru, TIDAK ada link /f/spesial-12-12.
+   Bundle "Spesial 12.12" (APPEND — jangan edit fungsi di atas).
+   Konfigurasi dibaca dari baris DB product id spesial-12-12; nilai
+   awal di bawah hanya fallback aman bila baris belum terbaca.
+   Baris DB visible=false supaya bundle tidak masuk katalog/featured
+   lama; kartu slider ini satu-satunya etalasenya.
+   Halaman detail bundle memakai mekanisme detail yang sama (fillDetail
+   + #download-view + checkout NORMAL showPayMethodStep -> pay-create).
+   Klik gambar/nama/tombol Beli di kartu slider masuk halaman detail
+   dulu (URL /f/spesial-12-12); formulir nama/email sampai QR HANYA
+   tampil di halaman detail, tidak pernah di halaman utama.
    ===================================================================== */
 (function initBundle1212() {
   "use strict";
@@ -2522,6 +2529,19 @@ function tiktokWarningHTML() {
   var stockLeft = document.getElementById("bundle-stock-left");
   var stockBar = document.getElementById("bundle-stock-bar");
   var stockFill = document.getElementById("bundle-stock-fill");
+  var detailExtra = document.getElementById("bundle-detail-extra");
+  var detailBurst = document.getElementById("bundle-detail-burst");
+  var detailTimerLabel = document.getElementById("bundle-detail-timer-label");
+  var dhh = document.getElementById("bundle-detail-hh");
+  var dmm = document.getElementById("bundle-detail-mm");
+  var dss = document.getElementById("bundle-detail-ss");
+  var detailStockLeft = document.getElementById("bundle-detail-stock-left");
+  var detailStockBar = document.getElementById("bundle-detail-stock-bar");
+  var detailStockFill = document.getElementById("bundle-detail-stock-fill");
+  var detailBtn = document.getElementById("btn-beli");
+  var detailNote = document.getElementById("paid-note");
+  var detailActive = false;
+  var detailFromHome = false;
   if (!card || !buyBtn) return;
 
   var OPEN_AT = Date.UTC(2026, 11, 11, 11, 0, 0); // buka 11 Des 2026 18:00 WIB
@@ -2532,7 +2552,8 @@ function tiktokWarningHTML() {
     title: "Spesial 12.12",
     price: 11600,
     strike: 230000,
-    storage_path: "spesial-12-12.zip",
+    storage_path: "ARVSUPPLY-Spesial-12.12.zip",
+    file_name: "ARVSUPPLY Spesial 12.12.zip",
     preview: "/spesial-12-12-preview-poster.jpg",
     points: ["Lirik Coding", "Dynamic Island WA Lirik", "3D Social Lirik", "Mixed Kinetik Media"],
   };
@@ -2540,20 +2561,9 @@ function tiktokWarningHTML() {
   var stockRemaining = STOCK_LIMIT;
   var stockLoaded = false;
 
-  // PREVIEW-ONLY override: ?bundle=terkunci|terbuka|habis|berakhir
-  var override = null;
-  try {
-    var q = new URLSearchParams(location.search).get("bundle");
-    if (["terkunci", "terbuka", "habis", "berakhir"].indexOf(q) >= 0) override = q;
-  } catch (e) {}
-
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
   function computeState(now) {
-    if (override === "terkunci") return "locked";
-    if (override === "terbuka") return "open";
-    if (override === "habis") return "soldout";
-    if (override === "berakhir") return "ended";
     if (now < OPEN_AT) return "locked";
     if (now >= CLOSE_AT) return "ended";
     if (stockLoaded && stockRemaining <= 0) return "soldout";
@@ -2572,12 +2582,69 @@ function tiktokWarningHTML() {
     burst.textContent = soldout ? "STOK HABIS!"
       : (ended ? "PROMO BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
     timerLabel.textContent = isOpen ? "Berakhir dalam" : "Terbuka dalam";
-    buyBtn.disabled = !isOpen;
+    // Tombol kartu selalu bisa diklik: masuk halaman detail dulu di
+    // semua keadaan (checkout hanya di detail). Visual abu-abu +
+    // gembok saat terkunci/habis/berakhir tetap lewat class di bawah.
+    buyBtn.disabled = false;
+    buyBtn.classList.toggle("is-locked", next === "locked");
     buyBtn.classList.toggle("is-soldout", soldout);
+    buyBtn.classList.toggle("is-ended", ended);
     if (buyLock) buyLock.style.display = next === "locked" ? "" : "none";
     if (buyLabel) buyLabel.textContent = soldout ? "HABIS"
       : (ended ? "Promo Berakhir"
       : (isOpen ? "Beli Bundle — Rp11.600" : "Terkunci"));
+    syncDetailState();
+  }
+
+  function checkoutInProgress() {
+    if (!detailNote || detailNote.classList.contains("hidden")) return false;
+    return !!detailNote.querySelector("#arv-qr-box");
+  }
+
+  // Samakan panel + tombol halaman detail dengan keadaan kartu.
+  // Tombol detail hanya diubah di sini (pergantian keadaan / buka
+  // detail), bukan tiap tick — supaya teks proses checkout yang
+  // sedang jalan ("Isi data pembelian…", "Menunggu pembayaran…",
+  // "Sudah dibeli") tidak ditimpa timer.
+  function syncDetailState() {
+    if (!detailActive || !state) return;
+    var isOpen = state === "open";
+    var soldout = state === "soldout";
+    var ended = state === "ended";
+    document.body.classList.toggle("bundle-detail-open", isOpen);
+    document.body.classList.toggle("bundle-detail-soldout", soldout);
+    document.body.classList.toggle("bundle-detail-ended", ended);
+    if (detailExtra) {
+      detailExtra.classList.toggle("is-open", isOpen);
+      detailExtra.classList.toggle("is-soldout", soldout);
+      detailExtra.classList.toggle("is-ended", ended);
+    }
+    if (detailBurst) detailBurst.textContent = soldout ? "STOK HABIS!"
+      : (ended ? "PROMO BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
+    if (detailTimerLabel) detailTimerLabel.textContent = isOpen ? "Berakhir dalam" : "Terbuka dalam";
+    // Keadaan berubah jadi tidak-terbuka saat formulir checkout masih
+    // terbuka (belum ada QR): tutup formulirnya, jangan biarkan lanjut.
+    if (!isOpen && detailNote && !detailNote.classList.contains("hidden") &&
+        detailNote.querySelector("#btn-continue-pay")) {
+      detailNote.classList.add("hidden");
+      detailNote.innerHTML = "";
+    }
+    if (!detailBtn || checkoutInProgress()) return;
+    if (detailBtn.textContent.indexOf("Sudah dibeli") !== -1) return;
+    detailBtn.disabled = !isOpen;
+    detailBtn.classList.toggle("bundle-detail-buy", true);
+    detailBtn.classList.toggle("is-soldout", soldout);
+    if (state === "locked") {
+      detailBtn.innerHTML = '<svg class="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span>Terkunci</span>';
+    } else if (soldout) {
+      detailBtn.textContent = "HABIS";
+    } else if (ended) {
+      detailBtn.textContent = "Promo Berakhir";
+    } else {
+      detailBtn.textContent = "Beli Bundle — Rp" + BUNDLE.price.toLocaleString("id-ID");
+    }
+    var hint = document.getElementById("paid-hint");
+    if (hint) hint.hidden = !isOpen;
   }
 
   function tick() {
@@ -2586,13 +2653,23 @@ function tiktokWarningHTML() {
     var diff = 0;
     if (state === "locked") diff = OPEN_AT - now;
     else if (state === "open") diff = CLOSE_AT - now;
-    if (diff <= 0) {
-      hh.textContent = mm.textContent = ss.textContent = "00";
-    } else {
+    var hTxt = "00", mTxt = "00", sTxt = "00";
+    if (diff > 0) {
       var s = Math.floor(diff / 1000);
-      hh.textContent = pad(Math.floor(s / 3600));
-      mm.textContent = pad(Math.floor((s % 3600) / 60));
-      ss.textContent = pad(s % 60);
+      hTxt = pad(Math.floor(s / 3600));
+      mTxt = pad(Math.floor((s % 3600) / 60));
+      sTxt = pad(s % 60);
+    }
+    hh.textContent = hTxt; mm.textContent = mTxt; ss.textContent = sTxt;
+    if (dhh) dhh.textContent = hTxt;
+    if (dmm) dmm.textContent = mTxt;
+    if (dss) dss.textContent = sTxt;
+    // Setelah batal checkout, resetBuyButton lama menulis
+    // "Beli — Rp.11600"; kembalikan label bundle yang disetujui.
+    if (detailActive && state === "open" && detailBtn && !detailBtn.disabled &&
+        (!detailNote || detailNote.classList.contains("hidden"))) {
+      var want = "Beli Bundle — Rp" + BUNDLE.price.toLocaleString("id-ID");
+      if (detailBtn.textContent !== want) detailBtn.textContent = want;
     }
   }
 
@@ -2600,7 +2677,14 @@ function tiktokWarningHTML() {
     var left = Math.max(0, stockRemaining);
     stockLeft.textContent = "Sisa " + left + "/" + STOCK_LIMIT;
     stockBar.setAttribute("aria-valuenow", String(left));
+    stockBar.setAttribute("aria-valuemax", String(STOCK_LIMIT));
     stockFill.style.width = (left / STOCK_LIMIT * 100) + "%";
+    if (detailStockLeft) detailStockLeft.textContent = "Sisa " + left + "/" + STOCK_LIMIT;
+    if (detailStockBar) {
+      detailStockBar.setAttribute("aria-valuenow", String(left));
+      detailStockBar.setAttribute("aria-valuemax", String(STOCK_LIMIT));
+    }
+    if (detailStockFill) detailStockFill.style.width = (left / STOCK_LIMIT * 100) + "%";
   }
 
   // Stok server; kalau endpoint belum ada (wajar saat preview), fallback 100.
@@ -2618,43 +2702,187 @@ function tiktokWarningHTML() {
       })
       .catch(function () { /* fallback: tetap 100 */ });
   }
+  // Konfigurasi resmi dari baris DB (visible=false; dibaca langsung by id).
+  // Fallback di atas tetap dipakai bila query gagal, jadi lock tidak
+  // pernah bergantung pada keberhasilan fetch ini.
+  function fetchBundleRow() {
+    if (typeof sb === "undefined" || !sb.from) return;
+    sb.from("shared_files")
+      .select("title,description,points,price,strike_price,storage_path,file_name,available_from,available_until,stock_limit")
+      .eq("id", BUNDLE.id)
+      .single()
+      .then(function (res) {
+        var row = res && res.data;
+        if (!row) return;
+        if (row.title) BUNDLE.title = row.title;
+        if (row.description) BUNDLE.description = row.description;
+        if (Array.isArray(row.points) && row.points.length) BUNDLE.points = row.points;
+        if (Number.isInteger(row.price) && row.price > 0) BUNDLE.price = row.price;
+        if (Number.isInteger(row.strike_price) && row.strike_price > 0) BUNDLE.strike = row.strike_price;
+        if (row.storage_path) BUNDLE.storage_path = row.storage_path;
+        if (row.file_name) BUNDLE.file_name = row.file_name;
+        var openMs = row.available_from ? Date.parse(row.available_from) : NaN;
+        var closeMs = row.available_until ? Date.parse(row.available_until) : NaN;
+        if (Number.isFinite(openMs)) OPEN_AT = openMs;
+        if (Number.isFinite(closeMs)) CLOSE_AT = closeMs;
+        if (Number.isInteger(row.stock_limit) && row.stock_limit > 0) {
+          STOCK_LIMIT = row.stock_limit;
+          if (!stockLoaded) stockRemaining = STOCK_LIMIT;
+        }
+        var nameEl = card.querySelector(".product-name");
+        if (nameEl) nameEl.textContent = BUNDLE.title;
+        var priceEl = card.querySelector(".product-price");
+        if (priceEl) {
+          priceEl.textContent = "Rp" + BUNDLE.price.toLocaleString("id-ID") + " ";
+          var strikeEl = document.createElement("s");
+          strikeEl.textContent = "Rp" + BUNDLE.strike.toLocaleString("id-ID");
+          priceEl.appendChild(strikeEl);
+        }
+        renderStock();
+        state = null;
+        tick();
+        if (detailActive) refreshDetailContent();
+      })
+      .catch(function () { /* fallback aman tetap aktif */ });
+  }
   renderStock();
   fetchStock();
+  fetchBundleRow();
   setInterval(fetchStock, 60000);
   tick();
   setInterval(tick, 250);
 
-  /* ---- Entry point checkout bundle (dipakai tombol + bisa dipanggil
-     dari konsol untuk uji). LOCK KEDAP: fungsi ini sendiri menolak
-     kalau keadaan bukan "open" — bukan cuma tombol yang disabled. ---- */
-  function bundleStartCheckout() {
-    if (state !== "open") return false;
+  /* ---- Halaman detail bundle ----
+     Klik gambar/nama/tombol Beli di kartu slider masuk halaman detail
+     dulu (semua keadaan). Checkout + QR hanya di halaman detail,
+     memakai tombol #btn-beli + alur normal yang sudah ada. */
+  function detailPriceHtml() {
+    var pct = BUNDLE.strike > BUNDLE.price
+      ? Math.round((1 - BUNDLE.price / BUNDLE.strike) * 100) : 0;
+    return "Rp" + BUNDLE.price.toLocaleString("id-ID") +
+      " <s>Rp" + BUNDLE.strike.toLocaleString("id-ID") + "</s>" +
+      (pct > 0 ? ' <span class="status-chip disc-chip bundle-detail-hemat"><i></i>HEMAT ' + pct + "%</span>" : "");
+  }
+  function refreshDetailContent() {
+    var nameEl = document.getElementById("dl-name");
+    if (nameEl) nameEl.textContent = BUNDLE.title;
+    var priceEl = document.getElementById("detail-price");
+    if (priceEl) priceEl.innerHTML = detailPriceHtml();
+    var pointsEl = document.getElementById("dl-points");
+    if (pointsEl) {
+      pointsEl.innerHTML = BUNDLE.points.map(function (pt) {
+        return "<li>" + escapeHtml(pt) + "</li>";
+      }).join("");
+    }
+    if (typeof currentPaidPrice !== "undefined") currentPaidPrice = BUNDLE.price;
+  }
+  function openBundleDetail(push) {
+    detailActive = true;
+    if (push) detailFromHome = true;
     if (typeof currentPaidProduct !== "undefined") currentPaidProduct = BUNDLE.id;
     if (typeof currentPaidPrice !== "undefined") currentPaidPrice = BUNDLE.price;
     fillDetail({
       preview: BUNDLE.preview,
       name: BUNDLE.title,
-      meta: "4 skill • Sekali bayar, file jadi milikmu",
-      desc: "Bundle Spesial 12.12 — Lirik Coding, Dynamic Island WA Lirik, 3D Social Lirik, dan Mixed Kinetik Media dalam satu paket.",
+      meta: "BUNDLE PROMO • 4 skill • Sekali bayar, file jadi milikmu",
+      desc: BUNDLE.description || "Empat skill dalam satu paket. Sekali bayar, semua file jadi milikmu.",
       points: BUNDLE.points,
       paid: true,
       price: BUNDLE.price,
       strike: BUNDLE.strike,
       showTutorial: false,
     });
-    var btn = document.getElementById("btn-beli");
-    if (btn && !btn.disabled) btn.textContent = "Beli — " + formatRp(BUNDLE.price);
-    var hint = document.getElementById("paid-hint");
-    if (hint) {
-      hint.hidden = false;
-      hint.textContent = "Total bayar = harga + kode unik Rp1–200 — nominal persisnya muncul di kode bayar setelah lanjutkan pembelian. Ada panduan bayar pakai 1 HP.";
+    document.body.classList.add("bundle-detail-mode");
+    if (detailExtra) detailExtra.classList.remove("hidden");
+    refreshDetailContent();
+    // Formulir/QR checkout tidak boleh nyangkut dari kunjungan lain.
+    if (detailNote && !checkoutInProgress()) {
+      detailNote.classList.add("hidden");
+      detailNote.innerHTML = "";
+    }
+    state = null;
+    tick(); // setState -> syncDetailState (tombol per keadaan)
+    if (push && location.pathname !== "/f/" + BUNDLE.id) {
+      try { history.pushState({ bundleDetail: true }, "", "/f/" + BUNDLE.id); } catch (e) {}
     }
     try { window.scrollTo(0, 0); } catch (e) {}
     return true;
   }
+  function closeBundleDetail() {
+    detailActive = false;
+    detailFromHome = false;
+    document.body.classList.remove("detail-mode", "bundle-detail-mode",
+      "bundle-detail-open", "bundle-detail-soldout", "bundle-detail-ended");
+    var view = document.getElementById("download-view");
+    if (view) view.classList.add("hidden");
+    if (detailExtra) detailExtra.classList.add("hidden");
+    if (detailNote) { detailNote.classList.add("hidden"); detailNote.innerHTML = ""; }
+    var showcase = document.getElementById("showcase");
+    if (showcase) showcase.classList.remove("hidden");
+  }
+  // Nama lama dipertahankan untuk QC konsol: sekarang membuka halaman
+  // detail (semua keadaan) — checkout tetap terkunci guard di bawah.
+  function bundleStartCheckout() { return openBundleDetail(true); }
   window.bundleStartCheckout = bundleStartCheckout;
+  window.__openBundleDetail = openBundleDetail;
   window.__bundleState = function () { return state; };
-  buyBtn.addEventListener("click", function () { bundleStartCheckout(); });
+
+  // LOCK KEDAP di halaman detail: selama keadaan bukan "open", klik
+  // tombol Beli / Lanjutkan / Coba lagi dibatalkan di fase capture,
+  // sebelum handler checkout lama sempat jalan. Server pay-create
+  // juga menolak (403/409) sebagai lapis kedua.
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest
+      ? e.target.closest("#btn-beli, #btn-continue-pay, #btn-retry-pay") : null;
+    if (!t) return;
+    var isBundle = detailActive ||
+      (typeof currentPaidProduct !== "undefined" && currentPaidProduct === BUNDLE.id);
+    if (isBundle && state !== "open") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
+  // Semua pintu masuk kartu slider menuju halaman detail dulu.
+  buyBtn.addEventListener("click", function () { openBundleDetail(true); });
+  var media = card.querySelector(".bundle-media");
+  if (media) {
+    media.style.cursor = "pointer";
+    media.addEventListener("click", function () { openBundleDetail(true); });
+  }
+  var nameEl = card.querySelector(".product-name");
+  if (nameEl) {
+    nameEl.style.cursor = "pointer";
+    nameEl.setAttribute("tabindex", "0");
+    nameEl.setAttribute("role", "link");
+    nameEl.setAttribute("aria-label", "Lihat detail " + BUNDLE.title);
+    nameEl.addEventListener("click", function () { openBundleDetail(true); });
+    nameEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openBundleDetail(true); }
+    });
+  }
+  // Tombol kembali: dari slider kembali in-place (katalog sudah
+  // termuat); muat langsung /f/... memakai tautan "/" seperti detail lain.
+  var backLink = document.querySelector('#download-view a[href="/"]');
+  if (backLink) {
+    backLink.addEventListener("click", function (e) {
+      if (detailActive && detailFromHome) {
+        e.preventDefault();
+        try { history.back(); } catch (err) { closeBundleDetail(); }
+      }
+    });
+  }
+  window.addEventListener("popstate", function () {
+    if (location.pathname === "/f/" + BUNDLE.id) {
+      if (!detailActive) openBundleDetail(false);
+    } else if (detailActive) {
+      closeBundleDetail();
+    }
+  });
+  // Muat langsung tautan detail bundle.
+  if (typeof getFileId === "function" && getFileId() === BUNDLE.id) {
+    openBundleDetail(false);
+  }
 
   /* ---- Slider 2 slide: bundle <-> #featured. #featured awalnya
      hidden/kosong sampai renderFeatured terisi — MutationObserver
