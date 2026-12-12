@@ -37,6 +37,73 @@
   }
   a.panel:active { transform: translateY(3px) scale(.985); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
   a.panel img { width: 100%; border-radius: 18px; }
+  a.affiliate-panel {
+    position: relative;
+    display: grid;
+    grid-template-columns: 58px 1fr 46px;
+    align-items: center;
+    gap: 14px;
+    min-height: 132px;
+    padding: 20px 18px;
+    overflow: visible;
+    background-color: #FFD21F;
+    background-image: radial-gradient(rgba(11,42,74,.13) 1px, transparent 1.35px);
+    background-size: 11px 11px;
+    border: 3px solid #0B2A4A;
+    color: #0B2A4A;
+    text-align: left;
+  }
+  a.affiliate-panel:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 4px; }
+  .affiliate-badge {
+    position: absolute;
+    top: -13px;
+    right: 14px;
+    padding: 3px 12px 4px;
+    background: #E8322A;
+    border: 2px solid #FFFFFF;
+    border-radius: 999px;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+    box-shadow: 0 3px 0 rgba(11,42,74,.35);
+  }
+  .affiliate-icon { width: 58px; height: 66px; }
+  .affiliate-copy { min-width: 0; }
+  .affiliate-title {
+    display: block;
+    font-size: clamp(21px, 6vw, 27px);
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: .015em;
+    text-transform: uppercase;
+  }
+  .affiliate-title span { color: #E8322A; }
+  .affiliate-subtitle {
+    display: block;
+    margin-top: 7px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .affiliate-arrow {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: #E8322A;
+    border: 3px solid #0B2A4A;
+    border-radius: 50%;
+    color: #FFFFFF;
+    box-shadow: 0 4px 0 rgba(11,42,74,.35);
+  }
+  .affiliate-arrow svg { width: 24px; height: 24px; }
+  @media (max-width: 380px) {
+    a.affiliate-panel { grid-template-columns: 50px 1fr 42px; gap: 11px; padding: 18px 14px; }
+    .affiliate-icon { width: 50px; height: 58px; }
+    .affiliate-arrow { width: 42px; height: 42px; }
+    .affiliate-subtitle { font-size: 14px; }
+  }
   .foot { margin-top: 28px; font-size: 12px; color: #B9C8DC; line-height: 1.6; }
 </style>
 </head>
@@ -47,6 +114,22 @@
       <a class="panel" href="/"><img src="/hub/img/panel-katalog.webp" width="833" height="452" alt="Buka katalog ARV — lihat semua skill, gratis dan berbayar"></a>
       <a class="panel" href="https://vt.tiktok.com/ZS95gDautNYTN-r7SmZ/"><img src="/hub/img/panel-tutorial.webp" width="833" height="417" alt="Tutorial gratis — playlist cara pakai skill, 4 video"></a>
       <a class="panel" href="https://tiktok.com/@arvsupply"><img src="/hub/img/panel-chat.webp" width="833" height="402" alt="Chat admin — tanya-tanya dulu boleh banget"></a>
+      <a class="panel affiliate-panel" href="https://docs.google.com/forms/d/e/1FAIpQLSf1efbF8yHOBil-MsVM0VZq9-__HIhl2n1DW5D7hNCctw8phg/viewform" aria-label="Daftar Jadi Affiliator — Isi formulir Google">
+        <span class="affiliate-badge">Baru</span>
+        <svg class="affiliate-icon" viewBox="0 0 58 66" role="img" aria-hidden="true" focusable="false">
+          <path d="M10 3h25l13 13v42a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#FFFFFF" stroke="#6D4BD8" stroke-width="3"/>
+          <path d="M35 3v13h13" fill="#DCD2FF" stroke="#6D4BD8" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M15 25h23M15 34h17" stroke="#6D4BD8" stroke-width="3" stroke-linecap="round"/>
+          <path d="m15 47 7 7 15-17" fill="none" stroke="#E8322A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="affiliate-copy">
+          <span class="affiliate-title">Daftar Jadi <span>Affiliator</span></span>
+          <span class="affiliate-subtitle">Isi formulir Google — dapat kode voucher + komisi tiap penjualan</span>
+        </span>
+        <span class="affiliate-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </a>
     </nav>
     <p class="foot">ARV SUPPLY</p>
   </div>
