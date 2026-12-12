@@ -24,7 +24,7 @@ const $ = (s) => document.querySelector(s);
 // Fire-and-forget: gagal kirim pun situs tetap jalan normal, tidak ada yang terasa pengunjung.
 function trackStat(event, fileId) {
   try {
-    sb.from("site_stats").insert({ event, file_id: fileId || null }).then(() => {}, () => {});
+    sb.rpc("record_site_event", { p_event: event, p_file_id: fileId || null }).then(() => {}, () => {});
   } catch (e) {}
 }
 
