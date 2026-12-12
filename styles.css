@@ -1098,3 +1098,24 @@ body.bundle-detail-mode #dl-meta { color: var(--ink); font-weight: 800; }
 }
 #detail-price .first-sale-sticker { position: static; display: inline-block; transform: rotate(-2deg); vertical-align: middle; }
 .skill-card .product-desc.fs-desc { display: block; font-size: 12px; line-height: 1.35; }
+
+/* Penghitung pengunjung publik: chip kecil floating transparan,
+   nempel di layar mengikuti scroll, tidak mengganggu katalog. */
+.visitor-bar { position: fixed; right: 12px; top: 66px; z-index: 60; pointer-events: none; }
+.visitor-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--ink); border: 1.5px solid rgba(0,0,0,.35); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; line-height: 1.4; opacity: .85; }
+.visitor-pill strong { font-variant-numeric: tabular-nums; }
+body.detail-mode .visitor-bar, body.admin-mode .visitor-bar { display: none; }
+.visitor-pill[hidden] { display: none; }
+
+/* Voucher diskon checkout berbayar (preview affiliate 12 Des 2026) */
+.voucher-row { display: flex; gap: 8px; margin-top: 4px; }
+.voucher-row input { flex: 1; min-width: 0; box-sizing: border-box; padding: 10px; border: 2px solid var(--ink); border-radius: 10px; font: inherit; text-transform: uppercase; font-weight: 800; letter-spacing: .06em; }
+.voucher-row button { flex: none; background: var(--ink); color: #ffc61a; border: 2px solid var(--ink); border-radius: 10px; padding: 0 18px; font: inherit; font-weight: 800; cursor: pointer; }
+.voucher-row button:disabled { opacity: .6; cursor: wait; }
+.voucher-msg { display: block; margin-top: 8px; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; font-weight: 700; }
+.voucher-msg[hidden] { display: none; }
+.voucher-ok { background: #e7f9ec; border: 2px solid #1d9d4e; color: #0d6b32; }
+.voucher-err { background: #fdecec; border: 2px solid #c0392b; color: #8f2418; }
+.voucher-disc-row { color: #0d6b32; font-weight: 800; }
+.voucher-total-row { border-top: 2px dashed rgba(0,0,0,.35); margin-top: 4px; padding-top: 8px; font-size: 16px; }
+.voucher-disc-row[hidden], .voucher-total-row[hidden] { display: none; }
