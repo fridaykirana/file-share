@@ -245,7 +245,7 @@ function discChip(price, strike) {
 // terlihat. Perilaku yang dilihat user tetap sama: video berputar saat
 // kartunya masuk layar.
 function mediaForPreview(preview, row) {
-  const href = "/f/" + row.id;
+  const href = "/f/" + encodeURIComponent(row.id);
   const alt = "Preview " + (row.title || "");
   if (/\.gif(?=[?#]|$)/i.test(preview)) {
     const mp4 = preview.replace(/\.gif(?=[?#]|$)/i, ".mp4");
@@ -1834,6 +1834,15 @@ function tiktokWarningHTML() {
   // Mode tes lokal/preview: ?arv_test=1 membuat pay-create dipanggil
   // dengan is_test=true (order tes, tidak pernah lunas). Bukan untuk pembeli.
   const ARV_TEST = new URLSearchParams(location.search).has("arv_test");
+  if (ARV_TEST) {
+    // Peringatan keras mode tes: QR yang muncul adalah QR tes dan tidak
+    // boleh dibayar uang asli (pembayaran tidak akan pernah lunas).
+    const banner = document.createElement("div");
+    banner.setAttribute("role", "alert");
+    banner.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#b00020;color:#fff;font-weight:700;text-align:center;padding:10px 12px;font-size:14px";
+    banner.textContent = "MODE TES — jangan bayar QR ini dengan uang asli. Order tes tidak akan pernah lunas.";
+    document.body.appendChild(banner);
+  }
   const btn = document.querySelector("#btn-beli");
   const note = document.querySelector("#paid-note");
   if (!btn) return;
@@ -1977,7 +1986,7 @@ function tiktokWarningHTML() {
           // Pakai expires_at dari server kalau ada: link hasil refresh atau
           // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
           const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
-          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
+          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + escapeHtml(dl.url) + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
           // Rayakan HANYA saat verifikasi langsung (celebrate=true); refresh/pulih tidak.
           if (celebrate) {
             note.classList.add("pop-in");
@@ -2269,12 +2278,61 @@ function tiktokWarningHTML() {
     });
   }
   window.showFreeForm = showFreeForm;
+  // ---------- Voucher diskon (affiliate, preview 12 Des 2026) ----------
+  // Hanya checkout BERBAYAR (showPayMethodStep); form gratis tidak punya
+  // kolom ini. Tombol Pakai memanggil RPC validate_voucher di Supabase
+  // live (anon): body { p_code, p_product_id }, jawaban { valid, discount_percent } —
+  // persen diskon (nama affiliator/komisi tidak pernah sampai ke browser).
+  // Harga final tetap dihitung ulang server di pay-create; angka diskon
+  // di sini hanya tampilan. Tanpa voucher, alur persis seperti sebelumnya.
+  let appliedVoucher = null; // { code, percent } yang sudah lolos RPC
+  async function validateVoucher(code, product) {
+    let res;
+    try {
+      // Koneksi jelek tidak boleh menggantung tombol "Mengecek…" selamanya.
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      try {
+        res = await fetch("https://ekqkzxsamvstdxmxqrsf.supabase.co/rest/v1/rpc/validate_voucher", {
+          method: "POST",
+          headers: { apikey: ARV_ANON_KEY, Authorization: "Bearer " + ARV_ANON_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_code: code, p_product_id: product }),
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+      } finally { if (timer) clearTimeout(timer); }
+    } catch (e) {
+      return { ok: false, kind: "network" };
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      // RPC belum ada / server bermasalah: JANGAN bilang kodenya salah.
+      return { ok: false, kind: "network" };
+    }
+    const row = Array.isArray(data) ? (data[0] || {}) : (data || {});
+    const valid = row === true || row.valid === true || row.is_valid === true;
+    if (!valid) {
+      const reason = String(row.reason || row.error || row.status || "").toLowerCase();
+      if (/inactive|nonaktif|tidak aktif|mati|disabled/.test(reason)) return { ok: false, kind: "inactive" };
+      if (/not_found|tidak ditemukan|unknown/.test(reason)) return { ok: false, kind: "not_found" };
+      return { ok: false, kind: "invalid" };
+    }
+    let percent = Number(row.discount_percent ?? row.persen_diskon ?? row.diskon_persen ?? row.percent);
+    if (!isFinite(percent) || percent <= 0 || percent > 100) percent = 10;
+    return { ok: true, percent };
+  }
+  function voucherErrorText(kind) {
+    if (kind === "inactive") return "Kode voucher ini sudah tidak aktif. Hapus kodenya untuk lanjut tanpa voucher, atau pakai kode lain ya.";
+    if (kind === "not_found") return "Kode voucher tidak ditemukan. Cek lagi tulisannya ya.";
+    if (kind === "network") return "Voucher belum bisa dicek sekarang (server tidak merespons). Coba lagi sebentar, atau hapus kodenya untuk lanjut tanpa voucher.";
+    return "Kode voucher tidak ditemukan atau sudah tidak aktif. Cek lagi tulisannya ya.";
+  }
   // ---------- Langkah 1 — ringkasan order + pilih metode + nama + kontak ----------
   // TIDAK memanggil pay-create. Tombol "Lanjutkan pembelian" nonaktif
   // sampai NAMA + KONTAK keduanya terisi valid (bos 10 Des 10:56 + 11:03 WIB).
   function showPayMethodStep(msg) {
     const product = currentPaidProduct || getFileId();
     if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
+    appliedVoucher = null;
     // Hanya ada satu metode (QRIS) — tidak ada kartu pilihan radio;
     // tampilkan logo QRIS kecil + ikon e-wallet + "semua m-banking"
     // (mockup disetujui bos 10 Des 16:10 WIB, gas live).
@@ -2284,6 +2342,8 @@ function tiktokWarningHTML() {
       '<div class="pay-summary">' +
         '<div class="pay-row"><span>Produk</span><b>' + escapeHtml(productName()) + '</b></div>' +
         '<div class="pay-row"><span>Harga</span><b>' + formatRp(currentPaidPrice) + '</b></div>' +
+        '<div class="pay-row voucher-disc-row" id="voucher-disc-row" hidden><span id="voucher-disc-label">Diskon voucher</span><b id="voucher-disc-amount"></b></div>' +
+        '<div class="pay-row voucher-total-row" id="voucher-total-row" hidden><span>Total bayar</span><b id="voucher-total-amount"></b></div>' +
       '</div>' +
       '<div style="text-align:left;margin-top:10px"><b>Metode pembayaran</b></div>' +
       '<div class="pay-method-new">' +
@@ -2303,7 +2363,11 @@ function tiktokWarningHTML() {
       '<input id="buyer-contact" type="text" inputmode="text" autocomplete="email" placeholder="contoh: kamu@email.com / 081234567890" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
       '<span id="buyer-contact-hint" style="display:none;color:#C0392B;font-size:12px">Isi email yang benar (contoh: kamu@email.com) atau nomor HP Indonesia (contoh: 081234567890).</span><br>' +
       '<span class="muted small">Wajib diisi — untuk menghubungimu kalau ada kendala dengan pesananmu.</span></label>' +
-      '<p class="muted small">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
+      '<label style="display:block;text-align:left;margin-top:10px"><b>Voucher diskon (opsional)</b>' +
+      '<span class="voucher-row"><input id="voucher-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="Masukkan kode voucher">' +
+      '<button id="btn-voucher-apply" type="button">Pakai</button></span>' +
+      '<span id="voucher-msg" class="voucher-msg" hidden></span></label>' +
+      '<p class="muted small" id="pay-unique-note">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
       tiktokWarningHTML() +
       '<button class="btn-beli" id="btn-continue-pay" type="button" style="margin-top:8px" disabled>Lanjutkan pembelian</button>' +
       '<button class="btn-tutor" id="btn-cancel-pay" type="button">Batal</button>'
@@ -2327,6 +2391,81 @@ function tiktokWarningHTML() {
       contact.addEventListener("input", syncContinue);
       try { contact.focus(); } catch (e) {}
     }
+    const voucherEl = document.querySelector("#voucher-code");
+    const voucherBtn = document.querySelector("#btn-voucher-apply");
+    const voucherMsg = document.querySelector("#voucher-msg");
+    const setVoucherMsg = (text, ok) => {
+      if (!voucherMsg) return;
+      voucherMsg.hidden = !text;
+      voucherMsg.textContent = text || "";
+      voucherMsg.className = "voucher-msg " + (ok ? "voucher-ok" : "voucher-err");
+    };
+    const renderVoucherSummary = () => {
+      const discRow = document.querySelector("#voucher-disc-row");
+      const totalRow = document.querySelector("#voucher-total-row");
+      const noteEl = document.querySelector("#pay-unique-note");
+      const price = Number(currentPaidPrice) || 0;
+      if (!appliedVoucher) {
+        if (discRow) discRow.hidden = true;
+        if (totalRow) totalRow.hidden = true;
+        if (noteEl) noteEl.textContent = "Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: " + formatRp(price) + " + Rp1-200 = " + formatRp(price + 1) + "-" + formatRp(price + 200) + ". Nominal persisnya muncul setelah kamu lanjutkan pembelian.";
+        return;
+      }
+      const discount = Math.floor(price * appliedVoucher.percent / 100);
+      const total = price - discount;
+      const discLabel = document.querySelector("#voucher-disc-label");
+      const discAmount = document.querySelector("#voucher-disc-amount");
+      const totalAmount = document.querySelector("#voucher-total-amount");
+      if (discLabel) discLabel.textContent = "Diskon voucher " + appliedVoucher.percent + "%";
+      if (discAmount) discAmount.textContent = "−" + formatRp(discount);
+      if (totalAmount) totalAmount.textContent = formatRp(total);
+      if (discRow) discRow.hidden = false;
+      if (totalRow) totalRow.hidden = false;
+      if (noteEl) noteEl.textContent = "Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: " + formatRp(total) + " + Rp1-200 = " + formatRp(total + 1) + "-" + formatRp(total + 200) + ". Nominal persisnya muncul setelah kamu lanjutkan pembelian.";
+    };
+    const applyVoucher = async () => {
+      const code = ((voucherEl && voucherEl.value) || "").trim().toUpperCase();
+      if (voucherEl) voucherEl.value = code;
+      if (!code) { setVoucherMsg("Isi dulu kode vouchernya ya.", false); return false; }
+      if (appliedVoucher && appliedVoucher.code === code) return true;
+      if (voucherBtn) { voucherBtn.disabled = true; voucherBtn.textContent = "Mengecek…"; }
+      const r = await validateVoucher(code, product);
+      if (voucherBtn) { voucherBtn.disabled = false; voucherBtn.textContent = "Pakai"; }
+      // User mengubah/menghapus kode saat pengecekan berjalan: hasil ini
+      // basi, jangan pasang diskon untuk kode yang sudah tidak di layar.
+      if (((voucherEl && voucherEl.value) || "").trim().toUpperCase() !== code) {
+        appliedVoucher = null; renderVoucherSummary(); return false;
+      }
+      if (!r.ok) {
+        appliedVoucher = null;
+        renderVoucherSummary();
+        setVoucherMsg(voucherErrorText(r.kind), false);
+        return false;
+      }
+      appliedVoucher = { code, percent: r.percent };
+      renderVoucherSummary();
+      const discount = Math.floor((Number(currentPaidPrice) || 0) * r.percent / 100);
+      setVoucherMsg("✅ Voucher terpakai — kamu hemat " + formatRp(discount), true);
+      if (voucherBtn) voucherBtn.textContent = "Terpakai ✓";
+      return true;
+    };
+    if (voucherBtn) voucherBtn.addEventListener("click", applyVoucher);
+    if (voucherEl) {
+      voucherEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); applyVoucher(); }
+      });
+      voucherEl.addEventListener("input", () => {
+        // Kode diubah setelah terpakai = diskon lama tidak berlaku lagi,
+        // harus klik Pakai lagi supaya yang tampil = yang dikirim server.
+        if (appliedVoucher && voucherEl.value.trim().toUpperCase() !== appliedVoucher.code) {
+          appliedVoucher = null;
+          renderVoucherSummary();
+          setVoucherMsg("", false);
+          if (voucherBtn) voucherBtn.textContent = "Pakai";
+        }
+      });
+    }
+    window.__arvApplyVoucher = applyVoucher;
     if (cont) cont.addEventListener("click", () => { startArvBuy(); });
     const cancel = document.querySelector("#btn-cancel-pay");
     if (cancel) cancel.addEventListener("click", () => {
@@ -2338,7 +2477,14 @@ function tiktokWarningHTML() {
   // Order dibuat DI SINI (bukan saat klik Beli). Nama + kontak dikirim
   // sebagai buyer_name + buyer_contact (keduanya wajib di server;
   // tanpa/salah satu tidak valid -> pay-create 400).
+  let arvBuyInFlight = false;
   async function startArvBuy() {
+    if (arvBuyInFlight) return; // dobel ketuk HP kentang != dua order
+    arvBuyInFlight = true;
+    try { return await startArvBuyInner(); }
+    finally { arvBuyInFlight = false; }
+  }
+  async function startArvBuyInner() {
     const buyerName = ((document.querySelector("#buyer-name") || {}).value || "").trim();
     const contact = ((document.querySelector("#buyer-contact") || {}).value || "").trim();
     if (!validName(buyerName) || !validContact(contact)) {
@@ -2347,17 +2493,29 @@ function tiktokWarningHTML() {
     }
     const product = currentPaidProduct || getFileId();
     if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
+    // Kode voucher terisi tapi belum klik Pakai: cek dulu. Kalau salah,
+    // berhenti di sini dengan pesan errornya — jangan diam-diam lanjut
+    // tanpa diskon, dan jangan kirim kode yang belum lolos ke server.
+    const typedVoucher = ((document.querySelector("#voucher-code") || {}).value || "").trim().toUpperCase();
+    if (!typedVoucher) appliedVoucher = null;
+    if (typedVoucher && (!appliedVoucher || appliedVoucher.code !== typedVoucher)) {
+      const ok = typeof window.__arvApplyVoucher === "function" ? await window.__arvApplyVoucher() : false;
+      if (!ok) return;
+    }
     const cont = document.querySelector("#btn-continue-pay");
     if (cont) { cont.disabled = true; cont.textContent = "Membuat kode bayar…"; }
     let data = {};
     try {
       data = await apiArv("pay-create", {
         method: "POST",
-        body: JSON.stringify({ product, buyer_name: buyerName, buyer_contact: contact, is_test: ARV_TEST || undefined }),
+        body: JSON.stringify({ product, buyer_name: buyerName, buyer_contact: contact, voucher_code: appliedVoucher ? appliedVoucher.code : undefined, is_test: ARV_TEST || undefined }),
       });
     } catch (e) {}
     if (!data.order_id || !data.qris_payload || !data.amount) {
-      if (data.error === "rate_limited") {
+      if (/voucher/.test(String(data.error || ""))) {
+        appliedVoucher = null;
+        showPayMethodStep("Kode voucher tidak ditemukan atau sudah tidak aktif, jadi order belum dibuat. Hapus kodenya atau pakai kode lain, lalu lanjutkan lagi ya.");
+      } else if (data.error === "rate_limited") {
         showPayMethodStep("Terlalu banyak percobaan — coba lagi sebentar.");
       } else {
         showPayMethodStep("Gagal membuat kode bayar, coba lagi sebentar.");
