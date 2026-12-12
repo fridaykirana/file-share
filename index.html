@@ -54,7 +54,7 @@
 <!-- Penghitung pengunjung publik (preview): diisi visitor.js dari RPC
      Supabase bump_visitor/visitor_total. Sekali per sesi, dedup IP/hari
      di server. Angka mulai dari 0 sejak dipasang. -->
-<div class="visitor-bar"><span class="visitor-pill" id="visitor-pill" hidden>👁 <strong id="visitor-total">…</strong> pengunjung</span></div>
+<div class="visitor-bar"><span class="visitor-pill" id="visitor-pill" hidden>👁 Total pengunjung: <strong id="visitor-total">…</strong></span></div>
 
 <!-- Halaman detail skill (kalau URL berisi /f/ID, ?f=ID, atau ?skill=...) -->
 <section id="download-view" class="card hidden container">
@@ -123,13 +123,17 @@
 <div id="bundle-slider" class="bundle-slider" aria-label="Promo, skill baru, dan terlaris">
 <div class="bundle-track" id="bundle-track" tabindex="0">
 <!-- Kartu bundle; nilai awal fallback, diperbarui dari baris DB oleh app.js -->
-<article class="skill-card bundle-card slide" id="bundle-card" aria-label="Paket bundle Spesial 12.12">
+<section class="featured-section container slide" id="featured" hidden>
+  <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
+  <div class="featured-grid" id="featured-grid"></div>
+</section>
+<article class="skill-card bundle-card slide bundle-ended" id="bundle-card" aria-label="Paket bundle Spesial 12.12">
   <div class="product-image-wrap bundle-media">
     <video class="product-image preview-video" src="/spesial-12-12-preview.mp4" poster="/spesial-12-12-preview-poster.jpg" muted loop playsinline preload="metadata" data-gif="/spesial-12-12-preview.gif" aria-label="Preview Spesial 12.12"></video>
-    <span class="bundle-burst" id="bundle-burst">TERKUNCI</span>
+    <span class="bundle-burst" id="bundle-burst">EVENT BERAKHIR</span>
     <div class="bundle-timer" role="timer" aria-label="Timer bundle">
-      <div class="bundle-timer-label" id="bundle-timer-label">Terbuka dalam</div>
-      <div class="bundle-timer-digits"><span id="bundle-hh">--</span><i>:</i><span id="bundle-mm">--</span><i>:</i><span id="bundle-ss">--</span></div>
+      <div class="bundle-timer-label" id="bundle-timer-label">Event berakhir</div>
+      <div class="bundle-timer-digits"><span id="bundle-hh">00</span><i>:</i><span id="bundle-mm">00</span><i>:</i><span id="bundle-ss">00</span></div>
       <div class="bundle-timer-units">Jam&nbsp;&nbsp;Menit&nbsp;&nbsp;Detik</div>
     </div>
     <div class="bundle-lockwrap"><div class="bundle-lockbadge" id="bundle-lockbadge">
@@ -152,13 +156,9 @@
       <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bundle-stock-bar"><div class="bundle-stock-fill" id="bundle-stock-fill"></div></div>
     </div>
     <div class="product-bottom"><span class="product-price">Rp11.600 <s>Rp230.000</s></span><span class="status-chip disc-chip"><i></i>HEMAT 95%</span></div>
-    <button class="btn-beli bundle-buy is-locked" id="bundle-buy" type="button"><svg class="bundle-buy-lock" id="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span id="bundle-buy-label">Terkunci</span></button>
+    <button class="btn-beli bundle-buy is-ended" id="bundle-buy" type="button" disabled><svg class="bundle-buy-lock" id="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span id="bundle-buy-label">Event Berakhir</span></button>
   </div>
 </article>
-<section class="featured-section container slide" id="featured" hidden>
-  <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
-  <div class="featured-grid" id="featured-grid"></div>
-</section>
 </div>
 <div class="bundle-controls">
   <button class="bundle-arrow" id="bundle-prev" type="button" aria-label="Slide sebelumnya">←</button>

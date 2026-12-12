@@ -64,7 +64,7 @@ function publicUrl(path) {
 }
 
 // ---------- Katalog dinamis (dari tabel shared_files) ----------
-const CAT_LABELS = { "video-lirik": "Video Lirik", "mixed-media": "Mixed Media", "iklan-produk": "Iklan Produk" };
+const CAT_LABELS = { "video-lirik": "Video Lirik", "mixed-media": "Mixed Media" };
 function catLabel(slug) {
   if (CAT_LABELS[slug]) return CAT_LABELS[slug];
   return String(slug || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -191,98 +191,6 @@ function fireArvConfetti() {
 
 // Chip diskon gaya starburst FREE: "80%" dari harga coret. Tanpa harga
 // coret (atau coret <= harga) tidak ada chip — hanya harga yang tampil.
-
-// First Sale Intro Iklan Produk: sisa slot + harga dari server
-// (first-sale-stock). Default promo; server pay-create yang menegakkan.
-const FIRST_SALE_ID = "intro-iklan-produk";
-let FIRST_SALE = { remaining: 20, limit: 20, price: 9700, normal_price: 17900 };
-function applyFirstSale() {
-  const left = FIRST_SALE.remaining;
-  document.querySelectorAll("[data-fs-sticker]").forEach((el) => {
-    el.textContent = "FIRST SALE · Sisa " + left + "/" + FIRST_SALE.limit;
-    el.style.display = left > 0 ? "" : "none";
-  });
-  document.querySelectorAll("[data-fs-price]").forEach((el) => { el.textContent = formatRp(FIRST_SALE.price); });
-  document.querySelectorAll("[data-fs-strike]").forEach((el) => { el.style.display = left > 0 ? "" : "none"; });
-  document.querySelectorAll("[data-fs-disc]").forEach((el) => { el.style.display = left > 0 ? "" : "none"; });
-  document.querySelectorAll("[data-fs-buy]").forEach((el) => { el.textContent = "Beli — " + formatRp(FIRST_SALE.price); });
-  if (currentPaidProduct === FIRST_SALE_ID) {
-    currentPaidPrice = FIRST_SALE.price;
-    const priceEl = $("#detail-price");
-    if (priceEl) priceEl.innerHTML = formatRp(FIRST_SALE.price) +
-      (left > 0 ? " <s>" + formatRp(FIRST_SALE.normal_price) + "</s> " + discChip(FIRST_SALE.price, FIRST_SALE.normal_price) +
-        ' <span class="first-sale-sticker" data-fs-sticker>FIRST SALE · Sisa ' + left + "/" + FIRST_SALE.limit + "</span>" : "");
-    const buyBtn = $("#btn-beli");
-    if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(FIRST_SALE.price);
-  }
-}
-async function refreshFirstSale() {
-  try {
-    const r = await fetch(SUPABASE_URL + "/functions/v1/first-sale-stock");
-    if (!r.ok) return;
-    const d = await r.json();
-    if (Number.isInteger(d.remaining)) FIRST_SALE = d;
-  } catch (e) {}
-  applyFirstSale();
-}
-
-// Kuota gratis first-sale Google Translate Macro 3D Lirik (bos 12 Des
-// 2026): 20 klaim pertama GRATIS, sesudahnya Rp4.600, coret selalu
-// Rp35.000. Sisa kuota dari server (free-quota-stock); slot ditegakkan
-// free-download per email. Selama kuota ada, detail membuka alur unduh
-// gratis (form nama+email -> gerbang follow); kuota habis -> checkout
-// berbayar biasa.
-const FREE_QUOTA_ID = "google-translate-macro-3d-lirik";
-let FREE_QUOTA = { remaining: 20, limit: 20, price: 0, normal_price: 4600, strike: 35000 };
-let currentDetailId = null;
-function fqPrice() { return FREE_QUOTA.remaining > 0 ? 0 : FREE_QUOTA.normal_price; }
-function applyFreeQuotaDetail() {
-  const left = FREE_QUOTA.remaining;
-  const priceEl = $("#detail-price");
-  if (priceEl) priceEl.innerHTML = formatRp(fqPrice()) + " <s>" + formatRp(FREE_QUOTA.strike) + "</s> " +
-    discChip(fqPrice(), FREE_QUOTA.strike) +
-    (left > 0 ? ' <span class="first-sale-sticker" data-fq-sticker>FIRST SALE · GRATIS · Sisa ' + left + "/" + FREE_QUOTA.limit + "</span>" : "");
-  const paidBlock = $("#dl-paid"), freeBlock = $("#dl-free");
-  const buyBtn = $("#btn-beli"), hint = $("#paid-hint"), dlBtn = $("#dl-button");
-  if (left > 0) {
-    if (paidBlock) paidBlock.classList.remove("hidden");
-    if (buyBtn) buyBtn.classList.add("hidden");
-    if (hint) hint.hidden = true;
-    if (freeBlock) freeBlock.classList.remove("hidden");
-    if (dlBtn) {
-      dlBtn.textContent = "Beli — Rp.0";
-      dlBtn.onclick = () => {
-        if (typeof window.showFreeForm === "function") window.showFreeForm(FREE_QUOTA_ID, dlBtn);
-        else freeDownload(FREE_QUOTA_ID, dlBtn);
-      };
-    }
-  } else {
-    if (freeBlock) freeBlock.classList.add("hidden");
-    if (paidBlock) paidBlock.classList.remove("hidden");
-    if (buyBtn) { buyBtn.classList.remove("hidden"); if (!buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(FREE_QUOTA.normal_price); }
-    if (hint) { hint.hidden = false; hint.textContent = "Total bayar = harga + kode unik Rp1–200 — nominal persisnya muncul di kode bayar setelah lanjutkan pembelian. Ada panduan bayar pakai 1 HP."; }
-  }
-}
-function applyFreeQuota() {
-  const left = FREE_QUOTA.remaining;
-  document.querySelectorAll("[data-fq-sticker]").forEach((el) => {
-    el.textContent = "FIRST SALE · GRATIS · Sisa " + left + "/" + FREE_QUOTA.limit;
-    el.style.display = left > 0 ? "" : "none";
-  });
-  document.querySelectorAll("[data-fq-price]").forEach((el) => { el.textContent = formatRp(fqPrice()); });
-  document.querySelectorAll("[data-fq-disc]").forEach((el) => { el.innerHTML = discChip(fqPrice(), FREE_QUOTA.strike); });
-  document.querySelectorAll("[data-fq-buy]").forEach((el) => { el.textContent = "Beli — " + formatRp(fqPrice()); });
-  if (currentDetailId === FREE_QUOTA_ID) applyFreeQuotaDetail();
-}
-async function refreshFreeQuota() {
-  try {
-    const r = await fetch(SUPABASE_URL + "/functions/v1/free-quota-stock");
-    if (!r.ok) return;
-    const d = await r.json();
-    if (Number.isInteger(d.remaining)) FREE_QUOTA = d;
-  } catch (e) {}
-  applyFreeQuota();
-}
 function discChip(price, strike) {
   const p = Number(price) || 0;
   const s = Number(strike) || 0;
@@ -303,7 +211,7 @@ function discChip(price, strike) {
 // terlihat. Perilaku yang dilihat user tetap sama: video berputar saat
 // kartunya masuk layar.
 function mediaForPreview(preview, row) {
-  const href = "/f/" + encodeURIComponent(row.id);
+  const href = "/f/" + row.id;
   const alt = "Preview " + (row.title || "");
   if (/\.gif(?=[?#]|$)/i.test(preview)) {
     const mp4 = preview.replace(/\.gif(?=[?#]|$)/i, ".mp4");
@@ -380,21 +288,19 @@ function buildCard(row, num) {
     ? '<span class="custom-foto-badge">Custom Foto</span>' : "";
   // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
   if (row.is_paid) {
-    const isFirstSale = row.id === FIRST_SALE_ID;
-    const isFreeQuota = row.id === FREE_QUOTA_ID;
-    const strike = row.strike_price ? " <s" + (isFirstSale ? " data-fs-strike" : "") + ">" + formatRp(row.strike_price) + "</s>" : "";
+    const strike = row.strike_price ? " <s>" + formatRp(row.strike_price) + "</s>" : "";
     el.innerHTML =
       '<div class="product-image-wrap">' + media +
       (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
       '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
-      '</button><span class="card-arrow">↗</span>' + customFoto + (isFirstSale ? '<span class="first-sale-sticker" data-fs-sticker>FIRST SALE · Sisa ' + FIRST_SALE.remaining + '/' + FIRST_SALE.limit + '</span>' : '') + (isFreeQuota ? '<span class="first-sale-sticker" data-fq-sticker>FIRST SALE · GRATIS · Sisa ' + FREE_QUOTA.remaining + '/' + FREE_QUOTA.limit + '</span>' : '') + '</div>' +
+      '</button><span class="card-arrow">↗</span>' + customFoto + '</div>' +
       '<div class="product-info">' +
       '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
       '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
-      '<p class="product-desc' + (isFirstSale ? ' fs-desc' : '') + '">' + escapeHtml(isFirstSale ? "Siapkan 1 foto produkmu (produk apa saja) dan skill ini akan mengubahnya menjadi seperti video iklan profesional!!" : (row.description || "")) + '</p>' +
-      '<div class="product-bottom"><span class="product-price">' + (isFirstSale ? '<span data-fs-price>' + formatRp(FIRST_SALE.price) + '</span>' : isFreeQuota ? '<span data-fq-price>' + formatRp(fqPrice()) + '</span>' : formatRp(row.price)) + strike + '</span>' + (isFirstSale ? '<span data-fs-disc>' + discChip(row.price, row.strike_price) + '</span>' : isFreeQuota ? '<span data-fq-disc>' + discChip(fqPrice(), row.strike_price) + '</span>' : discChip(row.price, row.strike_price)) + '</div>' + soldHtml +
-      '<a class="btn-beli" ' + (isFirstSale ? 'data-fs-buy ' : isFreeQuota ? 'data-fq-buy ' : '') + 'href="/f/' + row.id + '">Beli — ' + formatRp(isFirstSale ? FIRST_SALE.price : isFreeQuota ? fqPrice() : row.price) + '</a>' +
+      '<p class="product-desc">' + escapeHtml(row.description || "") + '</p>' +
+      '<div class="product-bottom"><span class="product-price">' + formatRp(row.price) + strike + '</span>' + discChip(row.price, row.strike_price) + '</div>' + soldHtml +
+      '<a class="btn-beli" href="/f/' + row.id + '">Beli — ' + formatRp(row.price) + '</a>' +
       '</div>';
     return el;
   }
@@ -458,8 +364,6 @@ async function loadCatalog() {
   initCatalogUI();
   renderFeatured(data);
   observePreviewVideos();
-  refreshFirstSale();
-  refreshFreeQuota();
   // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
   // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
   // bergeser turun saat kartu muncul (balapan scroll vs render, audit
@@ -1115,7 +1019,6 @@ async function showDownload(id) {
     return;
   }
   $("#showcase").classList.add("hidden");
-  currentDetailId = id;
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
   if (error || !data) {
@@ -1172,8 +1075,6 @@ async function showDownload(id) {
     // tombolnya tetap disabled — kelihatan bisa diklik padahal tidak
     // (bug 2026-12-08).
     if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
-    if (id === FIRST_SALE_ID) { refreshFirstSale(); const t = $("#dl-tutor"); if (t) t.classList.add("hidden"); }
-    if (id === FREE_QUOTA_ID) { applyFreeQuotaDetail(); refreshFreeQuota(); }
     // Peringatan dini soal kode unik (bos 10 Des 04:19 WIB: pembeli merasa
     // tertipu karena harga katalog beda dengan nominal QR) — nominal persis
     // baru ketahuan pas klik Beli, tapi pembeli sudah diperingatkan dulu.
@@ -1791,23 +1692,7 @@ async function freeDownload(fileId, btn, buyer) {
       body: JSON.stringify({ file_id: fileId, buyer_name: buyer ? buyer.buyer_name : undefined, buyer_email: buyer ? buyer.buyer_email : undefined }),
     });
     const dl = await res.json().catch(() => ({}));
-    if (res.status === 409 && dl.error === "free_quota_exhausted") {
-      // Slot gratis terakhir baru saja habis: segarkan kuota, detail
-      // beralih ke checkout berbayar, dan beri tahu pembeli.
-      await refreshFreeQuota();
-      if (btn) btn.textContent = label;
-      const note = $("#paid-note");
-      if (note) {
-        note.classList.remove("hidden");
-        note.innerHTML = "Kuota gratisnya baru saja habis 🙏 Skill ini sekarang " + formatRp(FREE_QUOTA.normal_price) + " — lanjutkan pembelian lewat tombol Beli di atas ya.";
-      }
-      return;
-    }
     if (!res.ok || !dl.url) throw new Error(dl.error || "gagal");
-    if (dl.free_quota && Number.isInteger(dl.free_quota.remaining)) {
-      FREE_QUOTA.remaining = dl.free_quota.remaining;
-      applyFreeQuota();
-    }
     try { trackStat("download", fileId); } catch (e) {}
     if (btn) btn.textContent = label;
     const a = document.createElement("a");
@@ -1912,15 +1797,6 @@ function tiktokWarningHTML() {
   // Mode tes lokal/preview: ?arv_test=1 membuat pay-create dipanggil
   // dengan is_test=true (order tes, tidak pernah lunas). Bukan untuk pembeli.
   const ARV_TEST = new URLSearchParams(location.search).has("arv_test");
-  if (ARV_TEST) {
-    // Peringatan keras mode tes: QR yang muncul adalah QR tes dan tidak
-    // boleh dibayar uang asli (pembayaran tidak akan pernah lunas).
-    const banner = document.createElement("div");
-    banner.setAttribute("role", "alert");
-    banner.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#b00020;color:#fff;font-weight:700;text-align:center;padding:10px 12px;font-size:14px";
-    banner.textContent = "MODE TES — jangan bayar QR ini dengan uang asli. Order tes tidak akan pernah lunas.";
-    document.body.appendChild(banner);
-  }
   const btn = document.querySelector("#btn-beli");
   const note = document.querySelector("#paid-note");
   if (!btn) return;
@@ -2064,7 +1940,7 @@ function tiktokWarningHTML() {
           // Pakai expires_at dari server kalau ada: link hasil refresh atau
           // tab lain harus hitung mundur dari SISA waktu, bukan 10:00 penuh.
           const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
-          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + escapeHtml(dl.url) + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
+          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br><div class="dl-row"><img class="dl-cat dl-cat-left" src="/assets/comic/cat_cool.png" alt=""><a id="dl-link" class="btn-download" href="' + dl.url + '" download><span class="dl-ico">⬇</span> DOWNLOAD SKILL</a><img class="dl-cat dl-cat-right" src="/assets/comic/cat_kitten.png" alt=""></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
           // Rayakan HANYA saat verifikasi langsung (celebrate=true); refresh/pulih tidak.
           if (celebrate) {
             note.classList.add("pop-in");
@@ -2356,61 +2232,12 @@ function tiktokWarningHTML() {
     });
   }
   window.showFreeForm = showFreeForm;
-  // ---------- Voucher diskon (affiliate, preview 12 Des 2026) ----------
-  // Hanya checkout BERBAYAR (showPayMethodStep); form gratis tidak punya
-  // kolom ini. Tombol Pakai memanggil RPC validate_voucher di Supabase
-  // live (anon): body { p_code, p_product_id }, jawaban { valid, discount_percent } —
-  // persen diskon (nama affiliator/komisi tidak pernah sampai ke browser).
-  // Harga final tetap dihitung ulang server di pay-create; angka diskon
-  // di sini hanya tampilan. Tanpa voucher, alur persis seperti sebelumnya.
-  let appliedVoucher = null; // { code, percent } yang sudah lolos RPC
-  async function validateVoucher(code, product) {
-    let res;
-    try {
-      // Koneksi jelek tidak boleh menggantung tombol "Mengecek…" selamanya.
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-      try {
-        res = await fetch("https://ekqkzxsamvstdxmxqrsf.supabase.co/rest/v1/rpc/validate_voucher", {
-          method: "POST",
-          headers: { apikey: ARV_ANON_KEY, Authorization: "Bearer " + ARV_ANON_KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({ p_code: code, p_product_id: product }),
-          signal: ctrl ? ctrl.signal : undefined,
-        });
-      } finally { if (timer) clearTimeout(timer); }
-    } catch (e) {
-      return { ok: false, kind: "network" };
-    }
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      // RPC belum ada / server bermasalah: JANGAN bilang kodenya salah.
-      return { ok: false, kind: "network" };
-    }
-    const row = Array.isArray(data) ? (data[0] || {}) : (data || {});
-    const valid = row === true || row.valid === true || row.is_valid === true;
-    if (!valid) {
-      const reason = String(row.reason || row.error || row.status || "").toLowerCase();
-      if (/inactive|nonaktif|tidak aktif|mati|disabled/.test(reason)) return { ok: false, kind: "inactive" };
-      if (/not_found|tidak ditemukan|unknown/.test(reason)) return { ok: false, kind: "not_found" };
-      return { ok: false, kind: "invalid" };
-    }
-    let percent = Number(row.discount_percent ?? row.persen_diskon ?? row.diskon_persen ?? row.percent);
-    if (!isFinite(percent) || percent <= 0 || percent > 100) percent = 10;
-    return { ok: true, percent };
-  }
-  function voucherErrorText(kind) {
-    if (kind === "inactive") return "Kode voucher ini sudah tidak aktif. Hapus kodenya untuk lanjut tanpa voucher, atau pakai kode lain ya.";
-    if (kind === "not_found") return "Kode voucher tidak ditemukan. Cek lagi tulisannya ya.";
-    if (kind === "network") return "Voucher belum bisa dicek sekarang (server tidak merespons). Coba lagi sebentar, atau hapus kodenya untuk lanjut tanpa voucher.";
-    return "Kode voucher tidak ditemukan atau sudah tidak aktif. Cek lagi tulisannya ya.";
-  }
   // ---------- Langkah 1 — ringkasan order + pilih metode + nama + kontak ----------
   // TIDAK memanggil pay-create. Tombol "Lanjutkan pembelian" nonaktif
   // sampai NAMA + KONTAK keduanya terisi valid (bos 10 Des 10:56 + 11:03 WIB).
   function showPayMethodStep(msg) {
     const product = currentPaidProduct || getFileId();
     if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
-    appliedVoucher = null;
     // Hanya ada satu metode (QRIS) — tidak ada kartu pilihan radio;
     // tampilkan logo QRIS kecil + ikon e-wallet + "semua m-banking"
     // (mockup disetujui bos 10 Des 16:10 WIB, gas live).
@@ -2420,8 +2247,6 @@ function tiktokWarningHTML() {
       '<div class="pay-summary">' +
         '<div class="pay-row"><span>Produk</span><b>' + escapeHtml(productName()) + '</b></div>' +
         '<div class="pay-row"><span>Harga</span><b>' + formatRp(currentPaidPrice) + '</b></div>' +
-        '<div class="pay-row voucher-disc-row" id="voucher-disc-row" hidden><span id="voucher-disc-label">Diskon voucher</span><b id="voucher-disc-amount"></b></div>' +
-        '<div class="pay-row voucher-total-row" id="voucher-total-row" hidden><span>Total bayar</span><b id="voucher-total-amount"></b></div>' +
       '</div>' +
       '<div style="text-align:left;margin-top:10px"><b>Metode pembayaran</b></div>' +
       '<div class="pay-method-new">' +
@@ -2441,11 +2266,7 @@ function tiktokWarningHTML() {
       '<input id="buyer-contact" type="text" inputmode="text" autocomplete="email" placeholder="contoh: kamu@email.com / 081234567890" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit">' +
       '<span id="buyer-contact-hint" style="display:none;color:#C0392B;font-size:12px">Isi email yang benar (contoh: kamu@email.com) atau nomor HP Indonesia (contoh: 081234567890).</span><br>' +
       '<span class="muted small">Wajib diisi — untuk menghubungimu kalau ada kendala dengan pesananmu.</span></label>' +
-      '<label style="display:block;text-align:left;margin-top:10px"><b>Voucher diskon (opsional)</b>' +
-      '<span class="voucher-row"><input id="voucher-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="Masukkan kode voucher">' +
-      '<button id="btn-voucher-apply" type="button">Pakai</button></span>' +
-      '<span id="voucher-msg" class="voucher-msg" hidden></span></label>' +
-      '<p class="muted small" id="pay-unique-note">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
+      '<p class="muted small">Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: ' + formatRp(currentPaidPrice) + ' + Rp1-200 = ' + formatRp(Number(currentPaidPrice) + 1) + '-' + formatRp(Number(currentPaidPrice) + 200) + '. Nominal persisnya muncul setelah kamu lanjutkan pembelian.</p>' +
       tiktokWarningHTML() +
       '<button class="btn-beli" id="btn-continue-pay" type="button" style="margin-top:8px" disabled>Lanjutkan pembelian</button>' +
       '<button class="btn-tutor" id="btn-cancel-pay" type="button">Batal</button>'
@@ -2469,81 +2290,6 @@ function tiktokWarningHTML() {
       contact.addEventListener("input", syncContinue);
       try { contact.focus(); } catch (e) {}
     }
-    const voucherEl = document.querySelector("#voucher-code");
-    const voucherBtn = document.querySelector("#btn-voucher-apply");
-    const voucherMsg = document.querySelector("#voucher-msg");
-    const setVoucherMsg = (text, ok) => {
-      if (!voucherMsg) return;
-      voucherMsg.hidden = !text;
-      voucherMsg.textContent = text || "";
-      voucherMsg.className = "voucher-msg " + (ok ? "voucher-ok" : "voucher-err");
-    };
-    const renderVoucherSummary = () => {
-      const discRow = document.querySelector("#voucher-disc-row");
-      const totalRow = document.querySelector("#voucher-total-row");
-      const noteEl = document.querySelector("#pay-unique-note");
-      const price = Number(currentPaidPrice) || 0;
-      if (!appliedVoucher) {
-        if (discRow) discRow.hidden = true;
-        if (totalRow) totalRow.hidden = true;
-        if (noteEl) noteEl.textContent = "Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: " + formatRp(price) + " + Rp1-200 = " + formatRp(price + 1) + "-" + formatRp(price + 200) + ". Nominal persisnya muncul setelah kamu lanjutkan pembelian.";
-        return;
-      }
-      const discount = Math.floor(price * appliedVoucher.percent / 100);
-      const total = price - discount;
-      const discLabel = document.querySelector("#voucher-disc-label");
-      const discAmount = document.querySelector("#voucher-disc-amount");
-      const totalAmount = document.querySelector("#voucher-total-amount");
-      if (discLabel) discLabel.textContent = "Diskon voucher " + appliedVoucher.percent + "%";
-      if (discAmount) discAmount.textContent = "−" + formatRp(discount);
-      if (totalAmount) totalAmount.textContent = formatRp(total);
-      if (discRow) discRow.hidden = false;
-      if (totalRow) totalRow.hidden = false;
-      if (noteEl) noteEl.textContent = "Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: " + formatRp(total) + " + Rp1-200 = " + formatRp(total + 1) + "-" + formatRp(total + 200) + ". Nominal persisnya muncul setelah kamu lanjutkan pembelian.";
-    };
-    const applyVoucher = async () => {
-      const code = ((voucherEl && voucherEl.value) || "").trim().toUpperCase();
-      if (voucherEl) voucherEl.value = code;
-      if (!code) { setVoucherMsg("Isi dulu kode vouchernya ya.", false); return false; }
-      if (appliedVoucher && appliedVoucher.code === code) return true;
-      if (voucherBtn) { voucherBtn.disabled = true; voucherBtn.textContent = "Mengecek…"; }
-      const r = await validateVoucher(code, product);
-      if (voucherBtn) { voucherBtn.disabled = false; voucherBtn.textContent = "Pakai"; }
-      // User mengubah/menghapus kode saat pengecekan berjalan: hasil ini
-      // basi, jangan pasang diskon untuk kode yang sudah tidak di layar.
-      if (((voucherEl && voucherEl.value) || "").trim().toUpperCase() !== code) {
-        appliedVoucher = null; renderVoucherSummary(); return false;
-      }
-      if (!r.ok) {
-        appliedVoucher = null;
-        renderVoucherSummary();
-        setVoucherMsg(voucherErrorText(r.kind), false);
-        return false;
-      }
-      appliedVoucher = { code, percent: r.percent };
-      renderVoucherSummary();
-      const discount = Math.floor((Number(currentPaidPrice) || 0) * r.percent / 100);
-      setVoucherMsg("✅ Voucher terpakai — kamu hemat " + formatRp(discount), true);
-      if (voucherBtn) voucherBtn.textContent = "Terpakai ✓";
-      return true;
-    };
-    if (voucherBtn) voucherBtn.addEventListener("click", applyVoucher);
-    if (voucherEl) {
-      voucherEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); applyVoucher(); }
-      });
-      voucherEl.addEventListener("input", () => {
-        // Kode diubah setelah terpakai = diskon lama tidak berlaku lagi,
-        // harus klik Pakai lagi supaya yang tampil = yang dikirim server.
-        if (appliedVoucher && voucherEl.value.trim().toUpperCase() !== appliedVoucher.code) {
-          appliedVoucher = null;
-          renderVoucherSummary();
-          setVoucherMsg("", false);
-          if (voucherBtn) voucherBtn.textContent = "Pakai";
-        }
-      });
-    }
-    window.__arvApplyVoucher = applyVoucher;
     if (cont) cont.addEventListener("click", () => { startArvBuy(); });
     const cancel = document.querySelector("#btn-cancel-pay");
     if (cancel) cancel.addEventListener("click", () => {
@@ -2555,14 +2301,7 @@ function tiktokWarningHTML() {
   // Order dibuat DI SINI (bukan saat klik Beli). Nama + kontak dikirim
   // sebagai buyer_name + buyer_contact (keduanya wajib di server;
   // tanpa/salah satu tidak valid -> pay-create 400).
-  let arvBuyInFlight = false;
   async function startArvBuy() {
-    if (arvBuyInFlight) return; // dobel ketuk HP kentang != dua order
-    arvBuyInFlight = true;
-    try { return await startArvBuyInner(); }
-    finally { arvBuyInFlight = false; }
-  }
-  async function startArvBuyInner() {
     const buyerName = ((document.querySelector("#buyer-name") || {}).value || "").trim();
     const contact = ((document.querySelector("#buyer-contact") || {}).value || "").trim();
     if (!validName(buyerName) || !validContact(contact)) {
@@ -2571,29 +2310,17 @@ function tiktokWarningHTML() {
     }
     const product = currentPaidProduct || getFileId();
     if (!product) { showNote("Produk tidak ditemukan, muat ulang halaman ini."); return; }
-    // Kode voucher terisi tapi belum klik Pakai: cek dulu. Kalau salah,
-    // berhenti di sini dengan pesan errornya — jangan diam-diam lanjut
-    // tanpa diskon, dan jangan kirim kode yang belum lolos ke server.
-    const typedVoucher = ((document.querySelector("#voucher-code") || {}).value || "").trim().toUpperCase();
-    if (!typedVoucher) appliedVoucher = null;
-    if (typedVoucher && (!appliedVoucher || appliedVoucher.code !== typedVoucher)) {
-      const ok = typeof window.__arvApplyVoucher === "function" ? await window.__arvApplyVoucher() : false;
-      if (!ok) return;
-    }
     const cont = document.querySelector("#btn-continue-pay");
     if (cont) { cont.disabled = true; cont.textContent = "Membuat kode bayar…"; }
     let data = {};
     try {
       data = await apiArv("pay-create", {
         method: "POST",
-        body: JSON.stringify({ product, buyer_name: buyerName, buyer_contact: contact, voucher_code: appliedVoucher ? appliedVoucher.code : undefined, is_test: ARV_TEST || undefined }),
+        body: JSON.stringify({ product, buyer_name: buyerName, buyer_contact: contact, is_test: ARV_TEST || undefined }),
       });
     } catch (e) {}
     if (!data.order_id || !data.qris_payload || !data.amount) {
-      if (/voucher/.test(String(data.error || ""))) {
-        appliedVoucher = null;
-        showPayMethodStep("Kode voucher tidak ditemukan atau sudah tidak aktif, jadi order belum dibuat. Hapus kodenya atau pakai kode lain, lalu lanjutkan lagi ya.");
-      } else if (data.error === "rate_limited") {
+      if (data.error === "rate_limited") {
         showPayMethodStep("Terlalu banyak percobaan — coba lagi sebentar.");
       } else {
         showPayMethodStep("Gagal membuat kode bayar, coba lagi sebentar.");
@@ -2896,18 +2623,17 @@ function tiktokWarningHTML() {
     card.classList.toggle("bundle-soldout", soldout);
     card.classList.toggle("bundle-ended", ended);
     burst.textContent = soldout ? "STOK HABIS!"
-      : (ended ? "PROMO BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
-    timerLabel.textContent = isOpen ? "Berakhir dalam" : "Terbuka dalam";
-    // Tombol kartu selalu bisa diklik: masuk halaman detail dulu di
-    // semua keadaan (checkout hanya di detail). Visual abu-abu +
-    // gembok saat terkunci/habis/berakhir tetap lewat class di bawah.
-    buyBtn.disabled = false;
+      : (ended ? "EVENT BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
+    timerLabel.textContent = ended ? "Event berakhir" : (isOpen ? "Berakhir dalam" : "Terbuka dalam");
+    // Event berakhir: tombol kartu nonaktif (mockup slide 2, bos
+    // 2026-12-12). Keadaan lain tetap bisa diklik masuk detail.
+    buyBtn.disabled = ended;
     buyBtn.classList.toggle("is-locked", next === "locked");
     buyBtn.classList.toggle("is-soldout", soldout);
     buyBtn.classList.toggle("is-ended", ended);
     if (buyLock) buyLock.style.display = next === "locked" ? "" : "none";
     if (buyLabel) buyLabel.textContent = soldout ? "HABIS"
-      : (ended ? "Promo Berakhir"
+      : (ended ? "Event Berakhir"
       : (isOpen ? "Beli Bundle — Rp11.600" : "Terkunci"));
     syncDetailState();
   }
@@ -3212,7 +2938,7 @@ function tiktokWarningHTML() {
   var featured = document.getElementById("featured");
   var grid = document.getElementById("featured-grid");
   if (!track || !prevBtn || !nextBtn || !dotsBox) return;
-  var slides = [card, featured];
+  var slides = [featured, card];
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function slideVisible(s) { return !!s && !s.hidden; }
   function visibleSlides() { return slides.filter(slideVisible); }
@@ -3266,8 +2992,18 @@ function tiktokWarningHTML() {
     scrollRaf = requestAnimationFrame(function () { scrollRaf = null; updateSlider(); });
   }, { passive: true });
   window.addEventListener("resize", updateSlider);
+  var featuredShown = false;
   if ("MutationObserver" in window) {
-    var mo = new MutationObserver(function () { updateSlider(); });
+    var mo = new MutationObserver(function () {
+      // Slide 1 (#featured) terisi belakangan dari DB; tanpa reset
+      // ini, scroll anchoring menahan kartu event sebagai tampilan
+      // pertama. Begitu featured muncul, kembalikan ke slide 1.
+      if (!featuredShown && featured && !featured.hidden) {
+        featuredShown = true;
+        track.scrollLeft = 0;
+      }
+      updateSlider();
+    });
     if (grid) mo.observe(grid, { childList: true });
     if (featured) mo.observe(featured, { attributes: true, attributeFilter: ["hidden"] });
   }

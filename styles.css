@@ -822,6 +822,7 @@ h2, .catalog-title-row h2, .tutorial-block h2 { color: #FFC81A; }
   scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
   padding: 14px 8px 10px; margin: 0 -8px;
   scrollbar-width: none; cursor: grab;
+  overflow-anchor: none;
 }
 .bundle-track::-webkit-scrollbar { display: none; }
 .bundle-track.dragging { cursor: grabbing; scroll-snap-type: none; }
@@ -954,6 +955,10 @@ body.detail-mode #bundle-slider { display: none; }
 .bundle-buy.is-soldout { background: #c9ced8; color: #565e6d; text-transform: uppercase; letter-spacing: .14em; }
 /* Promo berakhir: seluruh kartu jadi abu-abu. */
 .bundle-card.bundle-ended { filter: grayscale(1); }
+/* Event berakhir (slide 2, bos 2026-12-12): timer tetap tampil
+   00:00:00 sebagai penanda event selesai, bukan disembunyikan. */
+.bundle-card.bundle-ended .bundle-timer { display: block; }
+.bundle-card.bundle-ended .bundle-burst { background: #8a8f98; }
 
 /* Kontrol slider: panah + dot. */
 .bundle-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 4px; }
@@ -1106,16 +1111,3 @@ body.bundle-detail-mode #dl-meta { color: var(--ink); font-weight: 800; }
 .visitor-pill strong { font-variant-numeric: tabular-nums; }
 body.detail-mode .visitor-bar, body.admin-mode .visitor-bar { display: none; }
 .visitor-pill[hidden] { display: none; }
-
-/* Voucher diskon checkout berbayar (preview affiliate 12 Des 2026) */
-.voucher-row { display: flex; gap: 8px; margin-top: 4px; }
-.voucher-row input { flex: 1; min-width: 0; box-sizing: border-box; padding: 10px; border: 2px solid var(--ink); border-radius: 10px; font: inherit; text-transform: uppercase; font-weight: 800; letter-spacing: .06em; }
-.voucher-row button { flex: none; background: var(--ink); color: #ffc61a; border: 2px solid var(--ink); border-radius: 10px; padding: 0 18px; font: inherit; font-weight: 800; cursor: pointer; }
-.voucher-row button:disabled { opacity: .6; cursor: wait; }
-.voucher-msg { display: block; margin-top: 8px; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; font-weight: 700; }
-.voucher-msg[hidden] { display: none; }
-.voucher-ok { background: #e7f9ec; border: 2px solid #1d9d4e; color: #0d6b32; }
-.voucher-err { background: #fdecec; border: 2px solid #c0392b; color: #8f2418; }
-.voucher-disc-row { color: #0d6b32; font-weight: 800; }
-.voucher-total-row { border-top: 2px dashed rgba(0,0,0,.35); margin-top: 4px; padding-top: 8px; font-size: 16px; }
-.voucher-disc-row[hidden], .voucher-total-row[hidden] { display: none; }
