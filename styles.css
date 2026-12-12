@@ -1098,3 +1098,11 @@ body.bundle-detail-mode #dl-meta { color: var(--ink); font-weight: 800; }
 }
 #detail-price .first-sale-sticker { position: static; display: inline-block; transform: rotate(-2deg); vertical-align: middle; }
 .skill-card .product-desc.fs-desc { display: block; font-size: 12px; line-height: 1.35; }
+
+/* Penghitung pengunjung publik: chip kecil floating transparan,
+   nempel di layar mengikuti scroll, tidak mengganggu katalog. */
+.visitor-bar { position: fixed; right: 12px; top: 66px; z-index: 60; pointer-events: none; }
+.visitor-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--ink); border: 1.5px solid rgba(0,0,0,.35); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; line-height: 1.4; opacity: .85; }
+.visitor-pill strong { font-variant-numeric: tabular-nums; }
+body.detail-mode .visitor-bar, body.admin-mode .visitor-bar { display: none; }
+.visitor-pill[hidden] { display: none; }
