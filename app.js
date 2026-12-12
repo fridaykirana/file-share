@@ -225,6 +225,64 @@ async function refreshFirstSale() {
   } catch (e) {}
   applyFirstSale();
 }
+
+// Kuota gratis first-sale Google Translate Macro 3D Lirik (bos 12 Des
+// 2026): 20 klaim pertama GRATIS, sesudahnya Rp4.600, coret selalu
+// Rp35.000. Sisa kuota dari server (free-quota-stock); slot ditegakkan
+// free-download per email. Selama kuota ada, detail membuka alur unduh
+// gratis (form nama+email -> gerbang follow); kuota habis -> checkout
+// berbayar biasa.
+const FREE_QUOTA_ID = "google-translate-macro-3d-lirik";
+let FREE_QUOTA = { remaining: 20, limit: 20, price: 0, normal_price: 4600, strike: 35000 };
+let currentDetailId = null;
+function fqPrice() { return FREE_QUOTA.remaining > 0 ? 0 : FREE_QUOTA.normal_price; }
+function applyFreeQuotaDetail() {
+  const left = FREE_QUOTA.remaining;
+  const priceEl = $("#detail-price");
+  if (priceEl) priceEl.innerHTML = formatRp(fqPrice()) + " <s>" + formatRp(FREE_QUOTA.strike) + "</s> " +
+    discChip(fqPrice(), FREE_QUOTA.strike) +
+    (left > 0 ? ' <span class="first-sale-sticker" data-fq-sticker>FIRST SALE · GRATIS · Sisa ' + left + "/" + FREE_QUOTA.limit + "</span>" : "");
+  const paidBlock = $("#dl-paid"), freeBlock = $("#dl-free");
+  const buyBtn = $("#btn-beli"), hint = $("#paid-hint"), dlBtn = $("#dl-button");
+  if (left > 0) {
+    if (paidBlock) paidBlock.classList.remove("hidden");
+    if (buyBtn) buyBtn.classList.add("hidden");
+    if (hint) hint.hidden = true;
+    if (freeBlock) freeBlock.classList.remove("hidden");
+    if (dlBtn) {
+      dlBtn.textContent = "Beli — Rp.0";
+      dlBtn.onclick = () => {
+        if (typeof window.showFreeForm === "function") window.showFreeForm(FREE_QUOTA_ID, dlBtn);
+        else freeDownload(FREE_QUOTA_ID, dlBtn);
+      };
+    }
+  } else {
+    if (freeBlock) freeBlock.classList.add("hidden");
+    if (paidBlock) paidBlock.classList.remove("hidden");
+    if (buyBtn) { buyBtn.classList.remove("hidden"); if (!buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(FREE_QUOTA.normal_price); }
+    if (hint) { hint.hidden = false; hint.textContent = "Total bayar = harga + kode unik Rp1–200 — nominal persisnya muncul di kode bayar setelah lanjutkan pembelian. Ada panduan bayar pakai 1 HP."; }
+  }
+}
+function applyFreeQuota() {
+  const left = FREE_QUOTA.remaining;
+  document.querySelectorAll("[data-fq-sticker]").forEach((el) => {
+    el.textContent = "FIRST SALE · GRATIS · Sisa " + left + "/" + FREE_QUOTA.limit;
+    el.style.display = left > 0 ? "" : "none";
+  });
+  document.querySelectorAll("[data-fq-price]").forEach((el) => { el.textContent = formatRp(fqPrice()); });
+  document.querySelectorAll("[data-fq-disc]").forEach((el) => { el.innerHTML = discChip(fqPrice(), FREE_QUOTA.strike); });
+  document.querySelectorAll("[data-fq-buy]").forEach((el) => { el.textContent = "Beli — " + formatRp(fqPrice()); });
+  if (currentDetailId === FREE_QUOTA_ID) applyFreeQuotaDetail();
+}
+async function refreshFreeQuota() {
+  try {
+    const r = await fetch(SUPABASE_URL + "/functions/v1/free-quota-stock");
+    if (!r.ok) return;
+    const d = await r.json();
+    if (Number.isInteger(d.remaining)) FREE_QUOTA = d;
+  } catch (e) {}
+  applyFreeQuota();
+}
 function discChip(price, strike) {
   const p = Number(price) || 0;
   const s = Number(strike) || 0;
@@ -323,19 +381,20 @@ function buildCard(row, num) {
   // Kartu berbayar: harga + chip diskon % + tombol Beli (bukan Unduh).
   if (row.is_paid) {
     const isFirstSale = row.id === FIRST_SALE_ID;
+    const isFreeQuota = row.id === FREE_QUOTA_ID;
     const strike = row.strike_price ? " <s" + (isFirstSale ? " data-fs-strike" : "") + ">" + formatRp(row.strike_price) + "</s>" : "";
     el.innerHTML =
       '<div class="product-image-wrap">' + media +
       (badge ? '<span class="md-badge">' + badge + '</span>' : "") +
       '<button class="bookmark" type="button" aria-label="Simpan ' + escapeHtml(row.title || "") + ' ke favorit">' +
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>' +
-      '</button><span class="card-arrow">↗</span>' + customFoto + (isFirstSale ? '<span class="first-sale-sticker" data-fs-sticker>FIRST SALE · Sisa ' + FIRST_SALE.remaining + '/' + FIRST_SALE.limit + '</span>' : '') + '</div>' +
+      '</button><span class="card-arrow">↗</span>' + customFoto + (isFirstSale ? '<span class="first-sale-sticker" data-fs-sticker>FIRST SALE · Sisa ' + FIRST_SALE.remaining + '/' + FIRST_SALE.limit + '</span>' : '') + (isFreeQuota ? '<span class="first-sale-sticker" data-fq-sticker>FIRST SALE · GRATIS · Sisa ' + FREE_QUOTA.remaining + '/' + FREE_QUOTA.limit + '</span>' : '') + '</div>' +
       '<div class="product-info">' +
       '<div class="product-meta"><span>' + escapeHtml(catLabel(row.category)) + '</span><span>' + String(num).padStart(2, "0") + '</span></div>' +
       '<a class="product-name" href="/f/' + row.id + '">' + escapeHtml(row.title || row.file_name) + '</a>' +
       '<p class="product-desc' + (isFirstSale ? ' fs-desc' : '') + '">' + escapeHtml(isFirstSale ? "Siapkan 1 foto produkmu (produk apa saja) dan skill ini akan mengubahnya menjadi seperti video iklan profesional!!" : (row.description || "")) + '</p>' +
-      '<div class="product-bottom"><span class="product-price">' + (isFirstSale ? '<span data-fs-price>' + formatRp(FIRST_SALE.price) + '</span>' : formatRp(row.price)) + strike + '</span>' + (isFirstSale ? '<span data-fs-disc>' + discChip(row.price, row.strike_price) + '</span>' : discChip(row.price, row.strike_price)) + '</div>' + soldHtml +
-      '<a class="btn-beli" ' + (isFirstSale ? 'data-fs-buy ' : '') + 'href="/f/' + row.id + '">Beli — ' + formatRp(isFirstSale ? FIRST_SALE.price : row.price) + '</a>' +
+      '<div class="product-bottom"><span class="product-price">' + (isFirstSale ? '<span data-fs-price>' + formatRp(FIRST_SALE.price) + '</span>' : isFreeQuota ? '<span data-fq-price>' + formatRp(fqPrice()) + '</span>' : formatRp(row.price)) + strike + '</span>' + (isFirstSale ? '<span data-fs-disc>' + discChip(row.price, row.strike_price) + '</span>' : isFreeQuota ? '<span data-fq-disc>' + discChip(fqPrice(), row.strike_price) + '</span>' : discChip(row.price, row.strike_price)) + '</div>' + soldHtml +
+      '<a class="btn-beli" ' + (isFirstSale ? 'data-fs-buy ' : isFreeQuota ? 'data-fq-buy ' : '') + 'href="/f/' + row.id + '">Beli — ' + formatRp(isFirstSale ? FIRST_SALE.price : isFreeQuota ? fqPrice() : row.price) + '</a>' +
       '</div>';
     return el;
   }
@@ -400,6 +459,7 @@ async function loadCatalog() {
   renderFeatured(data);
   observePreviewVideos();
   refreshFirstSale();
+  refreshFreeQuota();
   // Dari halaman detail (hash #tutorial): scroll awal di initTutorialToggle
   // jalan sebelum kartu katalog ter-render, sehingga posisi #tutorial
   // bergeser turun saat kartu muncul (balapan scroll vs render, audit
@@ -1055,6 +1115,7 @@ async function showDownload(id) {
     return;
   }
   $("#showcase").classList.add("hidden");
+  currentDetailId = id;
   const { data, error } = await sb
     .from("shared_files").select("*").eq("id", id).single();
   if (error || !data) {
@@ -1112,6 +1173,7 @@ async function showDownload(id) {
     // (bug 2026-12-08).
     if (buyBtn && !buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(data.price);
     if (id === FIRST_SALE_ID) { refreshFirstSale(); const t = $("#dl-tutor"); if (t) t.classList.add("hidden"); }
+    if (id === FREE_QUOTA_ID) { applyFreeQuotaDetail(); refreshFreeQuota(); }
     // Peringatan dini soal kode unik (bos 10 Des 04:19 WIB: pembeli merasa
     // tertipu karena harga katalog beda dengan nominal QR) — nominal persis
     // baru ketahuan pas klik Beli, tapi pembeli sudah diperingatkan dulu.
@@ -1729,7 +1791,23 @@ async function freeDownload(fileId, btn, buyer) {
       body: JSON.stringify({ file_id: fileId, buyer_name: buyer ? buyer.buyer_name : undefined, buyer_email: buyer ? buyer.buyer_email : undefined }),
     });
     const dl = await res.json().catch(() => ({}));
+    if (res.status === 409 && dl.error === "free_quota_exhausted") {
+      // Slot gratis terakhir baru saja habis: segarkan kuota, detail
+      // beralih ke checkout berbayar, dan beri tahu pembeli.
+      await refreshFreeQuota();
+      if (btn) btn.textContent = label;
+      const note = $("#paid-note");
+      if (note) {
+        note.classList.remove("hidden");
+        note.innerHTML = "Kuota gratisnya baru saja habis 🙏 Skill ini sekarang " + formatRp(FREE_QUOTA.normal_price) + " — lanjutkan pembelian lewat tombol Beli di atas ya.";
+      }
+      return;
+    }
     if (!res.ok || !dl.url) throw new Error(dl.error || "gagal");
+    if (dl.free_quota && Number.isInteger(dl.free_quota.remaining)) {
+      FREE_QUOTA.remaining = dl.free_quota.remaining;
+      applyFreeQuota();
+    }
     try { trackStat("download", fileId); } catch (e) {}
     if (btn) btn.textContent = label;
     const a = document.createElement("a");
