@@ -34,15 +34,15 @@
 
   /* ---------- aset: logo + kucing asli, SFX pack ---------- */
   var ASSETS = window.__ARV_CELEB_ASSETS || {
-    logo: "assets/arv-logo.png",
-    cat: "assets/cat-cool-sticker.png",
-    pow: "assets/burst_pow.png",
-    zap: "assets/comic_burst_zap.png",
+    logo: "/assets/arv-logo.png",
+    cat: "/assets/cat-cool-sticker.png",
+    pow: "/assets/burst_pow.png",
+    zap: "/assets/comic_burst_zap.png",
     sfx: {
-      pop: "assets/sfx/pop.mp3",
-      whoosh: "assets/sfx/whoosh.mp3",
-      sparkle: "assets/sfx/sparkle.mp3",
-      chime: "assets/sfx/chime.mp3"
+      pop: "/assets/sfx/pop.mp3",
+      whoosh: "/assets/sfx/whoosh.mp3",
+      sparkle: "/assets/sfx/sparkle.mp3",
+      chime: "/assets/sfx/chime.mp3"
     }
   };
   var imgLogo = null, imgCat = null, imgPow = null, imgZap = null, imagesReady = null;
