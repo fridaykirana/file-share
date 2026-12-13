@@ -2954,24 +2954,9 @@ function tiktokWarningHTML() {
   var stockLoaded = false;
   var serverWin = null; // {open, nextOpen, close, promoEnd, fetchedAt} dari bundle-stock
 
-  /* =================================================================
-     OVERRIDE PRATINJAU — HANYA UNTUK QC PREVIEW, HAPUS SEBELUM MERGE.
-     ?bundle=terkunci|terbuka|habis|berakhir memaksa keadaan kartu +
-     detail supaya keempat keadaan bisa di-QC kapan pun tanpa menunggu
-     jam 19:00. Parent menghapus blok ini sebelum merge bila perlu.
-     ================================================================= */
   var PREVIEW_STATE = null;
   var PREVIEW_TARGET = 0;
-  (function readPreviewOverride() {
-    try {
-      var q = new URLSearchParams(location.search).get("bundle");
-      var map = { terkunci: "locked", terbuka: "open", habis: "soldout", berakhir: "ended" };
-      if (q && map[q]) {
-        PREVIEW_STATE = map[q];
-        PREVIEW_TARGET = Date.now() + (2 * 3600 + 47 * 60 + 13) * 1000;
-      }
-    } catch (e) {}
-  })();
+
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
