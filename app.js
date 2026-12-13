@@ -1816,6 +1816,8 @@ async function freeDownload(fileId, btn, buyer) {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    // Sinyal untuk undangan feedback tahap 1 (feedback.js).
+    try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: fileId, kind: "free" } })); } catch (e) {}
   } catch (e) {
     if (btn) {
       btn.textContent = "Gagal, coba lagi";
