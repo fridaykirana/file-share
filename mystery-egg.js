@@ -1030,8 +1030,7 @@
         '<li><b>Rare</b> — voucher diskon 25%</li>' +
         '<li><b>Epic</b> — voucher diskon 50%</li>' +
         '<li><b>Legendary</b> — voucher diskon 100% (GRATIS)</li>' +
-      '</ul>' +
-      '<p class="egg-spoiler-note">Tier-nya acak — kamu berkesempatan dapat salah satunya.</p>';
+      '</ul>';
   }
   function resetSpoiler() {
     var wrap = scrim && scrim.querySelector("#egg-spoiler");

@@ -1062,24 +1062,23 @@ const SKILL_POINTS = {
 
 
 // Render spoiler Telur Misteri di halaman detail (bos 13 Des
-// 22:34-22:36 WIB): teks saja, tanpa gambar, tanpa peluang.
+// 22:34-22:36 WIB, dipersingkat bos 14 Des 04:46 WIB): teks saja,
+// tanpa gambar, tanpa peluang; judul + daftar tier saja.
 // kind "paid": 4 tier. kind "free": hanya Common + keterangan jujur.
 function renderEggSpoiler(kind) {
   const eggSpoiler = $("#egg-spoiler-detail");
   if (!eggSpoiler) return;
   if (kind !== "paid" && kind !== "free") { eggSpoiler.classList.add("hidden"); return; }
   eggSpoiler.innerHTML = kind === "paid"
-    ? '<p class="egg-spoiler-detail-head">🥚 Setiap pembelian berkesempatan dapat Telur Misteri: voucher diskon 10%–100%.</p>' +
-      '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
+    ? '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
       '<ul class="egg-spoiler-list">' +
         '<li><b>Common</b> — voucher diskon 10%</li>' +
         '<li><b>Rare</b> — voucher diskon 25%</li>' +
         '<li><b>Epic</b> — voucher diskon 50%</li>' +
         '<li><b>Legendary</b> — voucher diskon 100% (GRATIS)</li>' +
       '</ul>' +
-      '<p class="egg-spoiler-note">Tier-nya acak — kamu berkesempatan dapat salah satunya sesudah download berhasil.</p>'
-    : '<p class="egg-spoiler-detail-head">🥚 Download gratis ini juga dapat Telur Misteri.</p>' +
-      '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
+      '<p class="egg-spoiler-note">Dapatnya sesudah download berhasil.</p>'
+    : '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
       '<ul class="egg-spoiler-list">' +
         '<li><b>Common</b> — voucher diskon 10%</li>' +
       '</ul>' +
