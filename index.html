@@ -7,6 +7,7 @@
 <meta name="description" content="ARV supply — Supply buat bahan estetikmu. Skill video lirik siap pakai, tinggal comot, langsung gas.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/feedback.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
@@ -233,6 +234,15 @@
   </section>
 </section>
 
+<!-- Testimoni pembeli (feedback yang ditampilkan bos dari dashboard) -->
+<section id="fb-testi-section" class="fb-testi-section container" hidden>
+  <div class="fb-testi-head">
+    <h2>Kata pembeli</h2>
+    <span class="fb-testi-agg" id="fb-testi-agg"></span>
+  </div>
+  <div class="fb-testi-grid" id="fb-testi-grid"></div>
+</section>
+
 <!-- Halaman admin (?admin) — terpisah dari beranda: tanpa hero/katalog/tutorial -->
 <section id="admin-view" class="hidden">
   <div class="admin-wrap">
@@ -371,7 +381,47 @@
   <p>Katalog skill siap pakai. Lihat preview, unduh, dan ikuti tutorialnya.</p>
   <span class="footer-links"><a href="https://www.tiktok.com/@arvsupply" target="_blank" rel="noopener" style="font-size:10px;color:#8a8d89">TikTok ↗</a><a id="auth-login" class="footer-admin" href="/?admin">Admin</a></span>
 </div></footer>
+<!-- Feedback: tombol melayang + form dua tahap (sesudah download & pengalaman pakai) -->
+<button class="fb-fab" id="fb-fab" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+  Kasih Masukan
+</button>
+<div class="fb-scrim" id="fb-scrim"></div>
+<div class="fb-sheet" id="fb-sheet" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+  <div class="fb-grab"></div>
+  <div id="fb-form">
+    <h3 id="fb-title">Gimana hasil video pertamamu?</h3>
+    <p class="fb-hint" id="fb-hint"></p>
+    <span class="fb-skill-chip" id="fb-skill-chip" style="display:none"></span>
+    <p class="fb-hint" id="fb-rate-q" style="font-weight:800;color:#0D0D0D;margin-top:14px">Nilai skill-nya</p>
+    <div class="fb-rate" id="fb-rate" role="radiogroup" aria-label="Beri bintang"></div>
+    <div class="fb-rate-lbl" id="fb-rate-lbl">Ketuk bintang untuk menilai</div>
+    <div class="fb-field">
+      <label for="fb-skill">Skill-nya</label>
+      <select id="fb-skill"></select>
+    </div>
+    <div class="fb-field">
+      <label for="fb-msg" id="fb-msg-label">Masukanmu</label>
+      <textarea id="fb-msg" maxlength="500" placeholder="Ceritakan pengalamanmu pakai skill ini…"></textarea>
+    </div>
+    <div class="fb-field" id="fb-name-wrap">
+      <label for="fb-name">Nama <span>(opsional, tampil kalau jadi testimoni)</span></label>
+      <input id="fb-name" type="text" maxlength="60" placeholder="Nama atau username kamu" autocomplete="name">
+    </div>
+    <p class="fb-err" id="fb-err"></p>
+    <button class="fb-send" id="fb-send" type="button">Kirim Masukan</button>
+    <button class="fb-cancel" id="fb-cancel" type="button">Batal</button>
+  </div>
+  <div id="fb-thanks" class="fb-thanks" hidden>
+    <div class="fb-check">✓</div>
+    <h3>Makasih masukannya!</h3>
+    <p id="fb-thanks-text">Sudah masuk ke dashboard penjual.</p>
+    <button class="fb-send" id="fb-close-thanks" type="button">Tutup</button>
+  </div>
+</div>
+
 <script src="/app.js"></script>
 <script src="/visitor.js"></script>
+<script src="/feedback.js"></script>
 </body>
 </html>
