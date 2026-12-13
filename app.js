@@ -1107,7 +1107,7 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
 }
 
 async function showDownload(id) {
-  // Bundle Spesial Minggu: baris DB visible=false (tidak masuk katalog),
+  // Bundle Flash Sale: baris DB visible=false (tidak masuk katalog),
   // tapi halaman detailnya sah dibuka dari kartu slider / tautan /f/.
   // Detail dirender initBundleMinggu dari konfigurasi yang sama dengan kartu.
   if (id === "spesial-minggu" && typeof window.__openBundleDetail === "function") {
@@ -2060,7 +2060,7 @@ function tiktokWarningHTML() {
         }
         let dl = {};
         try { dl = await ac("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
-        // Bundle Spesial Minggu: paid-download mengembalikan
+        // Bundle Flash Sale: paid-download mengembalikan
         // { files: [{url, file_name, file_size} x3], expires_at } —
         // tampilkan 3 tombol download terpisah berlabel nama skill,
         // hitung mundur link 10 menit yang sama untuk ketiganya.
@@ -2874,7 +2874,7 @@ function tiktokWarningHTML() {
 })();
 
 /* =====================================================================
-   Bundle "Spesial Minggu" — flash sale 19:00–22:00 WIB tiap hari,
+   Bundle "Flash Sale" — flash sale 19:00–22:00 WIB tiap hari,
    promo berakhir Senin 14 Des 2026 23:59 WIB (bos 13 Des 2026).
    Menggantikan bundle "Spesial 12.12" di slide 1 slider; slide 2
    #featured tidak berubah. Konfigurasi dibaca dari baris DB product
@@ -2935,7 +2935,7 @@ function tiktokWarningHTML() {
   var STOCK_LIMIT = 50;
   var BUNDLE = {
     id: "spesial-minggu",
-    title: "Bundle Spesial Minggu",
+    title: "Bundle Flash Sale",
     price: 9800,
     strike: 22500,
     preview: "/ui-lirik-preview-poster.jpg",
