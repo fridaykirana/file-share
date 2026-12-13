@@ -2129,10 +2129,17 @@ function tiktokWarningHTML() {
           btn.disabled = true;
           const dlIv = startDlCountdown(dlDeadline);
           const dlLink = document.querySelector("#dl-link");
+          let dlCelebrated = false;
           if (dlLink) dlLink.addEventListener("click", () => {
             clearInterval(dlIv);
             const cd = document.querySelector("#dl-countdown");
             if (cd) cd.textContent = "✓ diunduh";
+            // Sinyal kartu perayaan (celebration.js) pada klik download
+            // pertama — sama seperti jalur gratis & bundle.
+            if (!dlCelebrated) {
+              dlCelebrated = true;
+              try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid" } })); } catch (e) {}
+            }
           });
           return true;
         }
