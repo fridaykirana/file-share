@@ -1107,10 +1107,10 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
 }
 
 async function showDownload(id) {
-  // Bundle Spesial 12.12: baris DB visible=false (tidak masuk katalog),
+  // Bundle Spesial Minggu: baris DB visible=false (tidak masuk katalog),
   // tapi halaman detailnya sah dibuka dari kartu slider / tautan /f/.
-  // Detail dirender initBundle1212 dari konfigurasi yang sama dengan kartu.
-  if (id === "spesial-12-12" && typeof window.__openBundleDetail === "function") {
+  // Detail dirender initBundleMinggu dari konfigurasi yang sama dengan kartu.
+  if (id === "spesial-minggu" && typeof window.__openBundleDetail === "function") {
     window.__openBundleDetail(false);
     return;
   }
@@ -2060,6 +2060,59 @@ function tiktokWarningHTML() {
         }
         let dl = {};
         try { dl = await ac("paid-download?token=" + encodeURIComponent(st.download_token)); } catch (e) {}
+        // Bundle Spesial Minggu: paid-download mengembalikan
+        // { files: [{url, file_name, file_size} x3], expires_at } —
+        // tampilkan 3 tombol download terpisah berlabel nama skill,
+        // hitung mundur link 10 menit yang sama untuk ketiganya.
+        // Jalur satuan (dl.url tunggal) di bawah tidak berubah.
+        const dlFiles = (dl && Array.isArray(dl.files)) ? dl.files.filter((f) => f && f.url) : [];
+        if (dlFiles.length) {
+          clearArvQr(product);
+          try { trackStat("download", product); } catch (e) {}
+          const dlDeadline = dl.expires_at ? new Date(dl.expires_at).getTime() : Date.now() + DL_TTL_S * 1000;
+          const dlLabel = (f) => {
+            const n = String(f.file_name || "").toLowerCase();
+            if (n.indexOf("keyflow") !== -1) return "DOWNLOAD KEYFLOW";
+            if (n.indexOf("editorial") !== -1 || n.indexOf("zine") !== -1) return "DOWNLOAD EDITORIAL ZINE";
+            if (n.indexOf("ui") !== -1) return "DOWNLOAD UI LIRIK";
+            return "DOWNLOAD " + String(f.file_name || "SKILL").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").toUpperCase();
+          };
+          const dlRank = (f) => {
+            const lbl = dlLabel(f);
+            return lbl === "DOWNLOAD UI LIRIK" ? 0 : (lbl === "DOWNLOAD EDITORIAL ZINE" ? 1 : (lbl === "DOWNLOAD KEYFLOW" ? 2 : 3));
+          };
+          const dlButtons = dlFiles.slice().sort((a, b) => dlRank(a) - dlRank(b)).map((f) => {
+            const size = f.file_size ? " · " + idBytes(f.file_size) : "";
+            return '<a class="btn-download bundle-dl-btn" href="' + escapeHtml(f.url) + '" download><span class="dl-ico">⬇</span><span class="bundle-dl-txt">' + escapeHtml(dlLabel(f)) + '<small>' + escapeHtml(f.file_name || "") + escapeHtml(size) + '</small></span></a>';
+          }).join("");
+          showNote(tiktokWarningHTML() + 'Pembayaran berhasil! 🎉<br>Ini 3 skill bundle kamu — download satu-satu ya:<div class="bundle-dl-list">' + dlButtons + '</div><div id="fb-invite-host"></div>⏱ Link berlaku <b id="dl-countdown">10:00</b> — segera unduh sekarang!<br><span class="dl-warning">⚠️ Kalau sudah kadaluarsa, link ini ditutup dan TIDAK bisa dipakai lagi.</span>');
+          if (celebrate) {
+            note.classList.add("pop-in");
+            try { fireArvConfetti(); } catch (e) {}
+          }
+          btn.textContent = "✅ Sudah dibeli";
+          btn.disabled = true;
+          // Hitung mundur tetap jalan sampai link kadaluarsa (ketiga
+          // file berbagi jendela 10 menit yang sama); klik satu tombol
+          // hanya menandai tombol itu, bukan menghentikan hitungan.
+          startDlCountdown(dlDeadline);
+          let dlInviteSent = false;
+          document.querySelectorAll(".bundle-dl-btn").forEach((a) => {
+            a.addEventListener("click", () => {
+              a.classList.add("done");
+              const ico = a.querySelector(".dl-ico");
+              if (ico) ico.textContent = "✓";
+              // Sinyal undangan feedback tahap 1 (feedback.js) pada
+              // klik download pertama — undangan menempel di
+              // #fb-invite-host di bawah tombol, tidak menutupi tombol.
+              if (!dlInviteSent) {
+                dlInviteSent = true;
+                try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid" } })); } catch (e) {}
+              }
+            });
+          });
+          return true;
+        }
         if (dl.url) {
           clearArvQr(product);
           try { trackStat("download", product); } catch (e) {}
@@ -2821,18 +2874,27 @@ function tiktokWarningHTML() {
 })();
 
 /* =====================================================================
-   Bundle "Spesial 12.12" (APPEND — jangan edit fungsi di atas).
-   Konfigurasi dibaca dari baris DB product id spesial-12-12; nilai
-   awal di bawah hanya fallback aman bila baris belum terbaca.
-   Baris DB visible=false supaya bundle tidak masuk katalog/featured
-   lama; kartu slider ini satu-satunya etalasenya.
+   Bundle "Spesial Minggu" — flash sale 19:00–22:00 WIB tiap hari,
+   promo berakhir Senin 14 Des 2026 23:59 WIB (bos 13 Des 2026).
+   Menggantikan bundle "Spesial 12.12" di slide 1 slider; slide 2
+   #featured tidak berubah. Konfigurasi dibaca dari baris DB product
+   id spesial-minggu; nilai awal di bawah hanya fallback aman bila
+   baris belum terbaca. Baris DB visible=false supaya bundle tidak
+   masuk katalog/featured lama; kartu slider ini satu-satunya
+   etalasenya. Stok 50 dari endpoint bundle-stock (respons
+   {remaining, limit, open, next_open_at, window_close_at,
+   promo_end_at}); jendela dihitung dari waktu WIB (UTC+7) di klien
+   dan diselaraskan info server bila ada. Sesudah lunas,
+   paid-download mengembalikan 3 file terpisah (tanpa zip) — ditangani
+   cabang dl.files di poll() di atas.
    Halaman detail bundle memakai mekanisme detail yang sama (fillDetail
-   + #download-view + checkout NORMAL showPayMethodStep -> pay-create).
-   Klik gambar/nama/tombol Beli di kartu slider masuk halaman detail
-   dulu (URL /f/spesial-12-12); formulir nama/email sampai QR HANYA
-   tampil di halaman detail, tidak pernah di halaman utama.
+   + #download-view + checkout NORMAL showPayMethodStep -> pay-create,
+   voucher affiliator berlaku). Klik kolase/nama di kartu slider masuk
+   halaman detail dulu (URL /f/spesial-minggu) di semua keadaan;
+   tombol Beli kartu terkunci di luar jendela. Formulir nama/email
+   sampai QR HANYA tampil di halaman detail.
    ===================================================================== */
-(function initBundle1212() {
+(function initBundleMinggu() {
   "use strict";
   var card = document.getElementById("bundle-card");
   var buyBtn = document.getElementById("bundle-buy");
@@ -2858,34 +2920,114 @@ function tiktokWarningHTML() {
   var detailBtn = document.getElementById("btn-beli");
   var detailNote = document.getElementById("paid-note");
   var installGuide = document.getElementById("bundle-install-guide");
+  var detailSkills = document.getElementById("bundle-detail-skills");
+  var totalBox = document.getElementById("bundle-total-box");
   var detailActive = false;
   var detailFromHome = false;
   if (!card || !buyBtn) return;
 
-  var OPEN_AT = Date.UTC(2026, 11, 11, 11, 0, 0); // buka 11 Des 2026 18:00 WIB
-  var CLOSE_AT = OPEN_AT + 24 * 3600 * 1000;       // tutup 12 Des 2026 18:00 WIB
-  var STOCK_LIMIT = 100;
+  // Jendela flash sale harian 19:00–22:00 WIB; promo berakhir
+  // Senin 14 Des 2026 23:59 WIB (= 15 Des 00:00 WIB eksklusif).
+  var WINDOW_OPEN_H = 19;
+  var WINDOW_CLOSE_H = 22;
+  var PROMO_START = Date.UTC(2026, 11, 13, 12, 0, 0); // jendela pertama: 13 Des 2026 19:00 WIB
+  var PROMO_END = Date.UTC(2026, 11, 14, 17, 0, 0);
+  var STOCK_LIMIT = 50;
   var BUNDLE = {
-    id: "spesial-12-12",
-    title: "Spesial 12.12",
-    price: 11600,
-    strike: 230000,
-    storage_path: "ARVSUPPLY-Spesial-12.12.zip",
-    file_name: "ARVSUPPLY Spesial 12.12.zip",
-    preview: "/spesial-12-12-preview-poster.jpg",
-    points: ["Lirik Coding", "Dynamic Island WA Lirik", "3D Social Lirik", "Mixed Kinetik Media"],
+    id: "spesial-minggu",
+    title: "Bundle Spesial Minggu",
+    price: 9800,
+    strike: 22500,
+    preview: "/ui-lirik-preview-poster.jpg",
+    points: ["UI Lirik", "Editorial Zine Lirik", "Keyflow Kinetic Lyrics"],
+    skills: [
+      { name: "UI Lirik", price: 7000, poster: "/ui-lirik-preview-poster.jpg",
+        desc: "Lirik tampil di dalam UI aplikasi — kalender, Spotify, lock screen." },
+      { name: "Editorial Zine Lirik", price: 8500, poster: "/editorial-zine-lirik-preview-poster.jpg",
+        desc: "Lirik gaya majalah/zine editorial yang artsy." },
+      { name: "Keyflow Kinetic Lyrics", price: 7000, poster: "/keyflow-kinetic-lyrics-preview-poster.jpg",
+        desc: "Lirik kinetik gaya Keyflow — bar hitam, teks bold nendang ngikutin beat." },
+    ],
   };
   var state = null; // locked | open | soldout | ended
   var stockRemaining = STOCK_LIMIT;
   var stockLoaded = false;
+  var serverWin = null; // {open, nextOpen, close, promoEnd, fetchedAt} dari bundle-stock
+
+  /* =================================================================
+     OVERRIDE PRATINJAU — HANYA UNTUK QC PREVIEW, HAPUS SEBELUM MERGE.
+     ?bundle=terkunci|terbuka|habis|berakhir memaksa keadaan kartu +
+     detail supaya keempat keadaan bisa di-QC kapan pun tanpa menunggu
+     jam 19:00. Parent menghapus blok ini sebelum merge bila perlu.
+     ================================================================= */
+  var PREVIEW_STATE = null;
+  var PREVIEW_TARGET = 0;
+  (function readPreviewOverride() {
+    try {
+      var q = new URLSearchParams(location.search).get("bundle");
+      var map = { terkunci: "locked", terbuka: "open", habis: "soldout", berakhir: "ended" };
+      if (q && map[q]) {
+        PREVIEW_STATE = map[q];
+        PREVIEW_TARGET = Date.now() + (2 * 3600 + 47 * 60 + 13) * 1000;
+      }
+    } catch (e) {}
+  })();
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
+  // Waktu WIB (UTC+7 tetap, tanpa DST) dari epoch ms.
+  function wibParts(now) {
+    var d = new Date(now + 7 * 3600 * 1000);
+    return { y: d.getUTCFullYear(), mo: d.getUTCMonth(), da: d.getUTCDate(), h: d.getUTCHours() };
+  }
+  function wibAt(now, dayOffset, hour) {
+    var p = wibParts(now);
+    return Date.UTC(p.y, p.mo, p.da + dayOffset, hour - 7, 0, 0);
+  }
+  function localWindow(now) {
+    // Sebelum jendela pertama (13 Des 19:00 WIB) promo belum mulai:
+    // terkunci menuju pembukaan pertama, bukan jendela harian biasa.
+    if (now < PROMO_START) {
+      return { open: false, nextOpen: PROMO_START, close: PROMO_START + (WINDOW_CLOSE_H - WINDOW_OPEN_H) * 3600 * 1000 };
+    }
+    var p = wibParts(now);
+    var open = p.h >= WINDOW_OPEN_H && p.h < WINDOW_CLOSE_H;
+    return {
+      open: open,
+      nextOpen: p.h < WINDOW_OPEN_H ? wibAt(now, 0, WINDOW_OPEN_H) : wibAt(now, 1, WINDOW_OPEN_H),
+      close: wibAt(now, 0, WINDOW_CLOSE_H),
+    };
+  }
+  // Jendela efektif: hitungan WIB klien, diselaraskan server bila
+  // respons bundle-stock segar (<2 menit) membawa info jendela.
+  function effectiveWindow(now) {
+    var win = localWindow(now);
+    if (serverWin && now - serverWin.fetchedAt < 120000) {
+      if (typeof serverWin.open === "boolean") win.open = serverWin.open;
+      if (serverWin.nextOpen && serverWin.nextOpen > now) win.nextOpen = serverWin.nextOpen;
+      if (serverWin.close && serverWin.close > now) win.close = serverWin.close;
+    }
+    return win;
+  }
+  function promoEndMs() {
+    return (serverWin && serverWin.promoEnd) || PROMO_END;
+  }
+
   function computeState(now) {
-    if (now < OPEN_AT) return "locked";
-    if (now >= CLOSE_AT) return "ended";
+    if (PREVIEW_STATE) return PREVIEW_STATE;
+    if (now >= promoEndMs()) return "ended";
+    if (!effectiveWindow(now).open) return "locked";
     if (stockLoaded && stockRemaining <= 0) return "soldout";
     return "open";
+  }
+  function countdownTarget(now) {
+    if (PREVIEW_STATE) {
+      return (PREVIEW_STATE === "locked" || PREVIEW_STATE === "open") ? PREVIEW_TARGET : 0;
+    }
+    var win = effectiveWindow(now);
+    if (state === "locked") return win.nextOpen;
+    if (state === "open") return win.close;
+    return 0;
   }
 
   function setState(next) {
@@ -2895,21 +3037,24 @@ function tiktokWarningHTML() {
     var soldout = next === "soldout";
     var ended = next === "ended";
     card.classList.toggle("bundle-open", isOpen);
+    card.classList.toggle("bundle-locked", next === "locked");
     card.classList.toggle("bundle-soldout", soldout);
     card.classList.toggle("bundle-ended", ended);
     burst.textContent = soldout ? "STOK HABIS!"
-      : (ended ? "EVENT BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
-    timerLabel.textContent = ended ? "Event berakhir" : (isOpen ? "Berakhir dalam" : "Terbuka dalam");
-    // Event berakhir: tombol kartu nonaktif (mockup slide 2, bos
-    // 2026-12-12). Keadaan lain tetap bisa diklik masuk detail.
-    buyBtn.disabled = ended;
+      : (ended ? "PROMO BERAKHIR" : (isOpen ? "FLASH SALE" : "TERKUNCI"));
+    timerLabel.textContent = ended ? "Promo berakhir"
+      : (soldout ? "Stok habis" : (isOpen ? "Flash sale tutup dalam" : "Dibuka lagi jam 19:00"));
+    // Tombol kartu hanya aktif saat jendela terbuka (mockup flash
+    // sale); di luar jendela tombol terkunci, tapi kolase/nama tetap
+    // bisa diklik masuk detail untuk melihat isi bundle.
+    buyBtn.disabled = !isOpen;
     buyBtn.classList.toggle("is-locked", next === "locked");
     buyBtn.classList.toggle("is-soldout", soldout);
     buyBtn.classList.toggle("is-ended", ended);
     if (buyLock) buyLock.style.display = next === "locked" ? "" : "none";
     if (buyLabel) buyLabel.textContent = soldout ? "HABIS"
-      : (ended ? "Event Berakhir"
-      : (isOpen ? "Beli Bundle — Rp11.600" : "Terkunci"));
+      : (ended ? "Promo Berakhir"
+      : (isOpen ? "Beli Bundle — Rp" + BUNDLE.price.toLocaleString("id-ID") : "Dibuka Lagi Jam 19:00"));
     syncDetailState();
   }
 
@@ -2937,8 +3082,9 @@ function tiktokWarningHTML() {
       detailExtra.classList.toggle("is-ended", ended);
     }
     if (detailBurst) detailBurst.textContent = soldout ? "STOK HABIS!"
-      : (ended ? "PROMO BERAKHIR" : (isOpen ? "PROMO 12.12" : "TERKUNCI"));
-    if (detailTimerLabel) detailTimerLabel.textContent = isOpen ? "Berakhir dalam" : "Terbuka dalam";
+      : (ended ? "PROMO BERAKHIR" : (isOpen ? "FLASH SALE" : "TERKUNCI"));
+    if (detailTimerLabel) detailTimerLabel.textContent = ended ? "Promo berakhir"
+      : (soldout ? "Stok habis" : (isOpen ? "Flash sale tutup dalam" : "Dibuka lagi jam 19:00"));
     // Keadaan berubah jadi tidak-terbuka saat formulir checkout masih
     // terbuka (belum ada QR): tutup formulirnya, jangan biarkan lanjut.
     if (!isOpen && detailNote && !detailNote.classList.contains("hidden") &&
@@ -2952,7 +3098,7 @@ function tiktokWarningHTML() {
     detailBtn.classList.toggle("bundle-detail-buy", true);
     detailBtn.classList.toggle("is-soldout", soldout);
     if (state === "locked") {
-      detailBtn.innerHTML = '<svg class="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span>Terkunci</span>';
+      detailBtn.innerHTML = '<svg class="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span>Dibuka Lagi Jam 19:00</span>';
     } else if (soldout) {
       detailBtn.textContent = "HABIS";
     } else if (ended) {
@@ -2967,9 +3113,8 @@ function tiktokWarningHTML() {
   function tick() {
     var now = Date.now();
     setState(computeState(now));
-    var diff = 0;
-    if (state === "locked") diff = OPEN_AT - now;
-    else if (state === "open") diff = CLOSE_AT - now;
+    var target = countdownTarget(now);
+    var diff = target > now ? target - now : 0;
     var hTxt = "00", mTxt = "00", sTxt = "00";
     if (diff > 0) {
       var s = Math.floor(diff / 1000);
@@ -2982,7 +3127,7 @@ function tiktokWarningHTML() {
     if (dmm) dmm.textContent = mTxt;
     if (dss) dss.textContent = sTxt;
     // Setelah batal checkout, resetBuyButton lama menulis
-    // "Beli — Rp.11600"; kembalikan label bundle yang disetujui.
+    // "Beli — Rp.9800"; kembalikan label bundle yang disetujui.
     if (detailActive && state === "open" && detailBtn && !detailBtn.disabled &&
         (!detailNote || detailNote.classList.contains("hidden"))) {
       var want = "Beli Bundle — Rp" + BUNDLE.price.toLocaleString("id-ID");
@@ -2991,7 +3136,10 @@ function tiktokWarningHTML() {
   }
 
   function renderStock() {
-    var left = Math.max(0, stockRemaining);
+    // Override pratinjau: stok ditampilkan deterministik untuk QC
+    // (habis = 0, keadaan lain = penuh) — lihat blok PREVIEW di atas.
+    var left = PREVIEW_STATE === "soldout" ? 0
+      : (PREVIEW_STATE ? STOCK_LIMIT : Math.max(0, Math.min(stockRemaining, STOCK_LIMIT)));
     stockLeft.textContent = "Sisa " + left + "/" + STOCK_LIMIT;
     stockBar.setAttribute("aria-valuenow", String(left));
     stockBar.setAttribute("aria-valuemax", String(STOCK_LIMIT));
@@ -3004,20 +3152,34 @@ function tiktokWarningHTML() {
     if (detailStockFill) detailStockFill.style.width = (left / STOCK_LIMIT * 100) + "%";
   }
 
-  // Stok server; kalau endpoint belum ada (wajar saat preview), fallback 100.
+  // Stok + info jendela server; kalau endpoint belum ada (wajar saat
+  // preview), fallback stok 50 dan jendela hitungan WIB klien.
   function fetchStock() {
     var url = SUPABASE_URL + "/functions/v1/bundle-stock";
     fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d && typeof d.remaining === "number") {
+        if (!d) return;
+        if (Number.isInteger(d.limit) && d.limit > 0) STOCK_LIMIT = d.limit;
+        if (typeof d.remaining === "number") {
           stockRemaining = d.remaining;
           stockLoaded = true;
-          renderStock();
-          tick();
         }
+        var nextOpen = d.next_open_at ? Date.parse(d.next_open_at) : NaN;
+        var close = d.window_close_at ? Date.parse(d.window_close_at) : NaN;
+        var promoEnd = d.promo_end_at ? Date.parse(d.promo_end_at) : NaN;
+        serverWin = {
+          open: typeof d.open === "boolean" ? d.open : undefined,
+          nextOpen: Number.isFinite(nextOpen) ? nextOpen : 0,
+          close: Number.isFinite(close) ? close : 0,
+          promoEnd: Number.isFinite(promoEnd) ? promoEnd : 0,
+          fetchedAt: Date.now(),
+        };
+        renderStock();
+        state = null;
+        tick();
       })
-      .catch(function () { /* fallback: tetap 100 */ });
+      .catch(function () { /* fallback: stok 50 + jendela WIB klien */ });
   }
   // Konfigurasi resmi dari baris DB (visible=false; dibaca langsung by id).
   // Fallback di atas tetap dipakai bila query gagal, jadi lock tidak
@@ -3036,12 +3198,12 @@ function tiktokWarningHTML() {
         if (Array.isArray(row.points) && row.points.length) BUNDLE.points = row.points;
         if (Number.isInteger(row.price) && row.price > 0) BUNDLE.price = row.price;
         if (Number.isInteger(row.strike_price) && row.strike_price > 0) BUNDLE.strike = row.strike_price;
-        if (row.storage_path) BUNDLE.storage_path = row.storage_path;
-        if (row.file_name) BUNDLE.file_name = row.file_name;
-        var openMs = row.available_from ? Date.parse(row.available_from) : NaN;
-        var closeMs = row.available_until ? Date.parse(row.available_until) : NaN;
-        if (Number.isFinite(openMs)) OPEN_AT = openMs;
-        if (Number.isFinite(closeMs)) CLOSE_AT = closeMs;
+        // Jendela harian 19:00–22:00 WIB tetap dari hitungan klien +
+        // bundle-stock; available_until baris DB hanya menyelaraskan
+        // akhir promo bila ada. available_from tidak dipakai (bukan
+        // lagi jendela sekali buka seperti 12.12).
+        var untilMs = row.available_until ? Date.parse(row.available_until) : NaN;
+        if (Number.isFinite(untilMs) && untilMs > 0) PROMO_END = untilMs;
         if (Number.isInteger(row.stock_limit) && row.stock_limit > 0) {
           STOCK_LIMIT = row.stock_limit;
           if (!stockLoaded) stockRemaining = STOCK_LIMIT;
@@ -3080,6 +3242,28 @@ function tiktokWarningHTML() {
       " <s>Rp" + BUNDLE.strike.toLocaleString("id-ID") + "</s>" +
       (pct > 0 ? ' <span class="status-chip disc-chip bundle-detail-hemat"><i></i>HEMAT ' + pct + "%</span>" : "");
   }
+  // 3 kartu skill bergambar bertumpuk + kotak total (mockup flash
+  // sale): poster asli tiap skill, nama, harga coret satuan.
+  function renderDetailSkills() {
+    if (detailSkills) {
+      detailSkills.innerHTML = BUNDLE.skills.map(function (sk, i) {
+        return '<article class="bundle-skill-card">' +
+          '<div class="bundle-skill-art"><img src="' + sk.poster + '" alt="Preview ' + escapeHtml(sk.name) + '" loading="lazy"></div>' +
+          '<div class="bundle-skill-meta"><span class="bundle-skill-num">' + (i + 1) + "</span>" +
+          '<span class="bundle-skill-txt"><span class="bundle-skill-name">' + escapeHtml(sk.name) + "</span>" +
+          '<span class="bundle-skill-desc">' + escapeHtml(sk.desc) + "</span></span>" +
+          '<span class="bundle-skill-price"><s>Rp' + sk.price.toLocaleString("id-ID") + '</s><span class="bundle-skill-included">Termasuk</span></span>' +
+          "</div></article>";
+      }).join("");
+    }
+    var totalStrike = BUNDLE.skills.reduce(function (sum, sk) { return sum + sk.price; }, 0);
+    var strikeEl = document.getElementById("bundle-total-strike");
+    if (strikeEl) strikeEl.textContent = "Rp" + totalStrike.toLocaleString("id-ID");
+    var saveEl = document.getElementById("bundle-total-save");
+    if (saveEl) saveEl.textContent = "−Rp" + Math.max(0, totalStrike - BUNDLE.price).toLocaleString("id-ID");
+    var priceEl = document.getElementById("bundle-total-price");
+    if (priceEl) priceEl.textContent = "Rp" + BUNDLE.price.toLocaleString("id-ID");
+  }
   function refreshDetailContent() {
     var nameEl = document.getElementById("dl-name");
     if (nameEl) nameEl.textContent = BUNDLE.title;
@@ -3091,6 +3275,7 @@ function tiktokWarningHTML() {
         return "<li>" + escapeHtml(pt) + "</li>";
       }).join("");
     }
+    renderDetailSkills();
     if (typeof currentPaidPrice !== "undefined") currentPaidPrice = BUNDLE.price;
   }
   function openBundleDetail(push) {
@@ -3099,10 +3284,12 @@ function tiktokWarningHTML() {
     if (typeof currentPaidProduct !== "undefined") currentPaidProduct = BUNDLE.id;
     if (typeof currentPaidPrice !== "undefined") currentPaidPrice = BUNDLE.price;
     fillDetail({
-      preview: BUNDLE.preview,
+      // Tanpa preview tunggal: isi bundle tampil sebagai 3 kartu
+      // bergambar bertumpuk (#bundle-detail-skills).
+      preview: "",
       name: BUNDLE.title,
-      meta: "BUNDLE PROMO • 4 skill • Sekali bayar, file jadi milikmu",
-      desc: BUNDLE.description || "Empat skill dalam satu paket. Sekali bayar, semua file jadi milikmu.",
+      meta: "FLASH SALE • 3 skill • Buka 19:00–22:00 WIB • Promo s.d. Senin 14 Des 23:59 WIB",
+      desc: BUNDLE.description || "3 skill video lirik sekaligus dalam satu paket. Sekali bayar, dapat 3 file skill terpisah — tanpa zip gabungan.",
       points: BUNDLE.points,
       paid: true,
       price: BUNDLE.price,
@@ -3111,6 +3298,8 @@ function tiktokWarningHTML() {
     });
     document.body.classList.add("bundle-detail-mode");
     if (detailExtra) detailExtra.classList.remove("hidden");
+    if (detailSkills) detailSkills.classList.remove("hidden");
+    if (totalBox) totalBox.classList.remove("hidden");
     if (installGuide) installGuide.classList.remove("hidden");
     refreshDetailContent();
     // Formulir/QR checkout tidak boleh nyangkut dari kunjungan lain.
@@ -3134,6 +3323,8 @@ function tiktokWarningHTML() {
     var view = document.getElementById("download-view");
     if (view) view.classList.add("hidden");
     if (detailExtra) detailExtra.classList.add("hidden");
+    if (detailSkills) detailSkills.classList.add("hidden");
+    if (totalBox) totalBox.classList.add("hidden");
     if (installGuide) installGuide.classList.add("hidden");
     if (detailNote) { detailNote.classList.add("hidden"); detailNote.innerHTML = ""; }
     var showcase = document.getElementById("showcase");
@@ -3203,9 +3394,10 @@ function tiktokWarningHTML() {
     openBundleDetail(false);
   }
 
-  /* ---- Slider 2 slide: bundle <-> #featured. #featured awalnya
-     hidden/kosong sampai renderFeatured terisi — MutationObserver
-     mengaktifkan panah/dot setelah slide 2 terisi. ---- */
+  /* ---- Slider 2 slide: slide 1 kartu bundle, slide 2 #featured.
+     #featured awalnya hidden/kosong sampai renderFeatured terisi —
+     MutationObserver mengaktifkan panah/dot setelah slide 2 terisi,
+     dan tampilan awal tetap slide 1 (bundle). ---- */
   var track = document.getElementById("bundle-track");
   var prevBtn = document.getElementById("bundle-prev");
   var nextBtn = document.getElementById("bundle-next");
@@ -3213,7 +3405,7 @@ function tiktokWarningHTML() {
   var featured = document.getElementById("featured");
   var grid = document.getElementById("featured-grid");
   if (!track || !prevBtn || !nextBtn || !dotsBox) return;
-  var slides = [featured, card];
+  var slides = [card, featured];
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function slideVisible(s) { return !!s && !s.hidden; }
   function visibleSlides() { return slides.filter(slideVisible); }
@@ -3270,9 +3462,9 @@ function tiktokWarningHTML() {
   var featuredShown = false;
   if ("MutationObserver" in window) {
     var mo = new MutationObserver(function () {
-      // Slide 1 (#featured) terisi belakangan dari DB; tanpa reset
-      // ini, scroll anchoring menahan kartu event sebagai tampilan
-      // pertama. Begitu featured muncul, kembalikan ke slide 1.
+      // #featured (slide 2) terisi belakangan dari DB; tampilan awal
+      // tetap slide 1 (kartu bundle) — reset scroll ke 0 begitu
+      // featured muncul supaya scroll anchoring tidak menggesernya.
       if (!featuredShown && featured && !featured.hidden) {
         featuredShown = true;
         track.scrollLeft = 0;
