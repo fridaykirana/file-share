@@ -11,8 +11,8 @@
   var isAdmin = /[?&]admin\b/.test(location.search);
   if (!isHome || isAdmin) return;
 
-  var SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
-  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
+  var SUPABASE_URL = "https://vhtbqlzqmrvsnvvbvjoa.supabase.co";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZodGJxbHpxbXJ2c252dmJ2am9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTQ3NjUsImV4cCI6MjExMjMzMDc2NX0.Y6rmPMLiiXLyc4X8R1dUpMUVVMjzENqwr_DyEssmeuE";
 
   var counted = false;
   try { counted = sessionStorage.getItem("arv-visit-counted") === "1"; } catch (e) {}
