@@ -1125,3 +1125,110 @@ body.detail-mode .visitor-bar, body.admin-mode .visitor-bar { display: none; }
 .voucher-disc-row { color: #0d6b32; font-weight: 800; }
 .voucher-total-row { border-top: 2px dashed rgba(0,0,0,.35); margin-top: 4px; padding-top: 8px; font-size: 16px; }
 .voucher-disc-row[hidden], .voucher-total-row[hidden] { display: none; }
+
+/* ===== Bundle "Spesial Minggu" flash sale (APPEND, bos 13 Des 2026) =====
+   Kolase 3 poster asli di kartu slider + 3 kartu bergambar bertumpuk
+   di detail + 3 tombol download sesudah lunas. Aturan bundle 12.12 di
+   atas tetap dipakai untuk burst/timer/stok/tombol per keadaan. */
+
+/* Kolase mini 3 preview skill di media kartu (mockup: 1 lebar + 2). */
+.bundle-collage {
+  position: absolute; inset: 0; z-index: 1;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  /* Ruang atas untuk burst + timer overlay supaya tidak menimpa poster. */
+  padding: 64px 8px 8px;
+}
+.bundle-collage figure {
+  position: relative; margin: 0; overflow: hidden;
+  border: 2.5px solid var(--ink); border-radius: 11px; background: #111;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.bundle-collage figure:first-child { grid-column: 1 / -1; }
+.bundle-collage figure:nth-child(2) { transform: rotate(-1.4deg); }
+.bundle-collage figure:nth-child(3) { transform: rotate(1.4deg); }
+.bundle-collage img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.bundle-collage figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 5px;
+  background: linear-gradient(transparent, rgba(0,0,0,.82)); color: #fff;
+  font-size: 11px; font-weight: 900; line-height: 1.2; text-align: center;
+}
+/* Di luar jendela kolase meredup (gembok + veil sudah ada di atasnya). */
+.bundle-card:not(.bundle-open) .bundle-collage { filter: grayscale(.75); opacity: .8; }
+.bundle-card.bundle-open .bundle-collage { filter: none; opacity: 1; }
+
+/* Daftar isi kartu: 3 baris, harga coret satuan di kanan. */
+.bundle-card .bundle-items { grid-template-columns: 1fr; gap: 6px; }
+.bundle-card .bundle-items li > span:not(.bundle-tick):not(.bundle-item-price) { flex: 1; }
+.bundle-item-price {
+  flex: none; color: #5b5f57; font-size: 11.5px; font-weight: 800;
+  text-decoration-color: var(--red); text-decoration-thickness: 2px;
+}
+
+/* Detail bundle: preview tunggal + daftar poin digantikan 3 kartu. */
+body.bundle-detail-mode #dl-preview,
+body.bundle-detail-mode #dl-fileicon,
+body.bundle-detail-mode #dl-points { display: none !important; }
+.bundle-window-note {
+  margin: 12px 0 0; text-align: center; color: #fff;
+  font-size: 12.5px; font-weight: 700; line-height: 1.55;
+}
+.bundle-window-note strong { color: var(--gold); }
+
+/* 3 kartu skill bergambar bertumpuk (mockup detail). */
+.bundle-skill-cards { max-width: 520px; margin: 20px auto 6px; text-align: left; }
+.bundle-skill-card {
+  position: relative; background: #fff; border: 3.5px solid var(--ink);
+  border-radius: 18px; overflow: hidden; box-shadow: 6px 6px 0 var(--ink);
+}
+.bundle-skill-card + .bundle-skill-card { margin-top: -16px; }
+.bundle-skill-card:nth-child(1) { transform: rotate(-1.1deg); z-index: 1; }
+.bundle-skill-card:nth-child(2) { transform: rotate(1deg); z-index: 2; }
+.bundle-skill-card:nth-child(3) { transform: rotate(-.8deg); z-index: 3; }
+.bundle-skill-art { border-bottom: 3.5px solid var(--ink); background: #111; }
+.bundle-skill-art img { width: 100%; height: 190px; object-fit: cover; object-position: 50% 25%; display: block; }
+.bundle-skill-meta { display: flex; align-items: center; gap: 12px; padding: 13px 14px 15px; color: var(--ink); }
+.bundle-skill-num {
+  flex: none; width: 38px; height: 38px; display: grid; place-items: center;
+  background: var(--gold); border: 2.5px solid var(--ink); border-radius: 11px;
+  font-family: "Bangers", "Comic Neue", cursive; font-size: 20px;
+}
+.bundle-skill-txt { flex: 1; min-width: 0; }
+.bundle-skill-name { display: block; font-weight: 900; font-size: 15.5px; line-height: 1.3; }
+.bundle-skill-desc { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: #5b5f57; }
+.bundle-skill-price { flex: none; text-align: right; }
+.bundle-skill-price s {
+  display: block; font-size: 15px; font-weight: 800; color: #5b5f57;
+  text-decoration-color: var(--red); text-decoration-thickness: 2.5px;
+}
+.bundle-skill-included {
+  display: inline-block; margin-top: 4px; padding: 2px 7px;
+  background: #22B14C; color: #fff; border: 2px solid var(--ink); border-radius: 7px;
+  font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em;
+  transform: rotate(-2deg);
+}
+
+/* Kotak total harga bundle di detail (mockup). */
+.bundle-total-box {
+  max-width: 520px; margin: 18px auto 0; padding: 14px 16px; text-align: left;
+  background: #fff8d6; border: 3px dashed var(--ink); border-radius: 16px; color: var(--ink);
+}
+.bundle-total-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; font-weight: 700; }
+.bundle-total-strike { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.bundle-total-save { color: #0d6b32; font-weight: 900; }
+.bundle-total-grand { border-top: 2.5px solid var(--ink); margin-top: 8px; padding-top: 10px; font-size: 19px; font-weight: 900; }
+
+/* Sesudah lunas: 3 tombol download terpisah (satu per skill). */
+.bundle-dl-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.paid-note .bundle-dl-list a.btn-download.bundle-dl-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 0;
+  text-align: left; box-sizing: border-box; font-size: 20px; transform: none;
+  padding: 13px 14px;
+}
+.paid-note .bundle-dl-list a.btn-download.bundle-dl-btn:hover { transform: translate(-2px,-2px); }
+.bundle-dl-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bundle-dl-txt small { font-size: 11.5px; font-weight: 700; opacity: .85; word-break: break-all; }
+.paid-note .bundle-dl-list a.btn-download.bundle-dl-btn.done { background: #e7f7ec; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bundle-skill-card { transform: none; }
+}

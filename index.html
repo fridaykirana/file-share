@@ -65,33 +65,44 @@
   <h2 id="dl-name">Memuat…</h2>
   <p id="dl-meta" class="muted"></p>
   <!-- Panel khusus bundle di halaman detail (timer/stok/status).
-       Tersembunyi untuk skill biasa; diisi app.js initBundle1212. -->
-  <div id="bundle-detail-extra" class="bundle-detail-extra hidden" aria-label="Promo bundle Spesial 12.12">
-    <span class="bundle-detail-label">BUNDLE PROMO</span>
+       Tersembunyi untuk skill biasa; diisi app.js initBundleMinggu. -->
+  <div id="bundle-detail-extra" class="bundle-detail-extra hidden" aria-label="Promo Bundle Spesial Minggu">
+    <span class="bundle-detail-label">FLASH SALE</span>
     <span class="bundle-detail-burst" id="bundle-detail-burst">TERKUNCI</span>
     <div class="bundle-detail-timer" role="timer" aria-label="Timer bundle">
-      <div class="bundle-detail-timer-label" id="bundle-detail-timer-label">Terbuka dalam</div>
+      <div class="bundle-detail-timer-label" id="bundle-detail-timer-label">Dibuka lagi jam 19:00</div>
       <div class="bundle-detail-timer-digits"><span id="bundle-detail-hh">--</span><i>:</i><span id="bundle-detail-mm">--</span><i>:</i><span id="bundle-detail-ss">--</span></div>
       <div class="bundle-detail-timer-units">Jam&nbsp;&nbsp;Menit&nbsp;&nbsp;Detik</div>
     </div>
     <div class="bundle-stock bundle-detail-stock" aria-label="Stok bundle">
-      <div class="bundle-stock-head"><span>Stok</span><span class="bundle-stock-left" id="bundle-detail-stock-left">Sisa 100/100</span></div>
-      <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bundle-detail-stock-bar"><div class="bundle-stock-fill" id="bundle-detail-stock-fill"></div></div>
+      <div class="bundle-stock-head"><span>Stok</span><span class="bundle-stock-left" id="bundle-detail-stock-left">Sisa 50/50</span></div>
+      <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="50" aria-valuenow="50" id="bundle-detail-stock-bar"><div class="bundle-stock-fill" id="bundle-detail-stock-fill"></div></div>
     </div>
+    <p class="bundle-window-note">Dibuka <strong>19:00–22:00 WIB</strong> tiap malam · Promo berakhir <strong>Senin 14 Des 23:59 WIB</strong></p>
+  </div>
+  <!-- Isi bundle: 3 kartu skill bergambar bertumpuk (diisi app.js
+       initBundleMinggu dari konfigurasi yang sama dengan kartu slider).
+       Hanya tampil di halaman detail bundle. -->
+  <div id="bundle-detail-skills" class="bundle-skill-cards hidden" aria-label="Isi bundle: 3 skill"></div>
+  <div id="bundle-total-box" class="bundle-total-box hidden" aria-label="Ringkasan harga bundle">
+    <div class="bundle-total-row"><span>Total kalau beli satuan</span><span class="bundle-total-strike" id="bundle-total-strike">Rp22.500</span></div>
+    <div class="bundle-total-row"><span>Kamu hemat</span><span class="bundle-total-save" id="bundle-total-save">−Rp12.700</span></div>
+    <div class="bundle-total-row bundle-total-grand"><span>Harga bundle</span><span id="bundle-total-price">Rp9.800</span></div>
   </div>
   <p id="dl-desc" class="detail-desc"></p>
   <ul id="dl-points" class="detail-points"></ul>
-  <!-- Petunjuk cara pasang khusus bundle (bos 11 Des 18:31 WIB).
-       Hanya tampil di halaman detail bundle; diisi/ditampilkan
-       app.js initBundle1212, tersembunyi untuk skill biasa. -->
+  <!-- Petunjuk cara pasang khusus bundle (bos 13 Des 2026: tanpa zip —
+       3 file terpisah, install satu-satu lewat chat Gemini).
+       Hanya tampil di halaman detail bundle; ditampilkan
+       app.js initBundleMinggu, tersembunyi untuk skill biasa. -->
   <div id="bundle-install-guide" class="bundle-install-guide hidden">
     <h3>Cara pasang:</h3>
     <ol>
-      <li>Download file bundle-nya, jangan diekstrak.</li>
-      <li>Buka Gemini, masuk menu Task.</li>
-      <li>Upload file zip-nya, lalu ketik: <strong>"Install semua 4 skill ini"</strong></li>
-      <li>Kalau ditanya skill sudah ada, pilih <strong>memperbarui (overwrite)</strong>.</li>
-      <li>Selesai — keempat skill langsung aktif, tinggal kirim lagu dan minta dibuatkan videonya.</li>
+      <li>Sesudah bayar, download 3 file skill-nya satu-satu (3 tombol download terpisah, tanpa zip gabungan).</li>
+      <li>Buka chat Gemini, upload file skill yang mau dipakai duluan.</li>
+      <li>Kirim: <strong>"Install skill ini"</strong></li>
+      <li>Kalau Gemini minta izin, ketuk <strong>Allow</strong>.</li>
+      <li>Ulangi buat 2 skill berikutnya — satu file, satu gaya video. Tinggal kirim lagu dan minta dibuatkan videonya.</li>
     </ol>
   </div>
   <div id="dl-free">
@@ -118,22 +129,24 @@
      Diisi renderFeatured() di app.js; hidden sampai datanya terisi.
      PENTING: section ini di luar #showcase, jadi di halaman detail ia ikut
      disembunyikan lewat body.detail-mode #featured di styles.css. -->
-<!-- Slider bundle "Spesial 12.12" — konfigurasi kartu dibaca app.js
-     dari baris DB product id spesial-12-12 (visible=false). Isi
-     <section id="featured"> di dalam TIDAK BERUBAH. -->
+<!-- Slider: slide 1 kartu bundle "Spesial Minggu" (flash sale
+     19:00–22:00 WIB), slide 2 #featured seperti sebelumnya.
+     Konfigurasi kartu dibaca app.js dari baris DB product id
+     spesial-minggu (visible=false). Isi <section id="featured">
+     TIDAK BERUBAH. -->
 <div id="bundle-slider" class="bundle-slider" aria-label="Promo, skill baru, dan terlaris">
 <div class="bundle-track" id="bundle-track" tabindex="0">
-<!-- Kartu bundle; nilai awal fallback, diperbarui dari baris DB oleh app.js -->
-<section class="featured-section container slide" id="featured" hidden>
-  <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
-  <div class="featured-grid" id="featured-grid"></div>
-</section>
-<article class="skill-card bundle-card slide bundle-ended" id="bundle-card" aria-label="Paket bundle Spesial 12.12">
+<!-- Kartu bundle slide 1; nilai awal fallback, diperbarui app.js -->
+<article class="skill-card bundle-card slide bundle-locked" id="bundle-card" aria-label="Paket Bundle Spesial Minggu">
   <div class="product-image-wrap bundle-media">
-    <video class="product-image preview-video" src="/spesial-12-12-preview.mp4" poster="/spesial-12-12-preview-poster.jpg" muted loop playsinline preload="metadata" data-gif="/spesial-12-12-preview.gif" aria-label="Preview Spesial 12.12"></video>
-    <span class="bundle-burst" id="bundle-burst">EVENT BERAKHIR</span>
+    <div class="bundle-collage" aria-label="Preview 3 skill dalam bundle">
+      <figure class="bundle-collage-main"><img src="/ui-lirik-preview-poster.jpg" alt="Preview UI Lirik" loading="lazy"><figcaption>UI Lirik</figcaption></figure>
+      <figure><img src="/editorial-zine-lirik-preview-poster.jpg" alt="Preview Editorial Zine Lirik" loading="lazy"><figcaption>Editorial Zine</figcaption></figure>
+      <figure><img src="/keyflow-kinetic-lyrics-preview-poster.jpg" alt="Preview Keyflow Kinetic Lyrics" loading="lazy"><figcaption>Keyflow</figcaption></figure>
+    </div>
+    <span class="bundle-burst" id="bundle-burst">TERKUNCI</span>
     <div class="bundle-timer" role="timer" aria-label="Timer bundle">
-      <div class="bundle-timer-label" id="bundle-timer-label">Event berakhir</div>
+      <div class="bundle-timer-label" id="bundle-timer-label">Dibuka lagi jam 19:00</div>
       <div class="bundle-timer-digits"><span id="bundle-hh">00</span><i>:</i><span id="bundle-mm">00</span><i>:</i><span id="bundle-ss">00</span></div>
       <div class="bundle-timer-units">Jam&nbsp;&nbsp;Menit&nbsp;&nbsp;Detik</div>
     </div>
@@ -143,23 +156,26 @@
     <div class="bundle-veil"></div>
   </div>
   <div class="product-info">
-    <div class="product-meta"><span>Bundle Promo</span><span>12.12</span></div>
-    <span class="product-name">Spesial 12.12</span>
-    <p class="product-desc">11 Des 18:00 – 12 Des 18:00 WIB</p>
+    <div class="product-meta"><span>Bundle Promo</span><span>Flash Sale</span></div>
+    <span class="product-name">Bundle Spesial Minggu</span>
+    <p class="product-desc">3 skill video lirik · dibuka 19:00–22:00 WIB tiap malam</p>
     <ul class="bundle-items">
-      <li><span class="bundle-tick">✓</span><span>Lirik Coding</span></li>
-      <li><span class="bundle-tick">✓</span><span>Dynamic Island WA Lirik</span></li>
-      <li><span class="bundle-tick">✓</span><span>3D Social Lirik</span></li>
-      <li><span class="bundle-tick">✓</span><span>Mixed Kinetik Media</span></li>
+      <li><span class="bundle-tick">✓</span><span>UI Lirik</span><s class="bundle-item-price">Rp7.000</s></li>
+      <li><span class="bundle-tick">✓</span><span>Editorial Zine Lirik</span><s class="bundle-item-price">Rp8.500</s></li>
+      <li><span class="bundle-tick">✓</span><span>Keyflow Kinetic Lyrics</span><s class="bundle-item-price">Rp7.000</s></li>
     </ul>
     <div class="bundle-stock" aria-label="Stok bundle">
-      <div class="bundle-stock-head"><span>Stok</span><span class="bundle-stock-left" id="bundle-stock-left">Sisa 100/100</span></div>
-      <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bundle-stock-bar"><div class="bundle-stock-fill" id="bundle-stock-fill"></div></div>
+      <div class="bundle-stock-head"><span>Stok</span><span class="bundle-stock-left" id="bundle-stock-left">Sisa 50/50</span></div>
+      <div class="bundle-stock-track" role="progressbar" aria-label="Sisa stok bundle" aria-valuemin="0" aria-valuemax="50" aria-valuenow="50" id="bundle-stock-bar"><div class="bundle-stock-fill" id="bundle-stock-fill"></div></div>
     </div>
-    <div class="product-bottom"><span class="product-price">Rp11.600 <s>Rp230.000</s></span><span class="status-chip disc-chip"><i></i>HEMAT 95%</span></div>
-    <button class="btn-beli bundle-buy is-ended" id="bundle-buy" type="button" disabled><svg class="bundle-buy-lock" id="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span id="bundle-buy-label">Event Berakhir</span></button>
+    <div class="product-bottom"><span class="product-price">Rp9.800 <s>Rp22.500</s></span><span class="status-chip disc-chip"><i></i>HEMAT 56%</span></div>
+    <button class="btn-beli bundle-buy is-locked" id="bundle-buy" type="button" disabled><svg class="bundle-buy-lock" id="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span id="bundle-buy-label">Dibuka Lagi Jam 19:00</span></button>
   </div>
 </article>
+<section class="featured-section container slide" id="featured" hidden>
+  <h2 class="featured-title">PALING LARIS &amp; PALING BARU</h2>
+  <div class="featured-grid" id="featured-grid"></div>
+</section>
 </div>
 <div class="bundle-controls">
   <button class="bundle-arrow" id="bundle-prev" type="button" aria-label="Slide sebelumnya">←</button>
