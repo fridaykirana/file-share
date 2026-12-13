@@ -36,18 +36,39 @@
   var preselectSkill = null;
 
   /* ---------- daftar skill untuk pilihan ---------- */
+  var skillsPromise = null;
   function loadSkills() {
-    return fetch(SUPABASE_URL + "/rest/v1/shared_files?select=id,title&visible=eq.true&order=title.asc", {
+    if (skillsPromise) return skillsPromise;
+    skillsPromise = fetch(SUPABASE_URL + "/rest/v1/shared_files?select=id,title&visible=eq.true&order=title.asc", {
       headers: { apikey: ANON, Authorization: "Bearer " + ANON },
     }).then(function (r) { return r.json(); }).then(function (rows) {
       if (Array.isArray(rows)) skillList = rows;
       fillSkillSelect();
     }).catch(function () { fillSkillSelect(); });
+    return skillsPromise;
+  }
+  // Parameter tautan email bisa berupa slug pendek (mis. "lirik-coding")
+  // sedangkan id katalog "lirik-coding-skill" — cocokkan bertahap supaya
+  // pra-pilih tidak jatuh ke dropdown kosong.
+  function resolveSkillId(raw) {
+    if (!raw) return "";
+    var i;
+    for (i = 0; i < skillList.length; i++) if (skillList[i].id === raw) return raw;
+    for (i = 0; i < skillList.length; i++) if (skillList[i].id === raw + "-skill") return skillList[i].id;
+    for (i = 0; i < skillList.length; i++) if (skillList[i].id.indexOf(raw) === 0) return skillList[i].id;
+    var slug = String(raw).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    for (i = 0; i < skillList.length; i++) {
+      var t = String(skillList[i].title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      if (t === slug || t.indexOf(slug) === 0) return skillList[i].id;
+    }
+    return "";
   }
   function fillSkillSelect() {
     var sel = $("fb-skill");
     if (!sel) return;
-    var cur = preselectSkill || sel.value || "";
+    var resolved = resolveSkillId(preselectSkill);
+    if (resolved) preselectSkill = resolved;
+    var cur = resolved || sel.value || "";
     sel.innerHTML = skillList.map(function (s) {
       return '<option value="' + esc(s.id) + '">' + esc(s.title) + "</option>";
     }).join("") + '<option value="">Skill lain</option>';
@@ -90,6 +111,9 @@
     source = src || (stage === 1 ? "post-download" : "fab");
     if (skillId) preselectSkill = skillId;
     fillSkillSelect();
+    // Katalog mungkin belum termuat saat sheet dibuka (tautan email):
+    // isi ulang pilihan begitu daftar skill tiba supaya pra-pilih nempel.
+    loadSkills();
 
     if (stage === 1) {
       $("fb-title").textContent = "Download-nya lancar?";
