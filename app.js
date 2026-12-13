@@ -10,8 +10,8 @@
 // harus membatasi INSERT (tabel shared_files dan bucket shared-files)
 // ke pengguna terautentikasi admin agar anon benar-benar
 // tidak bisa unggah lewat API langsung.
-const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
+const SUPABASE_URL = "https://vhtbqlzqmrvsnvvbvjoa.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZodGJxbHpxbXJ2c252dmJ2am9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTQ3NjUsImV4cCI6MjExMjMzMDc2NX0.Y6rmPMLiiXLyc4X8R1dUpMUVVMjzENqwr_DyEssmeuE";
 const BUCKET = "shared-files";
 const MAX_BYTES = 100 * 1024 * 1024; // 100 MB per file
 const MAX_PREVIEW_BYTES = 3 * 1024 * 1024; // preview di atas 3 MB diberi peringatan
@@ -262,6 +262,7 @@ function applyFreeQuotaDetail() {
     if (buyBtn) { buyBtn.classList.remove("hidden"); if (!buyBtn.disabled) buyBtn.textContent = "Beli — " + formatRp(FREE_QUOTA.normal_price); }
     if (hint) { hint.hidden = false; hint.textContent = "Total bayar = harga + kode unik Rp1–200 — nominal persisnya muncul di kode bayar setelah lanjutkan pembelian. Ada panduan bayar pakai 1 HP."; }
   }
+  renderEggSpoiler(fqPrice() === 0 ? "free" : "paid");
 }
 function applyFreeQuota() {
   const left = FREE_QUOTA.remaining;
@@ -1059,9 +1060,35 @@ const SKILL_POINTS = {
   ],
 };
 
+
+// Render spoiler Telur Misteri di halaman detail (bos 13 Des
+// 22:34-22:36 WIB, dipersingkat bos 14 Des 04:46 WIB): teks saja,
+// tanpa gambar, tanpa peluang; judul + daftar tier saja.
+// kind "paid": 4 tier. kind "free": hanya Common + keterangan jujur.
+function renderEggSpoiler(kind) {
+  const eggSpoiler = $("#egg-spoiler-detail");
+  if (!eggSpoiler) return;
+  if (kind !== "paid" && kind !== "free") { eggSpoiler.classList.add("hidden"); return; }
+  eggSpoiler.innerHTML = kind === "paid"
+    ? '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
+      '<ul class="egg-spoiler-list">' +
+        '<li><b>Common</b> — voucher diskon 10%</li>' +
+        '<li><b>Rare</b> — voucher diskon 25%</li>' +
+        '<li><b>Epic</b> — voucher diskon 50%</li>' +
+        '<li><b>Legendary</b> — voucher diskon 100% (GRATIS)</li>' +
+      '</ul>' +
+      '<p class="egg-spoiler-note">Dapatnya sesudah download berhasil.</p>'
+    : '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
+      '<ul class="egg-spoiler-list">' +
+        '<li><b>Common</b> — voucher diskon 10%</li>' +
+      '</ul>' +
+      '<p class="egg-spoiler-note">Telur dari download gratis hanya berisi Common.</p>';
+  eggSpoiler.classList.remove("hidden");
+}
+
 // Isi + tampilkan halaman detail (hero, katalog, tutorial disembunyikan CSS).
 // showTutorial: tombol "Lihat Tutorial" hanya untuk skill Video Lirik.
-function fillDetail({ preview, name, meta, desc, points, paid, price, strike, showTutorial }) {
+function fillDetail({ preview, name, meta, desc, points, paid, price, strike, showTutorial, eggKind }) {
   document.body.classList.add("detail-mode");
   $("#download-view").classList.remove("hidden");
   const img = $("#dl-preview");
@@ -1087,6 +1114,10 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
   $("#dl-desc").textContent = desc || "";
   $("#dl-points").innerHTML = (points || []).map((p) => "<li>" + escapeHtml(p) + "</li>").join("");
   $("#dl-free").classList.toggle("hidden", !!paid);
+  // Spoiler Telur Misteri: berbayar+bundle 4 tier; jalur gratis
+  // hanya Common. Produk kuota gratis yang sedang Rp0 ikut gratis.
+  const eggKindFinal = (paid && !(typeof FREE_QUOTA_ID !== "undefined" && currentDetailId === FREE_QUOTA_ID && fqPrice() === 0)) ? "paid" : (paid ? "free" : eggKind);
+  renderEggSpoiler(eggKindFinal);
   $("#dl-paid").classList.toggle("hidden", !paid);
   if (paid) {
     // Harga besar di blok berbayar diisi dari produk yang dibuka
@@ -1192,6 +1223,7 @@ async function showDownload(id) {
     desc,
     points,
     showTutorial: hasTutorial(data.category),
+    eggKind: "free",
   });
   // skill gratis diunduh lewat signed URL dari free-download (file tinggal
   // di bucket privat paid-files, bukan URL publik langsung).
@@ -1816,8 +1848,10 @@ async function freeDownload(fileId, btn, buyer) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    // Sinyal untuk undangan feedback tahap 1 (feedback.js).
-    try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: fileId, kind: "free" } })); } catch (e) {}
+    // Sinyal download gratis: undangan feedback (feedback.js) + Telur
+    // Misteri gratis Common 10% (mystery-egg.js, bukti = token klaim
+    // dari free-download; tanpa token telur tidak tampil).
+    try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: fileId, kind: "free", mystery_claim_token: dl.mystery_claim_token || null, buyer_name: (buyer && buyer.buyer_name) || "" } })); } catch (e) {}
   } catch (e) {
     if (btn) {
       btn.textContent = "Gagal, coba lagi";
@@ -1904,8 +1938,8 @@ function tiktokWarningHTML() {
 (function initPaidBuy() {
   const FN = SUPABASE_URL + "/functions/v1/";
   // Endpoint ARV Finance LIVE (project file-share). Go-live 10 Des 2026.
-  const ARV_FN = "https://ekqkzxsamvstdxmxqrsf.supabase.co/functions/v1/";
-  const ARV_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE"; // anon key PUBLIK project live
+  const ARV_FN = SUPABASE_URL + "/functions/v1/"; // endpoint ARV Finance = project yang sama
+  const ARV_ANON_KEY = SUPABASE_ANON_KEY; // anon key PUBLIK (sumber tunggal)
   // Metode pembayaran (saat ini hanya QRIS). Tambah metode baru = tambah
   // entri di sini + tangani id-nya di startArvBuy.
   const PAYMENT_METHODS = [
@@ -2107,7 +2141,7 @@ function tiktokWarningHTML() {
               // #fb-invite-host di bawah tombol, tidak menutupi tombol.
               if (!dlInviteSent) {
                 dlInviteSent = true;
-                try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid" } })); } catch (e) {}
+                try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
               }
             });
           });
@@ -2138,7 +2172,7 @@ function tiktokWarningHTML() {
             // pertama — sama seperti jalur gratis & bundle.
             if (!dlCelebrated) {
               dlCelebrated = true;
-              try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid" } })); } catch (e) {}
+              try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
             }
           });
           return true;
@@ -2427,13 +2461,43 @@ function tiktokWarningHTML() {
   // di sini hanya tampilan. Tanpa voucher, alur persis seperti sebelumnya.
   let appliedVoucher = null; // { code, percent } yang sudah lolos RPC
   async function validateVoucher(code, product) {
+    // Voucher Telur Misteri: RPC validate_mystery_voucher (butuh kontak
+    // pembeli yang sama dengan order asal). Harga final tetap server.
+    if (code.indexOf("TELUR-") === 0) {
+      const contactEl = document.querySelector("#buyer-contact");
+      const contactVal = ((contactEl && contactEl.value) || "").trim();
+      if (!validContact(contactVal)) return { ok: false, kind: "mystery_contact_needed" };
+      let mres;
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+        try {
+          mres = await fetch(SUPABASE_URL + "/rest/v1/rpc/validate_mystery_voucher", {
+            method: "POST",
+            headers: { apikey: ARV_ANON_KEY, Authorization: "Bearer " + ARV_ANON_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_code: code, p_contact: contactVal, p_product_id: product }),
+            signal: ctrl ? ctrl.signal : undefined,
+          });
+        } finally { if (timer) clearTimeout(timer); }
+      } catch (e) {
+        return { ok: false, kind: "network" };
+      }
+      const mdata = await mres.json().catch(() => null);
+      if (!mres.ok || !mdata) return { ok: false, kind: "network" };
+      if (mdata.valid === true) {
+        const pct = Number(mdata.discount_percent);
+        if (isFinite(pct) && pct > 0 && pct <= 100) return { ok: true, percent: pct, mystery: true };
+        return { ok: false, kind: "network" };
+      }
+      return { ok: false, kind: String(mdata.reason || "invalid") };
+    }
     let res;
     try {
       // Koneksi jelek tidak boleh menggantung tombol "Mengecek…" selamanya.
       const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
       try {
-        res = await fetch("https://ekqkzxsamvstdxmxqrsf.supabase.co/rest/v1/rpc/validate_voucher", {
+        res = await fetch(SUPABASE_URL + "/rest/v1/rpc/validate_voucher", {
           method: "POST",
           headers: { apikey: ARV_ANON_KEY, Authorization: "Bearer " + ARV_ANON_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ p_code: code, p_product_id: product }),
@@ -2461,6 +2525,14 @@ function tiktokWarningHTML() {
     return { ok: true, percent };
   }
   function voucherErrorText(kind) {
+    if (kind === "mystery_contact_needed") return "Voucher Telur Misteri terikat ke kontak pembelinya — isi dulu email/HP yang sama dengan pembelian sebelumnya, lalu klik Pakai lagi ya.";
+    if (kind === "mystery_wrong_contact") return "Kode voucher Telur Misteri tidak ditemukan atau kontaknya tidak cocok — pakai email/HP yang sama dengan pembelian sebelumnya ya.";
+    if (kind === "mystery_expired") return "Voucher Telur Misteri ini sudah kedaluwarsa (berlaku 7 hari). Hapus kodenya untuk lanjut tanpa voucher ya.";
+    if (kind === "mystery_redeemed") return "Voucher ini sudah pernah dipakai. Hapus kodenya untuk lanjut tanpa voucher ya.";
+    if (kind === "mystery_bundle_not_allowed") return "Voucher Telur Misteri hanya berlaku untuk skill satuan, tidak untuk bundle. Hapus kodenya untuk lanjut ya.";
+    if (kind === "mystery_reserved") return "Voucher ini sedang dipakai di order lain yang belum selesai. Selesaikan atau tunggu order itu kedaluwarsa dulu ya.";
+    if (kind === "mystery_not_found") return "Kode voucher Telur Misteri tidak ditemukan atau kontaknya tidak cocok — pakai email/HP yang sama dengan pembelian sebelumnya ya.";
+    if (kind === "rate_limited") return "Terlalu banyak percobaan voucher — coba lagi sebentar ya.";
     if (kind === "inactive") return "Kode voucher ini sudah tidak aktif. Hapus kodenya untuk lanjut tanpa voucher, atau pakai kode lain ya.";
     if (kind === "not_found") return "Kode voucher tidak ditemukan. Cek lagi tulisannya ya.";
     if (kind === "network") return "Voucher belum bisa dicek sekarang (server tidak merespons). Coba lagi sebentar, atau hapus kodenya untuk lanjut tanpa voucher.";
@@ -2558,10 +2630,12 @@ function tiktokWarningHTML() {
       const totalAmount = document.querySelector("#voucher-total-amount");
       if (discLabel) discLabel.textContent = "Diskon voucher " + appliedVoucher.percent + "%";
       if (discAmount) discAmount.textContent = "−" + formatRp(discount);
-      if (totalAmount) totalAmount.textContent = formatRp(total);
+      if (totalAmount) totalAmount.textContent = total === 0 ? "GRATIS 🎉" : formatRp(total);
       if (discRow) discRow.hidden = false;
       if (totalRow) totalRow.hidden = false;
-      if (noteEl) noteEl.textContent = "Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: " + formatRp(total) + " + Rp1-200 = " + formatRp(total + 1) + "-" + formatRp(total + 200) + ". Nominal persisnya muncul setelah kamu lanjutkan pembelian.";
+      if (noteEl) noteEl.textContent = total === 0
+        ? "Voucher 100% — skill ini GRATIS, langsung dapat! Klik Lanjutkan pembelian, link download langsung muncul tanpa bayar."
+        : "Total akhir di kode bayar sudah termasuk kode unik Rp1–200 — penanda orderanmu, biar pembayaranmu langsung kehitung otomatis. Contoh: " + formatRp(total) + " + Rp1-200 = " + formatRp(total + 1) + "-" + formatRp(total + 200) + ". Nominal persisnya muncul setelah kamu lanjutkan pembelian.";
     };
     const applyVoucher = async () => {
       const code = ((voucherEl && voucherEl.value) || "").trim().toUpperCase();
@@ -2606,6 +2680,31 @@ function tiktokWarningHTML() {
       });
     }
     window.__arvApplyVoucher = applyVoucher;
+    // Kode Telur Misteri tersimpan (tombol Pakai Sekarang / voucher
+    // terakhir): isi otomatis kolom voucher; terapkan sendiri begitu
+    // kontak pembeli valid (validasi mystery butuh kontak).
+    let mysteryPrefill = "";
+    try {
+      mysteryPrefill = sessionStorage.getItem("arv-mystery-code") || "";
+      if (!mysteryPrefill) {
+        const saved = JSON.parse(localStorage.getItem("arv-mystery-voucher") || "null");
+        if (saved && saved.code && saved.expires_at && new Date(saved.expires_at).getTime() > Date.now()) {
+          mysteryPrefill = String(saved.code);
+        }
+      }
+    } catch (e) {}
+    if (mysteryPrefill && voucherEl) {
+      voucherEl.value = mysteryPrefill;
+      let autoTried = false;
+      const tryAutoApply = () => {
+        if (autoTried || appliedVoucher) return;
+        if (!validContact(contact ? contact.value : "")) return;
+        autoTried = true;
+        applyVoucher();
+      };
+      if (contact) contact.addEventListener("input", tryAutoApply);
+      tryAutoApply();
+    }
     if (cont) cont.addEventListener("click", () => { startArvBuy(); });
     const cancel = document.querySelector("#btn-cancel-pay");
     if (cancel) cancel.addEventListener("click", () => {
@@ -2642,6 +2741,7 @@ function tiktokWarningHTML() {
       const ok = typeof window.__arvApplyVoucher === "function" ? await window.__arvApplyVoucher() : false;
       if (!ok) return;
     }
+    try { sessionStorage.setItem("arv-buyer-name", buyerName); } catch (e) {}
     const cont = document.querySelector("#btn-continue-pay");
     if (cont) { cont.disabled = true; cont.textContent = "Membuat kode bayar…"; }
     let data = {};
@@ -2651,8 +2751,26 @@ function tiktokWarningHTML() {
         body: JSON.stringify({ product, buyer_name: buyerName, buyer_contact: contact, voucher_code: appliedVoucher ? appliedVoucher.code : undefined, is_test: ARV_TEST || undefined }),
       });
     } catch (e) {}
+    // Jalur GRATIS Telur Misteri 100%: server mengembalikan order paid
+    // + download_token tanpa QR — langsung tampilkan download via poll.
+    if (data.paid && data.order_id && data.download_token) {
+      try {
+        const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+        orders[product] = data.order_id;
+        sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
+        sessionStorage.setItem("arv-paid-order", data.order_id);
+        sessionStorage.setItem("arv-paid-product", product);
+        sessionStorage.removeItem("arv-mystery-code");
+      } catch (e) {}
+      showNote("Voucher 100% terpakai — skill ini GRATIS buat kamu! 🎉 Menyiapkan link download…");
+      poll(data.order_id, product, true, apiArv);
+      return;
+    }
     if (!data.order_id || !data.qris_payload || !data.amount) {
-      if (/voucher/.test(String(data.error || ""))) {
+      if (String(data.error || "").indexOf("mystery_") === 0) {
+        appliedVoucher = null;
+        showPayMethodStep(voucherErrorText(String(data.error)));
+      } else if (/voucher/.test(String(data.error || ""))) {
         appliedVoucher = null;
         showPayMethodStep("Kode voucher tidak ditemukan atau sudah tidak aktif, jadi order belum dibuat. Hapus kodenya atau pakai kode lain, lalu lanjutkan lagi ya.");
       } else if (data.error === "rate_limited") {

@@ -1,0 +1,11 @@
+{
+ "frame_w": 232,
+ "frame_h": 294,
+ "cols": 12,
+ "rows": 16,
+ "frames": 182,
+ "fps": 60,
+ "loop_dur_s": 3.033,
+ "src_frames_30fps": 91,
+ "method": "farneback-midpoint"
+}
