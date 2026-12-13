@@ -1126,7 +1126,7 @@ body.detail-mode .visitor-bar, body.admin-mode .visitor-bar { display: none; }
 .voucher-total-row { border-top: 2px dashed rgba(0,0,0,.35); margin-top: 4px; padding-top: 8px; font-size: 16px; }
 .voucher-disc-row[hidden], .voucher-total-row[hidden] { display: none; }
 
-/* ===== Bundle "Spesial Minggu" flash sale (APPEND, bos 13 Des 2026) =====
+/* ===== Bundle "Flash Sale" flash sale (APPEND, bos 13 Des 2026) =====
    Kolase 3 poster asli di kartu slider + 3 kartu bergambar bertumpuk
    di detail + 3 tombol download sesudah lunas. Aturan bundle 12.12 di
    atas tetap dipakai untuk burst/timer/stok/tombol per keadaan. */
