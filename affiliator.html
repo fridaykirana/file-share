@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard Affiliator — ARV Supply</title>
+<link rel="icon" href="/favicon.png">
+<style>
+@font-face{font-family:"Bangers";src:url("/assets/comic/fonts/Bangers-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Comic Neue";src:url("/assets/comic/fonts/ComicNeue-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Comic Neue";src:url("/assets/comic/fonts/ComicNeue-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0C1836;--navy2:#12234d;--gold:#FFC81A;--gold2:#EBC34B;--ink:#0D0D0D;--paper:#FAFAFA;--cream:#E7E4C6;--muted:#9fb0d8;--green:#35c759;--red:#ff6b5e;--card:#13264f;--line:#27407c}
+body{font-family:"Comic Neue","Comic Sans MS",system-ui,sans-serif;background:var(--navy);color:var(--paper);min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:18px 14px 48px}
+.logo{display:block;width:190px;max-width:60vw;margin:10px auto 6px}
+h1{font-family:"Bangers","Comic Neue",cursive;font-weight:400;letter-spacing:.04em;text-align:center;font-size:30px;color:var(--gold)}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin:4px 0 18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:#0a1730;color:var(--paper);font-size:16px;font-family:inherit}
+input:focus{outline:none;border-color:var(--gold)}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;background:var(--gold);color:var(--ink);font-family:"Bangers",cursive;font-size:20px;letter-spacing:.05em;cursor:pointer;margin-top:16px;box-shadow:0 4px 0 #a97e00}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a97e00}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.btn-ghost{background:transparent;color:var(--paper);border:2px solid var(--line);box-shadow:none;font-size:16px;padding:10px}
+.err{background:#3d1420;border:2px solid var(--red);color:#ffd9d4;border-radius:12px;padding:11px 13px;margin-top:14px;font-size:14px;display:none}
+.note{color:var(--muted);font-size:13px;text-align:center;margin-top:14px;line-height:1.5}
+.hidden{display:none!important}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 2px}
+.topbar .logo{width:120px;margin:0}
+.hello{font-size:15px;color:var(--muted)}
+.hello b{color:var(--paper);font-size:18px}
+.chip{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;border-radius:999px;padding:2px 10px;font-size:13px;margin-left:6px;vertical-align:2px}
+.modepantau{display:inline-block;border:1.5px solid var(--line);color:var(--muted);border-radius:999px;padding:2px 10px;font-size:12px;margin-top:6px}
+.refresh-row{display:flex;align-items:center;gap:10px;margin:12px 0 2px}
+.btn-refresh{flex:0 0 auto;width:auto;margin:0;padding:10px 18px;font-size:17px}
+.stamp{color:var(--muted);font-size:12.5px}
+.spin{display:inline-block;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.lvl-head{display:flex;align-items:center;gap:14px}
+.medal{flex:0 0 64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,var(--gold) 60%,#c99300);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:"Bangers",cursive;font-size:26px;color:var(--ink)}
+.lvl-title{font-family:"Bangers",cursive;font-size:24px;color:var(--gold);letter-spacing:.03em}
+.lvl-sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+.bar{height:16px;background:#0a1730;border:2px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ffb400,var(--gold));border-radius:999px;transition:width .5s}
+.progress-txt{font-size:14px}
+.progress-txt b{color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:13px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.stat .k{color:var(--muted);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-family:"Bangers",cursive;font-size:25px;color:var(--paper);margin-top:3px;letter-spacing:.02em}
+.stat .v.gold{color:var(--gold)}
+.stat .s{color:var(--muted);font-size:12.5px;margin-top:2px}
+h2{font-family:"Bangers",cursive;font-weight:400;font-size:21px;color:var(--gold);letter-spacing:.04em;margin-bottom:8px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:8px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.col .n{font-size:12px;font-weight:700;color:var(--gold)}
+.col .b{width:100%;max-width:34px;background:linear-gradient(180deg,var(--gold),#c99300);border:2px solid var(--ink);border-radius:7px 7px 3px 3px;min-height:5px}
+.col .d{font-size:11px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1.5px dashed var(--line);font-size:14.5px}
+.row:last-child{border-bottom:none}
+.row .l small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.row .r{text-align:right;font-weight:700;white-space:nowrap}
+.row .r small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.badge.self{background:#3a2c00;color:var(--gold2);border:1px solid var(--gold2)}
+.badge.ok{background:#0f2f1a;color:var(--green);border:1px solid var(--green)}
+.badge.wait{background:#3a2c00;color:var(--gold2);border:1px solid var(--gold2)}
+.empty{color:var(--muted);font-size:14px;padding:8px 0;line-height:1.55}
+.ladder .row{align-items:center}
+.ladder .cur{background:rgba(255,200,26,.09);border-radius:10px;padding-left:8px;padding-right:8px}
+.lvl-n{font-family:"Bangers",cursive;color:var(--gold);font-size:17px}
+.caption-box{background:#0a1730;border:2px dashed var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--gold);color:var(--ink);font-weight:700;padding:11px 18px;border-radius:999px;border:2px solid var(--ink);transition:transform .25s;z-index:50;font-size:14.5px;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;line-height:1.6}
+@media (min-width:720px){.wrap{max-width:640px}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <section id="view-login">
+    <img class="logo" src="/arv-v2-stacked.png" alt="ARV Supply">
+    <h1>Dashboard Affiliator</h1>
+    <p class="sub">Pantau penjualan &amp; penghasilan kodemu di sini.</p>
+    <div class="card">
+      <label for="in-email">Email affiliator</label>
+      <input id="in-email" type="email" autocomplete="email" inputmode="email" placeholder="email@contoh.id">
+      <label for="in-code">Kode referral kamu</label>
+      <input id="in-code" type="text" autocomplete="off" autocapitalize="characters" placeholder="MIS. CHRIS20">
+      <button class="btn" id="btn-login" type="button">MASUK</button>
+      <div class="err" id="login-err"></div>
+    </div>
+    <p class="note">Masuk hanya bisa dengan pasangan email + kode milikmu sendiri.<br>Dashboard ini hanya untuk memantau — tidak ada yang bisa diubah dari sini.</p>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="view-dash" class="hidden">
+    <div class="topbar">
+      <img class="logo" src="/arv-v2-stacked.png" alt="ARV Supply">
+      <button class="btn btn-ghost" id="btn-logout" type="button" style="width:auto;margin:0;padding:8px 16px">Keluar</button>
+    </div>
+    <p class="hello">Halo, <b id="d-name">—</b><span class="chip" id="d-code">—</span></p>
+    <span class="modepantau">Mode pantau — data diperbarui otomatis oleh toko</span>
+
+    <div class="refresh-row">
+      <button class="btn btn-refresh" id="btn-refresh" type="button">↻ Refresh</button>
+      <span class="stamp" id="d-stamp">Terakhir diperbarui: —</span>
+    </div>
+
+    <div class="card">
+      <div class="lvl-head">
+        <div class="medal" id="d-medal">0</div>
+        <div>
+          <div class="lvl-title" id="d-lvl-title">Level 0 · Baru Mulai</div>
+          <div class="lvl-sub" id="d-lvl-sub">Komisi kamu sekarang 25%</div>
+        </div>
+      </div>
+      <div class="bar"><i id="d-bar" style="width:0%"></i></div>
+      <p class="progress-txt" id="d-progress">—</p>
+    </div>
+
+    <div class="grid">
+      <div class="stat"><div class="k">Total Penjualan</div><div class="v" id="d-sales">0</div><div class="s" id="d-sales-amt">Rp0</div></div>
+      <div class="stat"><div class="k">Total Penghasilan</div><div class="v gold" id="d-earn">Rp0</div><div class="s" id="d-earn-sub">komisi + bonus level</div></div>
+      <div class="stat"><div class="k">Belum Dibayar</div><div class="v" id="d-unpaid">Rp0</div><div class="s">dibayar tiap Senin</div></div>
+      <div class="stat"><div class="k">Sudah Dibayar</div><div class="v" id="d-paid">Rp0</div><div class="s" id="d-bonus-sub">bonus level didapat Rp0</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Penjualan 7 Hari Terakhir</h2>
+      <div class="chart" id="d-chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Skill Gratis Bahan Promo</h2>
+      <p class="progress-txt" id="d-freeskill">—</p>
+      <div class="bar"><i id="d-fs-bar" style="width:0%"></i></div>
+      <p class="note" style="text-align:left;margin-top:6px">Tiap 3 penjualan lunas pakai kodemu, kamu dapat 1 skill gratis buat bahan promo berikutnya.</p>
+    </div>
+
+    <div class="card">
+      <h2>Riwayat Penjualan</h2>
+      <div id="d-history"></div>
+    </div>
+
+    <div class="card">
+      <h2>Pembayaran Komisi</h2>
+      <div id="d-payouts"></div>
+      <p class="note" style="text-align:left;margin-top:8px">Komisi + bonus level dibayar bersama setiap Senin untuk penjualan minggu sebelumnya.</p>
+    </div>
+
+    <div class="card">
+      <h2>Kode &amp; Caption Promo</h2>
+      <div class="btn-row">
+        <button class="btn" id="btn-copy-code" type="button" style="margin-top:0">SALIN KODE</button>
+      </div>
+      <div class="caption-box" id="d-caption" style="margin-top:12px"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="btn-copy-caption" type="button">Salin Caption</button>
+      </div>
+    </div>
+
+    <div class="card ladder">
+      <h2>Tangga Level</h2>
+      <div id="d-ladder"></div>
+      <p class="note" style="text-align:left;margin-top:8px">Level dihitung dari total penjualan lunas pakai kodemu dan tidak pernah turun. Bonus level dibayar sekali bersama pembayaran komisi mingguan. Persen komisi baru berlaku untuk penjualan sesudah level tercapai.</p>
+    </div>
+
+    <p class="footer">ARV Supply · Dashboard Affiliator<br>Data hanya milik kodemu — data pembeli tidak ditampilkan di sini.</p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
+const TOKEN_KEY = "arv_aff_token";
+const $ = (id) => document.getElementById(id);
+const rp = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+let dash = null;
+
+async function rpc(fn, body) {
+  const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error("rpc " + res.status);
+  return data;
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+function showLogin(msg) {
+  $("view-dash").classList.add("hidden");
+  $("view-login").classList.remove("hidden");
+  const e = $("login-err");
+  if (msg) { e.textContent = msg; e.style.display = "block"; } else e.style.display = "none";
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) +
+    " · " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":") + " WIB";
+}
+function dayLabel(isoDate) {
+  const d = new Date(isoDate + "T00:00:00+07:00");
+  return d.toLocaleDateString("id-ID", { weekday: "short", timeZone: "Asia/Jakarta" });
+}
+
+function render(d) {
+  dash = d;
+  $("d-name").textContent = d.affiliate.name;
+  $("d-code").textContent = d.affiliate.code;
+  const L = d.level, T = d.totals;
+  $("d-medal").textContent = L.current;
+  $("d-lvl-title").textContent = "Level " + L.current + " · " + L.name;
+  $("d-lvl-sub").textContent = "Komisi kamu sekarang " + L.current_rate + "% · diskon pembeli " + d.affiliate.discount_percent + "%";
+  $("d-bar").style.width = L.progress_percent + "%";
+  $("d-progress").innerHTML = L.next_level === null
+    ? "Kamu sudah di <b>level tertinggi</b>. Mantap!"
+    : "Kurang <b>" + L.sales_to_next + " penjualan</b> lagi menuju <b>Level " + L.next_level + " " + L.next_name +
+      "</b> (bonus " + rp(L.next_bonus) + (L.next_rate > L.current_rate ? " + komisi naik ke " + L.next_rate + "%" : ", komisi tetap " + L.next_rate + "%") + ")";
+  $("d-sales").textContent = T.total_sales_count;
+  $("d-sales-amt").textContent = rp(T.total_sales_amount) + " omzet";
+  $("d-earn").textContent = rp(T.total_earnings);
+  $("d-earn-sub").textContent = "komisi " + rp(T.total_commission) + " + bonus " + rp(T.bonus_earned);
+  $("d-unpaid").textContent = rp(T.unpaid);
+  $("d-paid").textContent = rp(T.paid_total);
+  $("d-bonus-sub").textContent = "bonus level didapat " + rp(T.bonus_earned);
+  // chart
+  const max = Math.max(1, ...d.chart7.map((c) => c.sales));
+  $("d-chart").innerHTML = d.chart7.map((c) =>
+    '<div class="col"><div class="n">' + c.sales + '</div><div class="b" style="height:' +
+    Math.max(5, Math.round(78 * c.sales / max)) + 'px"></div><div class="d">' + dayLabel(c.date) + "</div></div>").join("");
+  // free skill
+  const F = d.free_skill;
+  $("d-freeskill").innerHTML = F.earned > 0
+    ? "Sudah dapat <b>" + F.earned + " skill gratis</b>. Progres berikutnya: <b>" + F.progress + " dari " + F.per + "</b> penjualan."
+    : "Progres skill gratis pertamamu: <b>" + F.progress + " dari " + F.per + "</b> penjualan — kurang " + F.to_next + " lagi.";
+  $("d-fs-bar").style.width = Math.round(100 * F.progress / F.per) + "%";
+  // history
+  $("d-history").innerHTML = d.history.length ? d.history.map((h) =>
+    '<div class="row"><div class="l">' + h.product +
+    (h.is_self_purchase ? '<span class="badge self">pembelian sendiri</span>' : "") +
+    "<small>" + fmtDate(h.created_at) + " · harga " + rp(h.discounted_amount) + "</small></div>" +
+    '<div class="r">+' + rp(h.commission_amount) + "<small>komisi " + h.commission_percent + "% · Lunas</small></div></div>").join("")
+    : '<p class="empty">Belum ada penjualan pakai kodemu. Bagikan kodemu di konten pertamamu — penjualan pertama langsung menaikkanmu ke Level 1.</p>';
+  // payouts
+  let payHtml = "";
+  if (T.unpaid > 0) payHtml += '<div class="row"><div class="l">Menunggu pembayaran<small>dijadwalkan Senin berikutnya</small></div><div class="r">' + rp(T.unpaid) + '<span class="badge wait">Menunggu</span></div></div>';
+  payHtml += d.payouts.map((p) =>
+    '<div class="row"><div class="l">' + new Date(p.paid_date + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }) +
+    '</div><div class="r">' + rp(p.amount) + '<span class="badge ok">Terkirim</span></div></div>').join("");
+  $("d-payouts").innerHTML = payHtml || '<p class="empty">Belum ada pembayaran. Komisi pertamamu akan muncul di sini sesudah penjualan pertama lunas.</p>';
+  // caption
+  $("d-caption").textContent =
+    "Bikin video lirik sekarang tinggal sekali perintah di Gemini! 🎬\n" +
+    "Pakai kode " + d.affiliate.code + " buat diskon " + d.affiliate.discount_percent + "% di ARV Supply.\n" +
+    "Cek skill-nya di arvsupply.vercel.app ✨ #ARVSupply #VideoLirik";
+  // ladder
+  $("d-ladder").innerHTML = d.ladder.map((l) =>
+    '<div class="row' + (l.level === L.current ? " cur" : "") + '"><div class="l"><span class="lvl-n">Level ' + l.level + " · " + l.name + "</span>" +
+    "<small>" + (l.level === 0 ? "mulai dari sini" : l.threshold + " penjualan lunas") + "</small></div>" +
+    '<div class="r">' + (l.bonus ? rp(l.bonus) : "—") + "<small>komisi " + l.rate + "%</small></div></div>").join("");
+  $("d-stamp").textContent = "Terakhir diperbarui: " +
+    new Date(d.generated_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" }).replaceAll(".", ":") + " WIB";
+}
+
+async function loadDashboard(spin) {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (!token) { showLogin(); return; }
+  const btn = $("btn-refresh");
+  if (spin) { btn.disabled = true; btn.innerHTML = '<span class="spin">↻</span> Refresh'; }
+  try {
+    const d = await rpc("affiliate_dashboard", { p_token: token });
+    if (!d || d.ok !== true) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      showLogin("Sesimu sudah berakhir. Masuk lagi ya.");
+      return;
+    }
+    $("view-login").classList.add("hidden");
+    $("view-dash").classList.remove("hidden");
+    render(d);
+    if (spin) toast("Data diperbarui ✓");
+  } catch (e) {
+    if (spin) toast("Gagal memuat data — cek koneksimu lalu Refresh lagi.");
+    else showLogin("Gagal memuat data. Coba lagi ya.");
+  } finally {
+    btn.disabled = false; btn.innerHTML = "↻ Refresh";
+  }
+}
+
+$("btn-login").addEventListener("click", async () => {
+  const email = $("in-email").value.trim();
+  const code = $("in-code").value.trim().toUpperCase();
+  const btn = $("btn-login");
+  btn.disabled = true; btn.textContent = "MEMERIKSA…";
+  $("login-err").style.display = "none";
+  try {
+    const r = await rpc("affiliate_login", { p_email: email, p_code: code });
+    if (r && r.ok === true) {
+      sessionStorage.setItem(TOKEN_KEY, r.token);
+      await loadDashboard(false);
+    } else {
+      showLogin((r && r.error) || "Email atau kode tidak cocok. Periksa lagi ya.");
+    }
+  } catch (e) {
+    showLogin("Gagal terhubung. Cek koneksimu lalu coba lagi.");
+  } finally {
+    btn.disabled = false; btn.textContent = "MASUK";
+  }
+});
+$("in-code").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btn-login").click(); });
+$("in-email").addEventListener("keydown", (e) => { if (e.key === "Enter") $("in-code").focus(); });
+$("btn-refresh").addEventListener("click", () => loadDashboard(true));
+$("btn-logout").addEventListener("click", async () => {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  try { if (token) await rpc("affiliate_logout", { p_token: token }); } catch (e) {}
+  showLogin();
+  toast("Sudah keluar. Sampai jumpa!");
+});
+async function copyText(txt, msg) {
+  try { await navigator.clipboard.writeText(txt); toast(msg); }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove(); toast(msg);
+  }
+}
+$("btn-copy-code").addEventListener("click", () => { if (dash) copyText(dash.affiliate.code, "Kode " + dash.affiliate.code + " tersalin ✓"); });
+$("btn-copy-caption").addEventListener("click", () => copyText($("d-caption").textContent, "Caption tersalin ✓"));
+
+loadDashboard(false);
+</script>
+</body>
+</html>
