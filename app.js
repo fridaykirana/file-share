@@ -3006,7 +3006,7 @@ function tiktokWarningHTML() {
    id spesial-minggu; nilai awal di bawah hanya fallback aman bila
    baris belum terbaca. Baris DB visible=false supaya bundle tidak
    masuk katalog/featured lama; kartu slider ini satu-satunya
-   etalasenya. Stok 50 dari endpoint bundle-stock (respons
+   etalasenya. Stok 20 dari endpoint bundle-stock (respons
    {remaining, limit, open, next_open_at, window_close_at,
    promo_end_at}); jendela dihitung dari waktu WIB (UTC+7) di klien
    dan diselaraskan info server bila ada. Sesudah lunas,
@@ -3057,7 +3057,7 @@ function tiktokWarningHTML() {
   var WINDOW_CLOSE_H = 22;
   var PROMO_START = Date.UTC(2026, 11, 13, 12, 0, 0); // jendela pertama: 13 Des 2026 19:00 WIB
   var PROMO_END = Date.UTC(2026, 11, 14, 17, 0, 0);
-  var STOCK_LIMIT = 50;
+  var STOCK_LIMIT = 20;
   var BUNDLE = {
     id: "spesial-minggu",
     title: "Bundle Flash Sale",
@@ -3263,7 +3263,7 @@ function tiktokWarningHTML() {
   }
 
   // Stok + info jendela server; kalau endpoint belum ada (wajar saat
-  // preview), fallback stok 50 dan jendela hitungan WIB klien.
+  // preview), fallback stok 20 dan jendela hitungan WIB klien.
   function fetchStock() {
     var url = SUPABASE_URL + "/functions/v1/bundle-stock";
     fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } })
@@ -3289,7 +3289,7 @@ function tiktokWarningHTML() {
         state = null;
         tick();
       })
-      .catch(function () { /* fallback: stok 50 + jendela WIB klien */ });
+      .catch(function () { /* fallback: stok 20 + jendela WIB klien */ });
   }
   // Konfigurasi resmi dari baris DB (visible=false; dibaca langsung by id).
   // Fallback di atas tetap dipakai bila query gagal, jadi lock tidak
