@@ -3040,7 +3040,7 @@ function tiktokWarningHTML() {
 })();
 
 /* =====================================================================
-   Bundle "Flash Sale" — flash sale 19:00–22:00 WIB tiap hari,
+   Bundle "Flash Sale" — flash sale 18:00–22:00 WIB tiap hari,
    promo berakhir Senin 14 Des 2026 23:59 WIB (bos 13 Des 2026).
    Menggantikan bundle "Spesial 12.12" di slide 1 slider; slide 2
    #featured tidak berubah. Konfigurasi dibaca dari baris DB product
@@ -3092,11 +3092,11 @@ function tiktokWarningHTML() {
   var detailFromHome = false;
   if (!card || !buyBtn) return;
 
-  // Jendela flash sale harian 19:00–22:00 WIB; promo berakhir
+  // Jendela flash sale harian 18:00–22:00 WIB; promo berakhir
   // Senin 14 Des 2026 23:59 WIB (= 15 Des 00:00 WIB eksklusif).
-  var WINDOW_OPEN_H = 19;
+  var WINDOW_OPEN_H = 18;
   var WINDOW_CLOSE_H = 22;
-  var PROMO_START = Date.UTC(2026, 11, 13, 12, 0, 0); // jendela pertama: 13 Des 2026 19:00 WIB
+  var PROMO_START = Date.UTC(2026, 11, 13, 11, 0, 0); // jendela pertama: 13 Des 2026 18:00 WIB (bos 14 Des: buka 18:00)
   var PROMO_END = Date.UTC(2026, 11, 14, 17, 0, 0);
   var STOCK_LIMIT = 50;
   var BUNDLE = {
@@ -3136,7 +3136,7 @@ function tiktokWarningHTML() {
     return Date.UTC(p.y, p.mo, p.da + dayOffset, hour - 7, 0, 0);
   }
   function localWindow(now) {
-    // Sebelum jendela pertama (13 Des 19:00 WIB) promo belum mulai:
+    // Sebelum jendela pertama (13 Des 18:00 WIB) promo belum mulai:
     // terkunci menuju pembukaan pertama, bukan jendela harian biasa.
     if (now < PROMO_START) {
       return { open: false, nextOpen: PROMO_START, close: PROMO_START + (WINDOW_CLOSE_H - WINDOW_OPEN_H) * 3600 * 1000 };
@@ -3194,7 +3194,7 @@ function tiktokWarningHTML() {
     burst.textContent = soldout ? "STOK HABIS!"
       : (ended ? "PROMO BERAKHIR" : (isOpen ? "FLASH SALE" : "TERKUNCI"));
     timerLabel.textContent = ended ? "Promo berakhir"
-      : (soldout ? "Stok habis" : (isOpen ? "Flash sale tutup dalam" : "Dibuka lagi jam 19:00"));
+      : (soldout ? "Stok habis" : (isOpen ? "Flash sale tutup dalam" : "Dibuka lagi jam 18:00"));
     // Tombol kartu hanya aktif saat jendela terbuka (mockup flash
     // sale); di luar jendela tombol terkunci, tapi kolase/nama tetap
     // bisa diklik masuk detail untuk melihat isi bundle.
@@ -3205,7 +3205,7 @@ function tiktokWarningHTML() {
     if (buyLock) buyLock.style.display = next === "locked" ? "" : "none";
     if (buyLabel) buyLabel.textContent = soldout ? "HABIS"
       : (ended ? "Promo Berakhir"
-      : (isOpen ? "Beli Bundle — Rp" + BUNDLE.price.toLocaleString("id-ID") : "Dibuka Lagi Jam 19:00"));
+      : (isOpen ? "Beli Bundle — Rp" + BUNDLE.price.toLocaleString("id-ID") : "Dibuka Lagi Jam 18:00"));
     syncDetailState();
   }
 
@@ -3235,7 +3235,7 @@ function tiktokWarningHTML() {
     if (detailBurst) detailBurst.textContent = soldout ? "STOK HABIS!"
       : (ended ? "PROMO BERAKHIR" : (isOpen ? "FLASH SALE" : "TERKUNCI"));
     if (detailTimerLabel) detailTimerLabel.textContent = ended ? "Promo berakhir"
-      : (soldout ? "Stok habis" : (isOpen ? "Flash sale tutup dalam" : "Dibuka lagi jam 19:00"));
+      : (soldout ? "Stok habis" : (isOpen ? "Flash sale tutup dalam" : "Dibuka lagi jam 18:00"));
     // Keadaan berubah jadi tidak-terbuka saat formulir checkout masih
     // terbuka (belum ada QR): tutup formulirnya, jangan biarkan lanjut.
     if (!isOpen && detailNote && !detailNote.classList.contains("hidden") &&
@@ -3249,7 +3249,7 @@ function tiktokWarningHTML() {
     detailBtn.classList.toggle("bundle-detail-buy", true);
     detailBtn.classList.toggle("is-soldout", soldout);
     if (state === "locked") {
-      detailBtn.innerHTML = '<svg class="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span>Dibuka Lagi Jam 19:00</span>';
+      detailBtn.innerHTML = '<svg class="bundle-buy-lock" width="17" height="17" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30 V22 a12 12 0 0 1 24 0 V30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="13" y="29" width="38" height="27" rx="6" fill="currentColor"/></svg><span>Dibuka Lagi Jam 18:00</span>';
     } else if (soldout) {
       detailBtn.textContent = "HABIS";
     } else if (ended) {
@@ -3349,7 +3349,7 @@ function tiktokWarningHTML() {
         if (Array.isArray(row.points) && row.points.length) BUNDLE.points = row.points;
         if (Number.isInteger(row.price) && row.price > 0) BUNDLE.price = row.price;
         if (Number.isInteger(row.strike_price) && row.strike_price > 0) BUNDLE.strike = row.strike_price;
-        // Jendela harian 19:00–22:00 WIB tetap dari hitungan klien +
+        // Jendela harian 18:00–22:00 WIB tetap dari hitungan klien +
         // bundle-stock; available_until baris DB hanya menyelaraskan
         // akhir promo bila ada. available_from tidak dipakai (bukan
         // lagi jendela sekali buka seperti 12.12).
@@ -3439,7 +3439,7 @@ function tiktokWarningHTML() {
       // bergambar bertumpuk (#bundle-detail-skills).
       preview: "",
       name: BUNDLE.title,
-      meta: "FLASH SALE • 3 skill • Buka 19:00–22:00 WIB • Promo s.d. Senin 14 Des 23:59 WIB",
+      meta: "FLASH SALE • 3 skill • Buka 18:00–22:00 WIB • Promo s.d. Senin 14 Des 23:59 WIB",
       desc: BUNDLE.description || "3 skill video lirik sekaligus dalam satu paket. Sekali bayar, dapat 3 file skill terpisah — tanpa zip gabungan.",
       points: BUNDLE.points,
       paid: true,
