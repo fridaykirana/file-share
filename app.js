@@ -1812,6 +1812,18 @@ function initCatalogUI() {
 // download tetap dicatat ke site_stats.
 // Bos 10 Des 16:47 WIB: pengunduh wajib isi nama + email dulu (form
 // showFreeForm) — buyer dikirim ke free-download dan disimpan sebagai lead.
+function arvDeviceId() {
+  // ID perangkat persisten untuk anti-spam download gratis (bos 14 Des
+  // 2026): stabil walau IP berganti; server hanya menyimpan hash-nya.
+  try {
+    let id = localStorage.getItem("arv-device-id");
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("d" + Date.now() + Math.random().toString(16).slice(2));
+      localStorage.setItem("arv-device-id", id);
+    }
+    return id;
+  } catch (e) { return ""; }
+}
 async function freeDownload(fileId, btn, buyer) {
   if (!fileId) return;
   const label = btn ? btn.textContent : "";
@@ -1820,9 +1832,38 @@ async function freeDownload(fileId, btn, buyer) {
     const res = await fetch(SUPABASE_URL + "/functions/v1/free-download", {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: fileId, buyer_name: buyer ? buyer.buyer_name : undefined, buyer_email: buyer ? buyer.buyer_email : undefined }),
+      body: JSON.stringify({ file_id: fileId, buyer_name: buyer ? buyer.buyer_name : undefined, buyer_email: buyer ? buyer.buyer_email : undefined, device_id: arvDeviceId() || undefined }),
     });
     const dl = await res.json().catch(() => ({}));
+    if (res.status === 409 && dl.error === "already_downloaded") {
+      // Anti-spam (bos 14 Des 2026): 1x download gratis per produk per
+      // orang. Arahkan halus ke katalog berbayar.
+      if (btn) btn.textContent = label;
+      const note = $("#paid-note");
+      if (note) {
+        note.classList.remove("hidden");
+        note.innerHTML = "Kamu sudah pernah mengambil skill gratis ini 🙏 Skill gratisnya cukup sekali ya — cek skill berbayar kami, banyak yang lagi promo.";
+      }
+      return;
+    }
+    if (dl.error === "disposable_email") {
+      if (btn) btn.textContent = label;
+      const note = $("#paid-note");
+      if (note) {
+        note.classList.remove("hidden");
+        note.innerHTML = "Email sekali-pakai tidak bisa dipakai ya 🙏 Pakai email aslimu biar file-nya aman terkirim.";
+      }
+      return;
+    }
+    if (res.status === 429 && dl.error === "rate_limited") {
+      if (btn) btn.textContent = label;
+      const note = $("#paid-note");
+      if (note) {
+        note.classList.remove("hidden");
+        note.innerHTML = "Terlalu banyak unduhan gratis dari jaringan ini 🙏 Coba lagi nanti ya.";
+      }
+      return;
+    }
     if (res.status === 409 && dl.error === "free_quota_exhausted") {
       // Slot gratis terakhir baru saja habis: segarkan kuota, detail
       // beralih ke checkout berbayar, dan beri tahu pembeli.
@@ -3006,7 +3047,7 @@ function tiktokWarningHTML() {
    id spesial-minggu; nilai awal di bawah hanya fallback aman bila
    baris belum terbaca. Baris DB visible=false supaya bundle tidak
    masuk katalog/featured lama; kartu slider ini satu-satunya
-   etalasenya. Stok 20 dari endpoint bundle-stock (respons
+   etalasenya. Stok 50 dari endpoint bundle-stock (respons
    {remaining, limit, open, next_open_at, window_close_at,
    promo_end_at}); jendela dihitung dari waktu WIB (UTC+7) di klien
    dan diselaraskan info server bila ada. Sesudah lunas,
@@ -3057,7 +3098,7 @@ function tiktokWarningHTML() {
   var WINDOW_CLOSE_H = 22;
   var PROMO_START = Date.UTC(2026, 11, 13, 12, 0, 0); // jendela pertama: 13 Des 2026 19:00 WIB
   var PROMO_END = Date.UTC(2026, 11, 14, 17, 0, 0);
-  var STOCK_LIMIT = 20;
+  var STOCK_LIMIT = 50;
   var BUNDLE = {
     id: "spesial-minggu",
     title: "Bundle Flash Sale",
@@ -3263,7 +3304,7 @@ function tiktokWarningHTML() {
   }
 
   // Stok + info jendela server; kalau endpoint belum ada (wajar saat
-  // preview), fallback stok 20 dan jendela hitungan WIB klien.
+  // preview), fallback stok 50 dan jendela hitungan WIB klien.
   function fetchStock() {
     var url = SUPABASE_URL + "/functions/v1/bundle-stock";
     fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } })
@@ -3289,7 +3330,7 @@ function tiktokWarningHTML() {
         state = null;
         tick();
       })
-      .catch(function () { /* fallback: stok 20 + jendela WIB klien */ });
+      .catch(function () { /* fallback: stok 50 + jendela WIB klien */ });
   }
   // Konfigurasi resmi dari baris DB (visible=false; dibaca langsung by id).
   // Fallback di atas tetap dipakai bila query gagal, jadi lock tidak
