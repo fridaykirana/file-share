@@ -3097,7 +3097,7 @@ function tiktokWarningHTML() {
   var WINDOW_OPEN_H = 18;
   var WINDOW_CLOSE_H = 22;
   var PROMO_START = Date.UTC(2026, 11, 13, 11, 0, 0); // jendela pertama: 13 Des 2026 18:00 WIB (bos 14 Des: buka 18:00)
-  var PROMO_END = Date.UTC(2026, 11, 14, 17, 0, 0);
+  var PROMO_END = Date.UTC(2027, 11, 31, 17, 0, 0); // harian (bos 14 Des 21:36 WIB): jalan tiap hari sampai stok 20 habis, lalu restok skill lain
   var STOCK_LIMIT = 50;
   var BUNDLE = {
     id: "spesial-minggu",
@@ -3439,7 +3439,7 @@ function tiktokWarningHTML() {
       // bergambar bertumpuk (#bundle-detail-skills).
       preview: "",
       name: BUNDLE.title,
-      meta: "FLASH SALE • 3 skill • Buka 18:00–22:00 WIB • Promo s.d. Senin 14 Des 23:59 WIB",
+      meta: "FLASH SALE • 3 skill • Buka tiap hari 18:00–22:00 WIB",
       desc: BUNDLE.description || "3 skill video lirik sekaligus dalam satu paket. Sekali bayar, dapat 3 file skill terpisah — tanpa zip gabungan.",
       points: BUNDLE.points,
       paid: true,
