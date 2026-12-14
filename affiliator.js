@@ -3,6 +3,7 @@ const SUPABASE_URL = "https://ekqkzxsamvstdxmxqrsf.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
 const TOKEN_KEY = "arv_aff_token";
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rp = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
 let dash = null;
 
@@ -23,6 +24,7 @@ function toast(msg) {
 function showLogin(msg) {
   $("view-dash").classList.add("hidden");
   $("view-login").classList.remove("hidden");
+  $("in-email").value = ""; $("in-code").value = ""; $("in-email").focus();
   const e = $("login-err");
   if (msg) { e.textContent = msg; e.style.display = "block"; } else e.style.display = "none";
 }
@@ -47,7 +49,7 @@ function render(d) {
   $("d-bar").style.width = L.progress_percent + "%";
   $("d-progress").innerHTML = L.next_level === null
     ? "Kamu sudah di <b>level tertinggi</b>. Mantap!"
-    : "Kurang <b>" + L.sales_to_next + " penjualan</b> lagi menuju <b>Level " + L.next_level + " " + L.next_name +
+    : "Kurang <b>" + L.sales_to_next + " penjualan</b> lagi menuju <b>Level " + L.next_level + " " + esc(L.next_name) +
       "</b> (bonus " + rp(L.next_bonus) + (L.next_rate > L.current_rate ? " + komisi naik ke " + L.next_rate + "%" : ", komisi tetap " + L.next_rate + "%") + ")";
   $("d-sales").textContent = T.total_sales_count;
   $("d-sales-amt").textContent = rp(T.total_sales_amount) + " omzet";
@@ -69,7 +71,7 @@ function render(d) {
   $("d-fs-bar").style.width = Math.round(100 * F.progress / F.per) + "%";
   // history
   $("d-history").innerHTML = d.history.length ? d.history.map((h) =>
-    '<div class="row"><div class="l">' + h.product +
+    '<div class="row"><div class="l">' + esc(h.product) +
     (h.is_self_purchase ? '<span class="badge self">pembelian sendiri</span>' : "") +
     "<small>" + fmtDate(h.created_at) + " · harga " + rp(h.discounted_amount) + "</small></div>" +
     '<div class="r">+' + rp(h.commission_amount) + "<small>komisi " + h.commission_percent + "% · Lunas</small></div></div>").join("")
@@ -88,7 +90,7 @@ function render(d) {
     "Cek skill-nya di arvsupply.vercel.app ✨ #ARVSupply #VideoLirik";
   // ladder
   $("d-ladder").innerHTML = d.ladder.map((l) =>
-    '<div class="row' + (l.level === L.current ? " cur" : "") + '"><div class="l"><span class="lvl-n">Level ' + l.level + " · " + l.name + "</span>" +
+    '<div class="row' + (l.level === L.current ? " cur" : "") + '"><div class="l"><span class="lvl-n">Level ' + l.level + " · " + esc(l.name) + "</span>" +
     "<small>" + (l.level === 0 ? "mulai dari sini" : l.threshold + " penjualan lunas") + "</small></div>" +
     '<div class="r">' + (l.bonus ? rp(l.bonus) : "—") + "<small>komisi " + l.rate + "%</small></div></div>").join("");
   $("d-stamp").textContent = "Terakhir diperbarui: " +
