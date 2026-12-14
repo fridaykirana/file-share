@@ -1356,19 +1356,12 @@
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
     } catch (err) {}
-    // Telur tampil SESUDAH Kartu Perayaan ditutup pembeli (perayaan dulu:
-    // bagikan video, baru telur). Bila panel perayaan tidak muncul,
-    // telur tampil sesudah jeda singkat; batas tunggu 60 detik.
-    var tries = 0;
-    var iv = setInterval(function () {
-      tries++;
-      var cs = document.querySelector(".celeb-scrim");
-      var celebOpen = cs && !cs.classList.contains("hidden");
-      if ((!celebOpen && tries > 15) || tries > 600) {
-        clearInterval(iv);
-        show(detail);
-      }
-    }, 100);
+    // Bos 14 Des 2026: sesudah download langsung Telur Misteri.
+    // Kartu Perayaan tidak lagi menjadi perantara, jadi tidak ada
+    // render video tambahan dan tidak ada layar yang harus ditutup
+    // sebelum pembeli bisa mengetuk telur. Jeda 250 ms hanya memberi
+    // browser kesempatan memulai unduhan file skill.
+    setTimeout(function () { show(detail); }, 250);
   });
 
   window.ARVMysteryEgg = {

@@ -2209,8 +2209,8 @@ function tiktokWarningHTML() {
             clearInterval(dlIv);
             const cd = document.querySelector("#dl-countdown");
             if (cd) cd.textContent = "✓ diunduh";
-            // Sinyal kartu perayaan (celebration.js) pada klik download
-            // pertama — sama seperti jalur gratis & bundle.
+            // Sinyal download pertama: Telur Misteri langsung tampil
+            // (bos 14 Des 2026), sama seperti jalur gratis & bundle.
             if (!dlCelebrated) {
               dlCelebrated = true;
               try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
