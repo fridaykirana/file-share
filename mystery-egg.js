@@ -667,7 +667,7 @@
     ctx.fillText(codeParts[0] + "-", 192, -18);
     ctx.fillText(codeParts[1] || "", 192, 12);
     ctx.font = "600 15px " + FONT_BODY;
-    ctx.fillText("7 hari", 192, 42);
+    ctx.fillText("24 jam", 192, 42);
     ctx.fillText("sekali pakai", 192, 64);
     ctx.restore();
   }
@@ -1231,7 +1231,7 @@
     scrim.querySelector("#egg-voucher-text").innerHTML =
       "Voucher diskon <b>" + v.discount_percent + "%</b> sekali pakai" +
       (v.discount_percent === 100 ? " — skill berikutnya <b>GRATIS</b>!" : " untuk pembelian berikutnya.") +
-      "<br>Kode: <b class=\"egg-code\">" + v.code + "</b> · berlaku 7 hari";
+      "<br>Kode: <b class=\"egg-code\">" + v.code + "</b> · berlaku 24 jam";
     // Upsell khusus telur gratis: ajak pakai voucher ke skill berbayar
     // + info telur berbayar acak hingga 100% (copy jujur: berkesempatan).
     var upsellEl2 = scrim.querySelector("#egg-upsell");
