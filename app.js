@@ -1064,7 +1064,7 @@ const SKILL_POINTS = {
 // Render spoiler Telur Misteri di halaman detail (bos 13 Des
 // 22:34-22:36 WIB, dipersingkat bos 14 Des 04:46 WIB): teks saja,
 // tanpa gambar, tanpa peluang; judul + daftar tier saja.
-// kind "paid": 4 tier. kind "free": hanya Common + keterangan jujur.
+// kind "paid": 4 tier. kind "free": Common/Rare/Epic + keterangan jujur.
 function renderEggSpoiler(kind) {
   const eggSpoiler = $("#egg-spoiler-detail");
   if (!eggSpoiler) return;
@@ -1081,8 +1081,10 @@ function renderEggSpoiler(kind) {
     : '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
       '<ul class="egg-spoiler-list">' +
         '<li><b>Common</b> — voucher diskon 10%</li>' +
+        '<li><b>Rare</b> — voucher diskon 25%</li>' +
+        '<li><b>Epic</b> — voucher diskon 50%</li>' +
       '</ul>' +
-      '<p class="egg-spoiler-note">Telur dari download gratis hanya berisi Common.</p>';
+      '<p class="egg-spoiler-note">Telur dari download gratis berisi Common, Rare, atau Epic.</p>';
   eggSpoiler.classList.remove("hidden");
 }
 
@@ -1131,7 +1133,7 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
   $("#dl-points").innerHTML = (points || []).map((p) => "<li>" + escapeHtml(p) + "</li>").join("");
   $("#dl-free").classList.toggle("hidden", !!paid);
   // Spoiler Telur Misteri: berbayar+bundle 4 tier; jalur gratis
-  // hanya Common. Produk kuota gratis yang sedang Rp0 ikut gratis.
+  // Common/Rare/Epic. Produk kuota gratis yang sedang Rp0 ikut gratis.
   const eggKindFinal = (paid && !(typeof FREE_QUOTA_ID !== "undefined" && currentDetailId === FREE_QUOTA_ID && fqPrice() === 0)) ? "paid" : (paid ? "free" : eggKind);
   renderEggSpoiler(eggKindFinal);
   $("#dl-paid").classList.toggle("hidden", !paid);
