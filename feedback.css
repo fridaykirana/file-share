@@ -82,26 +82,49 @@
 }
 .fb-invite .fb-invite-skip{background:none;border:0;color:#8a8878;font-weight:700;font-size:13px;cursor:pointer;margin-left:8px;font-family:inherit;min-height:42px}
 
-/* testimoni */
+/* testimoni — papercut (bos 15 Des 2026): kartu potongan kertas berlapis,
+   tepi robek, teks gelap terbaca di atas kertas krem. */
 .fb-testi-section{padding:8px 0 34px}
-.fb-testi-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.fb-testi-agg{color:#4c4c44;font-size:13px;font-weight:700}
-.fb-testi-agg .fb-st{color:#e8a400}
-.fb-testi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
-.fb-testi{
-  background:#fff;border:2px solid var(--ink,#0D0D0D);border-radius:16px;padding:16px;
-  box-shadow:3px 3px 0 var(--ink,#0D0D0D);
+.fb-testi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fb-testi-head h2{
+  background:#FFC61A;color:#141414;padding:4px 14px 6px;display:inline-block;
+  transform:rotate(-1.2deg);box-shadow:3px 3px 0 #7A1226;
+  clip-path:polygon(1% 6%,99% 0,100% 88%,97% 100%,2% 96%,0 12%);
 }
-.fb-stars{color:#e8a400;font-size:15px;letter-spacing:2px}
-.fb-stars .off{color:#ddd8bd}
-.fb-testi p{margin:9px 0 12px;font-size:14px;line-height:1.6}
+.fb-testi-agg{
+  background:#F6EFDA;color:#141414;font-size:13px;font-weight:800;
+  padding:7px 14px;transform:rotate(.8deg);box-shadow:2px 2px 0 #7A1226;
+  clip-path:polygon(2% 8%,98% 0,100% 90%,96% 100%,1% 94%,0 14%);
+}
+.fb-testi-agg .fb-st{color:#e8a400}
+.fb-testi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;margin-top:20px}
+.fb-testi{
+  position:relative;background:#FBF6E3;color:#141414;padding:20px 18px 16px;
+  clip-path:polygon(0 1.5%,3% 0,97% .8%,100% 3%,99.4% 96%,96% 100%,4% 99.2%,.6% 97%);
+  filter:drop-shadow(-4px 5px 0 #FFC61A) drop-shadow(5px 6px 0 #7A1226) drop-shadow(3px 4px 0 rgba(13,13,13,.5));
+}
+.fb-testi-0{transform:rotate(-.5deg)}
+.fb-testi-1{transform:rotate(.6deg)}
+.fb-testi-2{transform:rotate(-.3deg)}
+.fb-stars{color:#e8a400;font-size:17px;letter-spacing:3px;text-shadow:1px 1px 0 #141414}
+.fb-stars .off{color:#d8cf9f;text-shadow:none}
+.fb-testi .fb-quote{margin:10px 0 14px;font-size:15.5px;line-height:1.65;color:#141414;font-weight:600}
+.fb-testi-empty{
+  background:#FBF6E3;color:#4c4c44;font-size:14px;font-weight:700;padding:16px 18px;
+  clip-path:polygon(0 4%,98% 0,100% 92%,3% 100%,0 90%);
+}
 .fb-who{display:flex;align-items:center;gap:10px}
 .fb-ava{
-  width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;
-  background:var(--maroon,#7A1226);color:var(--cream,#E7E4C6);font-weight:800;font-size:13px;
-  border:2px solid var(--ink,#0D0D0D);
+  width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:#7A1226;color:#F6EFDA;font-weight:800;font-size:14px;
+  border:2px solid #141414;box-shadow:2px 2px 0 #141414;
 }
-.fb-who b{font-size:13px;display:block}
-.fb-who small{color:#8a8878;font-size:11.5px}
-.fb-verified{margin-left:auto;color:#1e7a34;font-size:11px;font-weight:800;white-space:nowrap}
+.fb-who-main{min-width:0}
+.fb-who b{font-size:13.5px;display:block;color:#141414}
+.fb-who small{color:#6d6a58;font-size:11.5px;font-weight:700}
+.fb-verified{
+  margin-left:auto;color:#F6EFDA;background:#1e7a34;font-size:12px;font-weight:800;
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;
+  border:2px solid #141414;
+}
 @media (prefers-reduced-motion:reduce){.fb-fab.fb-pulse,.fb-invite{animation:none}.fb-sheet{transition:none}}
