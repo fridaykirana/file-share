@@ -3,8 +3,9 @@
 // -> menetas meledak -> kucing joged per tier -> voucher tampil.
 // Telur berbayar: tier acak server 10/25/50/100 (30/45/20/5 — Rare di
 // atas Common, bos 15 Des 2026).
-// Telur GRATIS (bos 13 Des 2026 18:45 WIB): selalu Common 10% fix,
-// bukti klaim = token dari free-download; sesudah voucher keluar
+// Telur GRATIS (bos 13 Des 2026 18:45 WIB; tier diperluas bos 15 Des
+// 2026): Common/Rare/Epic 70/25/5 diacak server, bukti klaim = token
+  // dari free-download; sesudah voucher keluar
 // tampil ajakan upsell ke skill berbayar.
 // Kucing: 4 overlay joged asli dari bos (sprite WebP transparan + audio
 // asli tiap video kucing). Klaim live lewat fungsi mystery-claim (server
@@ -19,6 +20,13 @@
     { percent: 25, weight: 45 },
     { percent: 50, weight: 20 },
     { percent: 100, weight: 5 }
+  ];
+  // Telur gratis (bos 15 Des 2026): Common/Rare/Epic 70/25/5, tanpa
+  // Legendary. Server yang mengacak; daftar ini hanya untuk mock.
+  var FREE_TIERS = [
+    { percent: 10, weight: 70 },
+    { percent: 25, weight: 25 },
+    { percent: 50, weight: 5 }
   ];
   var RARITY = {
     10: { name: "Common", color: "#6B7280",
@@ -276,6 +284,16 @@
     }
     return 10;
   }
+  function rollFreeTier() {
+    var total = FREE_TIERS.reduce(function (a, t) { return a + t.weight; }, 0);
+    var r = Math.random() * total;
+    for (var j = 0; j < FREE_TIERS.length; j++) {
+      r -= FREE_TIERS[j].weight;
+      if (r < 0) return FREE_TIERS[j].percent;
+    }
+    return 10;
+  }
+
   function mockCode() {
     var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     var s = "";
@@ -288,7 +306,7 @@
       setTimeout(function () {
         resolve({
           code: mockCode(),
-          discount_percent: free ? 10 : rollTier(),
+          discount_percent: free ? rollFreeTier() : rollTier(),
           expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
           source_type: free ? "free" : "paid"
         });
@@ -296,7 +314,8 @@
     });
   }
   // Klaim live: POST mystery-claim. Berbayar {order_id, download_token}
-  // (server mengacak tier); gratis {claim_token} (server fix 10%).
+  // (server mengacak tier); gratis {claim_token} (server mengacak
+  // Common/Rare/Epic).
   // Mock hanya bila ?mock=1 (preview lokal).
   function claimEgg() {
     var d = state.detail || {};
@@ -842,7 +861,7 @@
       var title = state.taps === 0 ? "KETUK TELURNYA!" : state.taps === 1 ? "RETAK! KETUK LAGI!" : "SEDIKIT LAGI…";
       fitPx(ctx, title, 640, 54, FONT_DISPLAY);
       ctx.fillText(title, W / 2, 212);
-      var headSub = (state.detail && state.detail.kind === "free") ? "Telur gratis: voucher diskon 10%" : "Hadiah diskon hingga 100% — bisa gratis!";
+      var headSub = (state.detail && state.detail.kind === "free") ? "Telur gratis: voucher diskon hingga 50%" : "Hadiah diskon hingga 100% — bisa gratis!";
       fitPx(ctx, headSub, 640, 23, FONT_BODY, "700");
       ctx.fillStyle = "#DC2626";
       ctx.fillText(headSub, W / 2, 250);
@@ -1022,8 +1041,10 @@
       return '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
         '<ul class="egg-spoiler-list">' +
           '<li><b>Common</b> — voucher diskon 10%</li>' +
+          '<li><b>Rare</b> — voucher diskon 25%</li>' +
+          '<li><b>Epic</b> — voucher diskon 50%</li>' +
         '</ul>' +
-        '<p class="egg-spoiler-note">Telur dari download gratis hanya berisi Common.</p>';
+        '<p class="egg-spoiler-note">Telur dari download gratis berisi Common, Rare, atau Epic.</p>';
     }
     return '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
       '<ul class="egg-spoiler-list">' +
