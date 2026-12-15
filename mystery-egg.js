@@ -1,7 +1,8 @@
 // mystery-egg.js — Telur Misteri ARV Supply (preview).
 // Alur: download -> telur berdenyut -> ketuk 3x (retak 3 tahap)
 // -> menetas meledak -> kucing joged per tier -> voucher tampil.
-// Telur berbayar: tier acak server 10/25/50/100 (58/26/14/2).
+// Telur berbayar: tier acak server 10/25/50/100 (30/45/20/5 — Rare di
+// atas Common, bos 15 Des 2026).
 // Telur GRATIS (bos 13 Des 2026 18:45 WIB): selalu Common 10% fix,
 // bukti klaim = token dari free-download; sesudah voucher keluar
 // tampil ajakan upsell ke skill berbayar.
@@ -14,10 +15,10 @@
 
   var W = 720, H = 900, FPS = 60;
   var TIERS = [
-    { percent: 10, weight: 58 },
-    { percent: 25, weight: 26 },
-    { percent: 50, weight: 14 },
-    { percent: 100, weight: 2 }
+    { percent: 10, weight: 30 },
+    { percent: 25, weight: 45 },
+    { percent: 50, weight: 20 },
+    { percent: 100, weight: 5 }
   ];
   var RARITY = {
     10: { name: "Common", color: "#6B7280",
