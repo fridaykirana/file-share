@@ -2241,14 +2241,26 @@ function tiktokWarningHTML() {
         // sesaat (gangguan jaringan/server — muat ulang boleh dicoba).
         if (dl.error === "invalid_or_expired_link") {
           showNote("⏱ Link download sudah kadaluarsa dan TIDAK bisa dipakai lagi. Kalau belum sempat unduh, hubungi kami lewat TikTok @arvsupply.");
+          clearSavedOrder(product);
         } else {
           showNote("Pembayaran lunas, tapi link download gagal dibuat. Coba muat ulang halaman ini.");
         }
         resetBuyButton();
         return false;
       }
+      // Lunas tapi tanpa download_token: token hanya dibagikan 24 jam
+      // sesudah lunas (check-order). Pembeli yang kembali lewat dari itu
+      // harus diberi tahu jujur, bukan dibiarkan menunggu sampai
+      // pengecekan habis (bos 2026-12-15).
+      if (st.status === "paid" && !st.download_token) {
+        if (payIv) { clearInterval(payIv); payIv = null; }
+        showNote("✅ Pembayaranmu sudah lunas, tapi link download-nya sudah kadaluarsa (berlaku 24 jam). Hubungi kami lewat TikTok @arvsupply ya, nanti kami bantu kirim filenya.");
+        clearSavedOrder(product);
+        resetBuyButton();
+        return false;
+      }
       if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
-        clearArvQr(product);
+        clearSavedOrder(product);
         if (payIv) { clearInterval(payIv); payIv = null; }
         showRetryNote("Pembayaran " + st.status + ".");
         resetBuyButton();
@@ -2271,39 +2283,98 @@ function tiktokWarningHTML() {
   // halaman ini memantau lewat polling. Tidak buka tab baru. QR digambar
   // sendiri dari qris_payload pay-create (tidak ada qris_image_url /
   // checkout_url dari server — pay-create hanya mengembalikan payload).
-  // ---------- QRIS tahan refresh (perbaikan 2026-12-09) ----------
+  // ---------- QRIS tahan refresh + tahan browser ditutup ----------
   // Data QR (payload, nominal, expires_at) HANYA ada di respons
   // pay-create — check-order tidak mengembalikannya. Dulu yang disimpan
   // cuma order_id, jadi habis refresh poll() hanya bisa menunggu diam-diam:
-  // QR tidak pernah digambar lagi dan pembeli mengira QR-nya hilang.
-  // Sekarang data QR ikut disimpan per produk di sessionStorage, dan saat
-  // pulih QR digambar lagi dari data itu.
+  // QR tidak pernah digambar lagi dan pembeli mengira QR-nya hilang
+  // (perbaikan 2026-12-09: data QR ikut disimpan per produk).
+  // 2026-12-15 (laporan bos): penyimpanan pindah sessionStorage →
+  // localStorage. sessionStorage mati saat browser ditutup / aplikasi
+  // dibunuh, jadi pembeli yang keluar untuk bayar lalu browsernya
+  // tertutup kehilangan status pembayaran dan disuruh beli dari awal.
+  // localStorage bertahan; backend memang mendukung pemulihan 24 jam
+  // (check-order tetap memberi download_token selama 24 jam sesudah
+  // lunas). Entri dibersihkan sesudah 48 jam supaya order lama tidak
+  // menghantui. sessionStorage lama tetap dibaca sekali sebagai migrasi
+  // untuk order yang sedang berjalan saat pembaruan ini naik.
+  const ORDER_KEEP_MS = 48 * 60 * 60 * 1000;
+  function storeGet(key) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null) return v;
+    } catch (e) {}
+    try { return sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storeSet(key, value) {
+    try { localStorage.setItem(key, value); return; } catch (e) {}
+    try { sessionStorage.setItem(key, value); } catch (e) {}
+  }
+  function storeRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+    try { sessionStorage.removeItem(key); } catch (e) {}
+  }
   function saveArvQr(product, data) {
     try {
-      const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
+      const map = JSON.parse(storeGet("arv-paid-qr") || "{}");
       map[product] = {
         order_id: data.order_id,
         amount: data.amount,
         base_amount: data.base_amount,
         qris_payload: data.qris_payload,
         expires_at: data.expires_at,
+        title: productName(),
+        saved_at: Date.now(),
       };
-      sessionStorage.setItem("arv-paid-qr", JSON.stringify(map));
+      storeSet("arv-paid-qr", JSON.stringify(map));
     } catch (e) {}
   }
   function loadArvQr(product) {
     try {
-      const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
-      return (map && map[product]) || null;
+      const map = JSON.parse(storeGet("arv-paid-qr") || "{}");
+      const entry = (map && map[product]) || null;
+      if (entry && entry.saved_at && Date.now() - entry.saved_at > ORDER_KEEP_MS) {
+        clearSavedOrder(product);
+        return null;
+      }
+      return entry;
     } catch (e) { return null; }
   }
   function clearArvQr(product) {
     try {
-      const map = JSON.parse(sessionStorage.getItem("arv-paid-qr") || "{}");
+      const map = JSON.parse(storeGet("arv-paid-qr") || "{}");
       if (map && map[product]) {
         delete map[product];
-        sessionStorage.setItem("arv-paid-qr", JSON.stringify(map));
+        storeSet("arv-paid-qr", JSON.stringify(map));
       }
+    } catch (e) {}
+  }
+  // Hapus semua jejak order produk ini (map order + QR + kunci tunggal
+  // lama). Dipakai saat order berakhir (kadaluarsa/gagal/link habis)
+  // supaya kunjungan berikutnya tidak memeriksa order mati lagi.
+  function clearSavedOrder(product) {
+    clearArvQr(product);
+    try {
+      const orders = JSON.parse(storeGet("arv-paid-orders") || "{}");
+      if (orders && orders[product]) {
+        delete orders[product];
+        storeSet("arv-paid-orders", JSON.stringify(orders));
+      }
+      if (storeGet("arv-paid-product") === product) {
+        storeRemove("arv-paid-order");
+        storeRemove("arv-paid-product");
+      }
+    } catch (e) {}
+  }
+  // Simpan order per produk (map JSON) supaya beli 2 skill tidak saling
+  // menimpa; kunci tunggal lama tetap ditulis sebagai fallback.
+  function savePaidOrder(product, orderId) {
+    try {
+      const orders = JSON.parse(storeGet("arv-paid-orders") || "{}");
+      orders[product] = orderId;
+      storeSet("arv-paid-orders", JSON.stringify(orders));
+      storeSet("arv-paid-order", orderId);
+      storeSet("arv-paid-product", product);
     } catch (e) {}
   }
   // Gambar note QRIS dari data pay-create — dipakai saat lanjutkan
@@ -2333,12 +2404,17 @@ function tiktokWarningHTML() {
       '<div class="muted small" style="text-align:center">Kode unik ini penanda orderanmu — biar pembayaranmu langsung kehitung otomatis.</div>' +
       '<div style="text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0">' +
       '🟢 <b>Cara Scan QRIS pakai 1 HP:</b><br>' +
-      '👉 Screenshot (SS) QR di bawah ini<br>' +
+      '👉 Tap tombol <b>Download QRIS</b> di bawah QR ini<br>' +
       '👉 Buka DANA / GoPay / OVO / m-banking → Scan QRIS → upload foto QR dari galeri<br>' +
       '👉 Bayar <b>' + formatRp(data.amount) + '</b> persis, jangan dibulatkan<br>' +
       '✅ <b>Bisa pakai semua jenis m-banking / E-wallet</b>' +
       '</div>' +
       '<div id="arv-qr-box" style="width:fit-content;margin:10px auto;background:#fff;padding:8px;border:3px solid var(--ink);border-radius:12px;line-height:0;min-width:240px;min-height:240px;display:flex;align-items:center;justify-content:center">Memuat QR…</div>' +
+      '<div style="max-width:340px;margin:10px auto 0">' +
+      '<button type="button" id="arv-qr-download" disabled style="width:100%;min-height:50px;font-size:17px;font-weight:900;border:3px solid var(--ink);border-radius:12px;background:var(--ink);color:#fff;cursor:pointer;opacity:.55">⬇ Download QRIS</button>' +
+      '<button type="button" id="arv-qr-check" style="width:100%;min-height:50px;margin-top:8px;font-size:16px;font-weight:800;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer">🔄 Cek Status Pembayaran</button>' +
+      '<div id="arv-qr-status" class="muted small" style="text-align:center;margin-top:8px;min-height:18px"></div>' +
+      '</div>' +
       '<div style="text-align:center;margin:12px 0 4px">' +
       '<img src="/assets/pay/qris.png" alt="QRIS" style="width:110px;max-width:40vw;height:auto;display:block;margin:0 auto 6px">' +
       '<div style="font-size:24px;font-weight:900">Bayar pakai QRIS</div>' +
@@ -2362,7 +2438,86 @@ function tiktokWarningHTML() {
           box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8 });
           const svg = box.querySelector("svg");
           if (svg) { svg.style.width = "240px"; svg.style.maxWidth = "78vw"; svg.style.height = "auto"; svg.style.display = "block"; }
+          // Tombol Download QRIS (bos 15 Des 2026): gambar QR yang sama ke
+          // canvas PNG resolusi tinggi + nominal, simpan sebagai file —
+          // pembeli tidak perlu screenshot. QR digambar ulang dari modul
+          // qrcode-generator (bukan dari SVG) supaya hasil PNG tajam.
+          const dlBtn = document.querySelector("#arv-qr-download");
+          if (dlBtn) {
+            dlBtn.disabled = false;
+            dlBtn.style.opacity = "1";
+            dlBtn.addEventListener("click", () => {
+              const statusEl = document.querySelector("#arv-qr-status");
+              try {
+                const count = qr.getModuleCount();
+                const size = 1024;
+                const quiet = 4; // modul tepi putih wajib untuk scan
+                const cell = size / (count + quiet * 2);
+                const canvas = document.createElement("canvas");
+                canvas.width = size;
+                canvas.height = size + 150;
+                const ctx = canvas.getContext("2d");
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#000000";
+                for (let r = 0; r < count; r++) {
+                  for (let c = 0; c < count; c++) {
+                    if (qr.isDark(r, c)) {
+                      ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+                    }
+                  }
+                }
+                ctx.fillStyle = "#111111";
+                ctx.textAlign = "center";
+                ctx.font = "900 52px sans-serif";
+                ctx.fillText("ARV Supply — QRIS", size / 2, size + 62);
+                ctx.font = "700 44px sans-serif";
+                ctx.fillText("Bayar persis " + formatRp(data.amount), size / 2, size + 122);
+                canvas.toBlob((blob) => {
+                  if (!blob) throw new Error("blob gagal");
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "QRIS-ARV-Supply-" + String(data.amount) + ".png";
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  setTimeout(() => URL.revokeObjectURL(url), 4000);
+                  if (statusEl) statusEl.textContent = "QR tersimpan. Buka aplikasi pembayaranmu → Scan QRIS → upload dari galeri ya.";
+                }, "image/png");
+              } catch (e) {
+                if (statusEl) statusEl.textContent = "Download gagal di browser ini — screenshot QR di atas juga bisa ya.";
+              }
+            });
+          }
         } catch (e) { showRetryNote("QR gagal digambar."); }
+      });
+    }
+    // Tombol Cek Status Pembayaran (bos 15 Des 2026): cek sekali ke
+    // check-order dan laporkan hasilnya di tempat. Poll otomatis (3 detik)
+    // tetap berjalan dan yang menampilkan link download — tombol ini tidak
+    // mengambil alih alur itu, hanya memberi kabar instan ke pembeli.
+    const checkBtn = document.querySelector("#arv-qr-check");
+    if (checkBtn) {
+      if (!data.order_id) { checkBtn.style.display = "none"; }
+      checkBtn.addEventListener("click", async () => {
+        const statusEl = document.querySelector("#arv-qr-status");
+        checkBtn.disabled = true;
+        checkBtn.textContent = "Memeriksa…";
+        let st = {};
+        try { st = await apiArv("check-order?order_id=" + encodeURIComponent(data.order_id)); } catch (e) {}
+        checkBtn.disabled = false;
+        checkBtn.textContent = "🔄 Cek Status Pembayaran";
+        if (!statusEl) return;
+        if (st && st.status === "paid") {
+          statusEl.textContent = "✅ Pembayaran terdeteksi! Link download muncul sebentar lagi di halaman ini.";
+        } else if (st && ["denied", "cancelled", "expired", "failed"].includes(st.status)) {
+          statusEl.textContent = "Pembayaran " + st.status + " — buat pembayaran baru ya, QR ini sudah tidak berlaku.";
+        } else if (st && typeof st.status !== "undefined") {
+          statusEl.textContent = "Belum terdeteksi. Kalau baru bayar, tunggu ±30 detik lalu cek lagi ya.";
+        } else {
+          statusEl.textContent = "Server belum merespons — coba cek lagi sebentar.";
+        }
       });
     }
     if (data.expires_at) startPayCountdown(data.expires_at);
@@ -2387,7 +2542,7 @@ function tiktokWarningHTML() {
     }
     if (st.status === "paid") { poll(orderId, product, false, ac); return; }
     if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
-      clearArvQr(product);
+      clearSavedOrder(product);
       showRetryNote("Pembayaran " + st.status + ".");
       resetBuyButton();
       return;
@@ -2401,10 +2556,10 @@ function tiktokWarningHTML() {
       poll(orderId, product, false, ac);
       return;
     }
-    // QR tidak tersimpan (order dibuat sebelum perbaikan ini) atau sudah
+    // QR tidak tersimpan (mis. order dibuat di browser lain) atau sudah
     // kadaluarsa: jangan gantung di "Memeriksa…" — arahkan bikin baru.
-    clearArvQr(product);
-    showRetryNote("QR pembayaran sebelumnya tidak bisa dipulihkan (mis. halaman dibuka di tab baru).");
+    clearSavedOrder(product);
+    showRetryNote("QR pembayaran sebelumnya sudah tidak berlaku.");
     resetBuyButton();
   }
   // Nama produk untuk ringkasan order — dari judul halaman detail.
@@ -2586,7 +2741,7 @@ function tiktokWarningHTML() {
   function voucherErrorText(kind) {
     if (kind === "mystery_contact_needed") return "Voucher Telur Misteri terikat ke kontak pembelinya — isi dulu email/HP yang sama dengan pembelian sebelumnya, lalu klik Pakai lagi ya.";
     if (kind === "mystery_wrong_contact") return "Kode voucher Telur Misteri tidak ditemukan atau kontaknya tidak cocok — pakai email/HP yang sama dengan pembelian sebelumnya ya.";
-    if (kind === "mystery_expired") return "Voucher Telur Misteri ini sudah kedaluwarsa (berlaku 7 hari). Hapus kodenya untuk lanjut tanpa voucher ya.";
+    if (kind === "mystery_expired") return "Voucher Telur Misteri ini sudah kedaluwarsa (berlaku 24 jam). Hapus kodenya untuk lanjut tanpa voucher ya.";
     if (kind === "mystery_redeemed") return "Voucher ini sudah pernah dipakai. Hapus kodenya untuk lanjut tanpa voucher ya.";
     if (kind === "mystery_bundle_not_allowed") return "Voucher Telur Misteri hanya berlaku untuk skill satuan, tidak untuk bundle. Hapus kodenya untuk lanjut ya.";
     if (kind === "mystery_reserved") return "Voucher ini sedang dipakai di order lain yang belum selesai. Selesaikan atau tunggu order itu kedaluwarsa dulu ya.";
@@ -2813,14 +2968,8 @@ function tiktokWarningHTML() {
     // Jalur GRATIS Telur Misteri 100%: server mengembalikan order paid
     // + download_token tanpa QR — langsung tampilkan download via poll.
     if (data.paid && data.order_id && data.download_token) {
-      try {
-        const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
-        orders[product] = data.order_id;
-        sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
-        sessionStorage.setItem("arv-paid-order", data.order_id);
-        sessionStorage.setItem("arv-paid-product", product);
-        sessionStorage.removeItem("arv-mystery-code");
-      } catch (e) {}
+      savePaidOrder(product, data.order_id);
+      try { sessionStorage.removeItem("arv-mystery-code"); } catch (e) {}
       showNote("Voucher 100% terpakai — skill ini GRATIS buat kamu! 🎉 Menyiapkan link download…");
       poll(data.order_id, product, true, apiArv);
       return;
@@ -2844,11 +2993,7 @@ function tiktokWarningHTML() {
       // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
       // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
       // Kunci tunggal lama tetap ditulis sebagai fallback.
-      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
-      orders[product] = data.order_id;
-      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
-      sessionStorage.setItem("arv-paid-order", data.order_id);
-      sessionStorage.setItem("arv-paid-product", product);
+      savePaidOrder(product, data.order_id);
     } catch (e) {}
     saveArvQr(product, data);
     showArvQr(data);
@@ -2893,11 +3038,7 @@ function tiktokWarningHTML() {
       // tab tidak saling menimpa — sebelumnya satu kunci tunggal membuat
       // pembelian pertama "hilang" kalau beli skill kedua (kelemahan 2026-12-08).
       // Kunci tunggal lama tetap ditulis sebagai fallback.
-      const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
-      orders[product] = data.order_id;
-      sessionStorage.setItem("arv-paid-orders", JSON.stringify(orders));
-      sessionStorage.setItem("arv-paid-order", data.order_id);
-      sessionStorage.setItem("arv-paid-product", product);
+      savePaidOrder(product, data.order_id);
     } catch (e) {}
     showNote("Selesaikan pembayaran di tab Midtrans (QRIS, 15 menit), lalu kembali ke sini — link download muncul otomatis.");
     if (payWin) payWin.location.href = data.redirect_url;
@@ -2925,12 +3066,12 @@ function tiktokWarningHTML() {
   // currentPaidProduct masih null saat initPaidBuy jalan karena showDownload-nya async.
   let saved = null;
   try {
-    const orders = JSON.parse(sessionStorage.getItem("arv-paid-orders") || "{}");
+    const orders = JSON.parse(storeGet("arv-paid-orders") || "{}");
     if (orders && orders[pageProduct]) {
       saved = orders[pageProduct];
     } else {
-      const oldSaved = sessionStorage.getItem("arv-paid-order");
-      const oldProduct = sessionStorage.getItem("arv-paid-product");
+      const oldSaved = storeGet("arv-paid-order");
+      const oldProduct = storeGet("arv-paid-product");
       if (oldSaved && oldProduct === pageProduct) saved = oldSaved;
     }
   } catch (e) {}
@@ -2943,6 +3084,71 @@ function tiktokWarningHTML() {
     // dicek ke live juga.
     restorePendingOrder(toCheck, pageProduct || currentPaidProduct, retOrder ? api : apiArv);
   }
+})();
+
+// ---------- Banner pemulihan pembayaran di katalog (bos 2026-12-15) ----------
+// Pembeli yang browsernya tertutup saat bayar sering kembali ke halaman
+// utama, bukan ke halaman skill-nya. Tanpa banner ini mereka mengira
+// pembayarannya hilang. Banner memeriksa order tersimpan terbaru sekali:
+// lunas → ajak ambil download; menunggu + QR masih berlaku → ajak lanjut
+// bayar; berakhir → entri dibersihkan diam-diam. Halaman detail tidak
+// memakai banner (pemulihan di sana sudah otomatis).
+(function initOrderRecoveryBanner() {
+  if (getFileId()) return; // halaman detail: pemulihan otomatis di sana
+  function sg(key) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null) return v;
+    } catch (e) {}
+    try { return sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  let orders = {};
+  let qrMap = {};
+  try { orders = JSON.parse(sg("arv-paid-orders") || "{}") || {}; } catch (e) {}
+  try { qrMap = JSON.parse(sg("arv-paid-qr") || "{}") || {}; } catch (e) {}
+  const singleOrder = sg("arv-paid-order");
+  const singleProduct = sg("arv-paid-product");
+  if (singleOrder && singleProduct && !orders[singleProduct]) orders[singleProduct] = singleOrder;
+  const products = Object.keys(orders);
+  if (!products.length) return;
+  // Order terbaru menurut saved_at QR; tanpa QR (mis. voucher 100%)
+  // urutan map apa adanya.
+  products.sort((a, b) => ((qrMap[b] && qrMap[b].saved_at) || 0) - ((qrMap[a] && qrMap[a].saved_at) || 0));
+  const product = products[0];
+  const orderId = orders[product];
+  const qr = qrMap[product] || null;
+  if (qr && qr.saved_at && Date.now() - qr.saved_at > 48 * 60 * 60 * 1000) return;
+  const title = (qr && qr.title) || "skill";
+  const detailUrl = "/?f=" + encodeURIComponent(product);
+  function showBanner(html) {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const bar = document.createElement("div");
+    bar.style.cssText = "background:#fff8e1;color:#1a1a1a;border:3px solid var(--ink);border-radius:14px;padding:12px 14px;margin:52px auto 12px;max-width:720px;font-weight:700;text-align:center;position:relative";
+    bar.innerHTML = html +
+      '<button type="button" aria-label="Tutup" style="position:absolute;top:6px;right:10px;border:none;background:none;font-size:18px;font-weight:900;cursor:pointer;color:var(--ink)">×</button>';
+    bar.querySelector("button").addEventListener("click", () => bar.remove());
+    main.insertBefore(bar, main.firstChild);
+  }
+  fetch(SUPABASE_URL + "/functions/v1/check-order?order_id=" + encodeURIComponent(orderId), {
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+  }).then((r) => r.json().catch(() => ({}))).then((st) => {
+    if (!st || typeof st.status === "undefined") return;
+    if (st.status === "paid") {
+      showBanner('✅ Pembayaranmu untuk <b>' + title + '</b> terdeteksi! ' +
+        '<a href="' + detailUrl + '" style="color:var(--ink);text-decoration:underline">Tap di sini untuk ambil download-nya</a>.');
+    } else if (st.status === "pending" && qr && qr.expires_at && new Date(qr.expires_at).getTime() > Date.now()) {
+      showBanner('⏳ Ada pembayaran menunggu untuk <b>' + title + '</b>. ' +
+        '<a href="' + detailUrl + '" style="color:var(--ink);text-decoration:underline">Tap di sini untuk lanjut bayar</a> — QR-nya masih berlaku.');
+    } else if (["denied", "cancelled", "expired", "failed"].includes(st.status)) {
+      try {
+        delete orders[product];
+        localStorage.setItem("arv-paid-orders", JSON.stringify(orders));
+        delete qrMap[product];
+        localStorage.setItem("arv-paid-qr", JSON.stringify(qrMap));
+      } catch (e) {}
+    }
+  }).catch(() => {});
 })();
 
 (function initTutorialToggle() {
