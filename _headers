@@ -1,0 +1,5 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://ekqkzxsamvstdxmxqrsf.supabase.co https://*.ruangfreelance.online https://arvsupply.vercel.app https://arv.web.id https://arv-supply.pages.dev; media-src 'self' https://ekqkzxsamvstdxmxqrsf.supabase.co https://arvsupply.vercel.app https://arv.web.id https://arv-supply.pages.dev; connect-src 'self' https://ekqkzxsamvstdxmxqrsf.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
