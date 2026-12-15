@@ -2677,7 +2677,7 @@ function tiktokWarningHTML() {
   async function validateVoucher(code, product) {
     // Voucher Telur Misteri: RPC validate_mystery_voucher (butuh kontak
     // pembeli yang sama dengan order asal). Harga final tetap server.
-    if (code.indexOf("TELUR-") === 0) {
+    if (/^(TELUR-|T[CREL]-)/.test(code)) {
       const contactEl = document.querySelector("#buyer-contact");
       const contactVal = ((contactEl && contactEl.value) || "").trim();
       if (!validContact(contactVal)) return { ok: false, kind: "mystery_contact_needed" };

@@ -5,7 +5,7 @@
 // atas Common, bos 15 Des 2026).
 // Telur GRATIS (bos 13 Des 2026 18:45 WIB; tier diperluas bos 15 Des
 // 2026): Common/Rare/Epic 70/25/5 diacak server, bukti klaim = token
-  // dari free-download; sesudah voucher keluar
+// dari free-download; sesudah voucher keluar
 // tampil ajakan upsell ke skill berbayar.
 // Kucing: 4 overlay joged asli dari bos (sprite WebP transparan + audio
 // asli tiap video kucing). Klaim live lewat fungsi mystery-claim (server
@@ -293,20 +293,21 @@
     }
     return 10;
   }
-
-  function mockCode() {
+  function mockCode(percent) {
     var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     var s = "";
     for (var i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
-    return "TELUR-" + s;
+    var prefix = percent === 100 ? "TL" : percent === 50 ? "TE" : percent === 25 ? "TR" : "TC";
+    return prefix + "-" + s;
   }
   function claimMock() {
     var free = state.detail && state.detail.kind === "free";
     return new Promise(function (resolve) {
       setTimeout(function () {
+        var pct = free ? rollFreeTier() : rollTier();
         resolve({
-          code: mockCode(),
-          discount_percent: free ? rollFreeTier() : rollTier(),
+          code: mockCode(pct),
+          discount_percent: pct,
           expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
           source_type: free ? "free" : "paid"
         });
