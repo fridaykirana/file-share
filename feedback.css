@@ -90,6 +90,7 @@
   background:#FFC61A;color:#141414;padding:4px 14px 6px;display:inline-block;
   transform:rotate(-1.2deg);box-shadow:3px 3px 0 #7A1226;
   clip-path:polygon(1% 6%,99% 0,100% 88%,97% 100%,2% 96%,0 12%);
+  text-shadow:none; /* bos 15 Des 2026: bayangan huruf bikin judul tidak terbaca */
 }
 .fb-testi-agg{
   background:#F6EFDA;color:#141414;font-size:13px;font-weight:800;
