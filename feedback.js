@@ -239,18 +239,27 @@
     rpc("get_testimonials", {}).then(function (rows) {
       var sec = $("fb-testi-section");
       if (!sec || !Array.isArray(rows) || !rows.length) return;
+      // Ringkasan menghitung semua testimoni yang ditampilkan bos; kartu
+      // kutipan hanya untuk ulasan BERISI (bos 15 Des 2026) — ulasan
+      // remeh/kosong ("Lirik", "Hihuu") tidak dipajang sebagai kartu.
       var avg = rows.reduce(function (a, r) { return a + (r.rating || 0); }, 0) / rows.length;
       $("fb-testi-agg").innerHTML =
-        '<span class="fb-st">★</span> ' + avg.toFixed(1).replace(".", ",") + " · " + rows.length + " testimoni";
-      $("fb-testi-grid").innerHTML = rows.map(function (r) {
-        var name = r.buyer_name || "Pembeli";
-        return '<article class="fb-testi">' +
+        '<span class="fb-st">★</span> ' + avg.toFixed(1).replace(".", ",") + " dari " + rows.length + " ulasan pembeli";
+      var cards = rows.filter(function (r) {
+        return String(r.message || "").trim().length >= 20;
+      });
+      $("fb-testi-grid").innerHTML = cards.length ? cards.map(function (r, i) {
+        var skill = r.skill_title || "Skill ARV";
+        var named = r.buyer_name && r.buyer_name !== "Pembeli";
+        return '<article class="fb-testi fb-testi-' + (i % 3) + '">' +
           '<div class="fb-stars">' + starsHTML(r.rating || 0) + "</div>" +
-          "<p>“" + esc(r.message) + "”</p>" +
-          '<div class="fb-who"><div class="fb-ava">' + esc(name.charAt(0).toUpperCase()) + "</div>" +
-          "<div><b>" + esc(name) + "</b><small>" + esc(r.skill_title || "") + "</small></div>" +
-          '<span class="fb-verified">✓ Pembeli</span></div></article>';
-      }).join("");
+          '<p class="fb-quote">“' + esc(String(r.message).trim()) + "”</p>" +
+          '<div class="fb-who"><div class="fb-ava">' + esc(skill.charAt(0).toUpperCase()) + "</div>" +
+          '<div class="fb-who-main"><b>' + esc(skill) + "</b>" +
+          "<small>" + (named ? esc(r.buyer_name) + " · " : "") + "Pembeli terverifikasi</small></div>" +
+          '<span class="fb-verified">✓</span></div></article>';
+      }).join("") :
+        '<p class="fb-testi-empty">Ulasan tertulis dari pembeli akan tampil di sini.</p>';
       sec.hidden = false;
     }).catch(function () {});
   }
