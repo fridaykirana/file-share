@@ -346,9 +346,9 @@ function observePreviewVideos() {
 // jadi dengarkan di fase capture.
 document.addEventListener("error", (e) => {
   const v = e.target;
-  if (v && v.tagName === "VIDEO" && v.classList.contains("preview-video") && v.dataset.gif) {
+  if (v && v.tagName === "VIDEO" && (v.classList.contains("preview-video") || v.id === "dl-preview-video") && v.dataset.gif) {
     const img = document.createElement("img");
-    img.className = "product-image";
+    img.className = v.id === "dl-preview-video" ? "detail-preview" : "product-image";
     img.src = v.dataset.gif;
     img.alt = v.getAttribute("aria-label") || "";
     img.loading = "lazy";
@@ -1092,13 +1092,29 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
   document.body.classList.add("detail-mode");
   $("#download-view").classList.remove("hidden");
   const img = $("#dl-preview");
+  const vid = $("#dl-preview-video");
   const icon = $("#dl-fileicon");
-  if (preview) {
+  if (preview && /\.gif(?=[?#]|$)/i.test(preview) && vid) {
+    // Detail ber-preview GIF: tampilkan video MP4 turunan (sama seperti
+    // katalog) supaya gerakan tetap ada tanpa menarik GIF 2-5 MB.
+    vid.src = preview.replace(/\.gif(?=[?#]|$)/i, ".mp4");
+    vid.poster = preview.replace(/\.gif(?=[?#]|$)/i, "-poster.jpg");
+    vid.dataset.gif = preview;
+    vid.hidden = false;
+    vid.style.display = "block";
+    img.removeAttribute("src");
+    img.hidden = true;
+    img.style.display = "none";
+    icon.style.display = "none";
+    const p = vid.play(); if (p && p.catch) p.catch(() => {});
+  } else if (preview) {
+    if (vid) { vid.pause(); vid.removeAttribute("src"); vid.hidden = true; vid.style.display = "none"; }
     img.src = preview;
     img.hidden = false;
     img.style.display = "block";
     icon.style.display = "none";
   } else {
+    if (vid) { vid.pause(); vid.removeAttribute("src"); vid.hidden = true; vid.style.display = "none"; }
     // Sembunyikan gambar pakai style.display, BUKAN cuma atribut hidden:
     // CSS .detail-preview punya display:block yang menimpa atribut hidden,
     // sehingga <img> tanpa src tetap tampil sebagai gambar rusak di halaman
