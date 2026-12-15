@@ -1118,7 +1118,7 @@
     var upsellEl = root.querySelector("#egg-upsell");
     if (upsellEl) upsellEl.classList.add("hidden");
     root.querySelector("#egg-sub").textContent = state.detail.kind === "free"
-      ? "Kamu dapat Telur Misteri! 🥚 Ketuk telurnya 3 kali — telur gratis selalu Common: voucher diskon 10%!"
+      ? "Kamu dapat Telur Misteri! 🥚 Ketuk telurnya 3 kali — telur gratis berisi Common, Rare, atau Epic: voucher diskon hingga 50%!"
       : "Kamu dapat Telur Misteri! 🥚 Ketuk telurnya 3 kali — hadiah diskon hingga 100%, bisa gratis!";
     toast("");
     resetSpoiler();
@@ -1237,7 +1237,7 @@
     if (upsellEl2) {
       if (state.detail && state.detail.kind === "free") {
         upsellEl2.innerHTML =
-          "Pakai voucher <b>10%</b> ini buat skill berbayar favoritmu ya! " +
+          "Pakai voucher <b>" + v.discount_percent + "%</b> ini buat skill berbayar favoritmu ya! " +
           "Beli skill berbayar juga berkesempatan dapat Telur Misteri acak hingga <b>100%</b> — skill berikutnya bisa gratis!";
         upsellEl2.classList.remove("hidden");
       } else {
