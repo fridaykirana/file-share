@@ -1209,9 +1209,16 @@
     try { localStorage.setItem("arv-mystery-vouchers", JSON.stringify(list)); } catch (e) {}
   }
   function addSavedVoucher(v) {
-    var list = loadSavedVouchers().filter(function (x) { return x.code !== v.code; });
+    var current = loadSavedVouchers();
+    var existing = current.filter(function (x) { return x.code === v.code; })[0];
+    var list = current.filter(function (x) { return x.code !== v.code; });
     list.push({ code: v.code, percent: v.discount_percent, expires_at: v.expires_at });
     saveSavedVouchers(list);
+    // Voucher yang sama persis (mis. chip diklik) bukan perubahan status;
+    // jangan batalkan throttle cek server.
+    if (!existing || Number(existing.percent) !== Number(v.discount_percent) || existing.expires_at !== v.expires_at) {
+      clearVoucherStatusThrottle();
+    }
     return list;
   }
   function removeSavedVoucher(code) {
@@ -1222,24 +1229,44 @@
   // Verifikasi status ke server: voucher yang sudah ditebus/kedaluwarsa
   // (termasuk yang tertebus sebelum daftar multi voucher ada) hilang dari
   // daftar. Gagal jaringan = voucher tetap tampil (fail-open).
+  // Hemat egress: semua kode dicek dalam SATU request batch, dan hasil
+  // untuk set kode yang sama tidak dicek ulang dalam 60 detik pada sesi
+  // tab yang sama (pembayaran lunas tetap menghapus voucher seketika
+  // lewat event arv-voucher-used).
+  function voucherStatusSignature(list) {
+    return list.map(function (v) { return v.code; }).sort().join("|");
+  }
+  function clearVoucherStatusThrottle() {
+    try { sessionStorage.removeItem("arv-voucher-status-check"); } catch (e) {}
+  }
   function pruneSavedVouchersServer() {
     var list = loadSavedVouchers();
     if (list.length === 0) return Promise.resolve(list);
+    var sig = voucherStatusSignature(list);
+    try {
+      var last = JSON.parse(sessionStorage.getItem("arv-voucher-status-check") || "null");
+      if (last && last.sig === sig && Date.now() - last.at < 60000) return Promise.resolve(list);
+    } catch (e) {}
     var base = window.ARV_SUPABASE_URL || "https://ekqkzxsamvstdxmxqrsf.supabase.co";
     var key = window.ARV_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
-    return Promise.all(list.map(function (v) {
-      return fetch(base + "/functions/v1/voucher-status", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + key },
-        body: JSON.stringify({ code: v.code })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        return { v: v, dead: j && (j.status === "redeemed" || j.status === "expired" || j.status === "not_found") };
-      }).catch(function () { return { v: v, dead: false }; });
-    })).then(function (res) {
-      var kept = res.filter(function (x) { return !x.dead; }).map(function (x) { return x.v; });
+    return fetch(base + "/functions/v1/voucher-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + key },
+      body: JSON.stringify({ codes: list.map(function (v) { return v.code; }) })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var statuses = (j && j.statuses) || {};
+      var kept = list.filter(function (v) {
+        var st = statuses[v.code];
+        return !(st === "redeemed" || st === "expired" || st === "not_found");
+      });
       if (kept.length !== list.length) saveSavedVouchers(kept);
+      try {
+        sessionStorage.setItem("arv-voucher-status-check", JSON.stringify({
+          sig: voucherStatusSignature(kept), at: Date.now()
+        }));
+      } catch (e) {}
       return kept;
-    });
+    }).catch(function () { return list; });
   }
   function chipLabel() {
     var n = loadSavedVouchers().length;
@@ -1590,6 +1617,7 @@
     var code = e && e.detail && e.detail.code;
     if (!code) return;
     var list = removeSavedVoucher(code);
+    clearVoucherStatusThrottle();
     if (state.voucher && state.voucher.code === code) state.voucher = null;
     if (reopenChip) {
       if (list.length > 0) { reopenChip.textContent = chipLabel(); reopenChip.classList.remove("hidden"); }
