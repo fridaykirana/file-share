@@ -293,16 +293,17 @@ function discChip(price, strike) {
   return '<span class="status-chip disc-chip"><i></i>-' + pct + '%</span>';
 }
 
-// Media preview kartu: kalau preview berupa GIF, render <video> MP4 yang
-// jauh lebih ringan (nama file sama, ekstensi .gif -> .mp4; poster JPG
-// frame pertama dari .gif -> -poster.jpg). URL di database TIDAK diubah —
-// turunannya dihitung di sini. Kalau file .mp4 gagal dimuat, video
-// otomatis diganti <img> GIF aslinya (lihat fallback error di bawah).
-// Video TIDAK pakai atribut autoplay: autoplay memaksa browser mengunduh
-// SEMUA video sekaligus di awal (diukur: 2,88 MB sebelum scroll); yang
-// memutar video hanya IntersectionObserver di bawah, saat kartunya
-// terlihat. Perilaku yang dilihat user tetap sama: video berputar saat
-// kartunya masuk layar.
+// Media preview kartu: kalau preview berupa GIF, render <video> MP4
+// RINGAN khusus kartu (360p, 15fps, maks 6 detik; nama file .gif ->
+// -ringan.mp4; poster JPG frame pertama dari .gif -> -poster.jpg).
+// Halaman detail tetap memakai MP4 kualitas penuh (.mp4). URL di
+// database TIDAK diubah — turunannya dihitung di sini. Kalau file
+// -ringan.mp4 gagal dimuat, video mencoba MP4 penuh, lalu <img> GIF
+// aslinya (lihat fallback error di bawah).
+// Video TIDAK pakai atribut autoplay dan preload="none": kartu di luar
+// layar hanya menarik poster kecil; yang memutar video hanya
+// IntersectionObserver di bawah, saat kartunya terlihat. Perilaku yang
+// dilihat user tetap sama: video berputar saat kartunya masuk layar.
 
 // Pratinjau katalog: alamat absolut ke host toko mana pun dinormalkan
 // menjadi path relatif, supaya media selalu dimuat dari situs yang
@@ -319,10 +320,12 @@ function mediaForPreview(preview, row) {
   const href = "/f/" + encodeURIComponent(row.id);
   const alt = "Preview " + (row.title || "");
   if (/\.gif(?=[?#]|$)/i.test(preview)) {
+    const ringan = preview.replace(/\.gif(?=[?#]|$)/i, "-ringan.mp4");
     const mp4 = preview.replace(/\.gif(?=[?#]|$)/i, ".mp4");
     const poster = preview.replace(/\.gif(?=[?#]|$)/i, "-poster.jpg");
-    return '<a href="' + href + '"><video class="product-image preview-video" src="' + escapeHtml(mp4) +
-      '" poster="' + escapeHtml(poster) + '" muted loop playsinline preload="metadata" data-gif="' +
+    return '<a href="' + href + '"><video class="product-image preview-video" src="' + escapeHtml(ringan) +
+      '" poster="' + escapeHtml(poster) + '" muted loop playsinline preload="none" data-mp4="' +
+      escapeHtml(mp4) + '" data-gif="' +
       escapeHtml(preview) + '" aria-label="' + escapeHtml(alt) + '"></video></a>';
   }
   return '<a href="' + href + '"><img class="product-image" src="' + escapeHtml(preview) +
@@ -353,11 +356,19 @@ function observePreviewVideos() {
   document.querySelectorAll("video.preview-video").forEach((v) => previewObserver.observe(v));
 }
 
-// Fallback: kalau .mp4 tidak bisa dimuat (mis. file belum ter-upload),
-// ganti videonya dengan <img> GIF aslinya. Error <video> tidak bubble,
-// jadi dengarkan di fase capture.
+// Fallback: kalau MP4 ringan kartu tidak bisa dimuat, coba MP4 penuh
+// sekali; kalau itu juga gagal (mis. file belum ter-upload), ganti
+// videonya dengan <img> GIF aslinya. Error <video> tidak bubble, jadi
+// dengarkan di fase capture.
 document.addEventListener("error", (e) => {
   const v = e.target;
+  if (v && v.tagName === "VIDEO" && v.classList.contains("preview-video") && v.dataset.mp4 && !v.dataset.triedFull) {
+    v.dataset.triedFull = "1";
+    v.src = v.dataset.mp4;
+    v.load();
+    const p = v.play(); if (p && p.catch) p.catch(() => {});
+    return;
+  }
   if (v && v.tagName === "VIDEO" && (v.classList.contains("preview-video") || v.id === "dl-preview-video") && v.dataset.gif) {
     const img = document.createElement("img");
     img.className = v.id === "dl-preview-video" ? "detail-preview" : "product-image";
