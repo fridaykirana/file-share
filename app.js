@@ -1860,7 +1860,7 @@ async function freeDownload(fileId, btn, buyer) {
       const note = $("#paid-note");
       if (note) {
         note.classList.remove("hidden");
-        note.innerHTML = "Kamu sudah pernah mengambil skill gratis ini 🙏 Skill gratisnya cukup sekali ya — cek skill berbayar kami, banyak yang lagi promo.";
+        note.innerHTML = "Kamu sudah pernah mengambil skill gratis ini 🙏 Kalau unduhanmu tadi gagal, coba lagi dalam 30 menit ya. Sesudah itu skill gratisnya cukup sekali — cek skill berbayar kami, banyak yang lagi promo.";
       }
       return;
     }
