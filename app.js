@@ -303,7 +303,19 @@ function discChip(price, strike) {
 // memutar video hanya IntersectionObserver di bawah, saat kartunya
 // terlihat. Perilaku yang dilihat user tetap sama: video berputar saat
 // kartunya masuk layar.
+
+// Pratinjau katalog: alamat absolut ke host toko mana pun dinormalkan
+// menjadi path relatif, supaya media selalu dimuat dari situs yang
+// sedang dibuka (arv.web.id tidak lagi memuat pratinjau dari Vercel).
+function normalizePreviewHost(url) {
+  return String(url || "").replace(
+    /^https?:\/\/(arvsupply\.vercel\.app|arv\.web\.id|arv-supply\.pages\.dev)(?=\/|$)/i,
+    ""
+  );
+}
+
 function mediaForPreview(preview, row) {
+  preview = normalizePreviewHost(preview);
   const href = "/f/" + encodeURIComponent(row.id);
   const alt = "Preview " + (row.title || "");
   if (/\.gif(?=[?#]|$)/i.test(preview)) {
@@ -1096,6 +1108,7 @@ function fillDetail({ preview, name, meta, desc, points, paid, price, strike, sh
   const img = $("#dl-preview");
   const vid = $("#dl-preview-video");
   const icon = $("#dl-fileicon");
+  preview = normalizePreviewHost(preview);
   if (preview && /\.gif(?=[?#]|$)/i.test(preview) && vid) {
     // Detail ber-preview GIF: tampilkan video MP4 turunan (sama seperti
     // katalog) supaya gerakan tetap ada tanpa menarik GIF 2-5 MB.
