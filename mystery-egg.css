@@ -70,7 +70,8 @@
 }
 .egg-toast { min-height: 20px; font-size: 14px; font-weight: 700; margin: 8px 0 0; }
 .egg-reopen {
-  position: fixed; right: 14px; bottom: 14px; z-index: 9998;
+  /* Di atas tombol "Kasih Masukan" (kanan bawah) supaya tidak bertumpuk. */
+  position: fixed; right: 14px; bottom: 78px; z-index: 9998;
   font: inherit; font-weight: 800; font-size: 15px;
   padding: 10px 14px; background: #FFD400; color: #111;
   border: 3px solid #111; border-radius: 999px; box-shadow: 4px 4px 0 #111;
