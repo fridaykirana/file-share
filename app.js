@@ -1082,21 +1082,10 @@ function renderEggSpoiler(kind) {
   if (!eggSpoiler) return;
   if (kind !== "paid" && kind !== "free") { eggSpoiler.classList.add("hidden"); return; }
   eggSpoiler.innerHTML = kind === "paid"
-    ? '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
-      '<ul class="egg-spoiler-list">' +
-        '<li><b>Common</b> — voucher diskon 10%</li>' +
-        '<li><b>Rare</b> — voucher diskon 25%</li>' +
-        '<li><b>Epic</b> — voucher diskon 50%</li>' +
-        '<li><b>Legendary</b> — voucher diskon 100% (GRATIS)</li>' +
-      '</ul>' +
-      '<p class="egg-spoiler-note">Dapatnya sesudah download berhasil.</p>'
-    : '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
-      '<ul class="egg-spoiler-list">' +
-        '<li><b>Common</b> — voucher diskon 10%</li>' +
-        '<li><b>Rare</b> — voucher diskon 25%</li>' +
-        '<li><b>Epic</b> — voucher diskon 50%</li>' +
-      '</ul>' +
-      '<p class="egg-spoiler-note">Telur dari download gratis berisi Common, Rare, atau Epic.</p>';
+    ? '<p class="egg-spoiler-title">Hadiah yang bisa kamu dapatkan:</p>' +
+      '<p class="egg-spoiler-note"><b>Common</b> 10% · <b>Rare</b> 25% · <b>Epic</b> 50% · <b>Legendary</b> 100% (GRATIS)</p>'
+    : '<p class="egg-spoiler-title">Hadiah yang bisa kamu dapatkan:</p>' +
+      '<p class="egg-spoiler-note"><b>Common</b> 10% · <b>Rare</b> 25% · <b>Epic</b> 50%</p>';
   eggSpoiler.classList.remove("hidden");
 }
 

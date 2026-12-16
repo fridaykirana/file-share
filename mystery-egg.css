@@ -79,6 +79,11 @@
 }
 .egg-reopen.hidden { display: none; }
 
+/* Tampilan "Lihat Hadiah": kartu voucher saja — tanpa kanvas telur
+   kosong dan tanpa tombol Bagikan Video (tidak ada rekaman di sesi ini). */
+.egg-scrim.egg-voucher-only .egg-canvas,
+.egg-scrim.egg-voucher-only #egg-share { display: none; }
+
 /* Spoiler isi telur: teks saja (tanpa gambar, tanpa peluang). */
 .egg-spoiler { margin-top: 10px; }
 .egg-spoiler.hidden { display: none; }
@@ -102,3 +107,9 @@
   font-family: "Fredoka", system-ui, sans-serif; color: #111;
 }
 .egg-spoiler-detail.hidden { display: none; }
+
+/* Daftar voucher di "Lihat Hadiah" (pembeli bisa memegang >1 voucher). */
+.egg-voucher-list { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 4px; }
+.egg-voucher-card { border: 3px solid #111; border-radius: 12px; background: #fff; padding: 12px 12px 10px; box-shadow: 4px 4px 0 #111; }
+.egg-voucher-card-title { margin: 0 0 2px; font-size: 16px; }
+.egg-voucher-card-code { margin: 0 0 10px; font-size: 14px; }
