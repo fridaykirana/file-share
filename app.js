@@ -2140,6 +2140,18 @@ function tiktokWarningHTML() {
       failCount = 0;
       if (st.status === "paid" && st.download_token) {
         if (payIv) { clearInterval(payIv); payIv = null; }
+        // Voucher telur yang tersimpan di HP ini baru saja terpakai di
+        // order ini: hapus salinannya supaya chip "Lihat Hadiah" tidak
+        // menampilkan kode yang sudah hangus.
+        try {
+          if (st.voucher_code) {
+            const savedV = JSON.parse(localStorage.getItem("arv-mystery-voucher") || "null");
+            if (savedV && savedV.code === st.voucher_code) {
+              localStorage.removeItem("arv-mystery-voucher");
+              window.dispatchEvent(new CustomEvent("arv-voucher-used", { detail: { code: st.voucher_code } }));
+            }
+          }
+        } catch (e) {}
         // Pastikan order ini untuk skill di halaman ini (check-order
         // mengembalikan product; kalau belum ada, pakai product yang
         // diteruskan ke poll). Kalau bukan, jangan tampilkan link download
@@ -2200,7 +2212,7 @@ function tiktokWarningHTML() {
               // #fb-invite-host di bawah tombol, tidak menutupi tombol.
               if (!dlInviteSent) {
                 dlInviteSent = true;
-                try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
+                try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, amount: (typeof st.amount === "number" ? st.amount : null), buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
               }
             });
           });
@@ -2231,7 +2243,7 @@ function tiktokWarningHTML() {
             // (bos 14 Des 2026), sama seperti jalur gratis & bundle.
             if (!dlCelebrated) {
               dlCelebrated = true;
-              try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
+              try { window.dispatchEvent(new CustomEvent("arv-downloaded", { detail: { skill_id: product, kind: "paid", order_id: orderId, download_token: st.download_token, amount: (typeof st.amount === "number" ? st.amount : null), buyer_name: (function () { try { return sessionStorage.getItem("arv-buyer-name") || ""; } catch (e) { return ""; } })() } })); } catch (e) {}
             }
           });
           return true;

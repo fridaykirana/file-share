@@ -339,9 +339,26 @@
         return j;
       });
     }).catch(function (err) {
-      // Klaim gagal (mis. order Rp0/tes): telur tidak menetas, panel ditutup
-      // dengan pesan jujur — download pembeli tidak pernah terganggu.
-      window.__eggStatus = { phase: "claim_error", error: String(err && err.message || err) };
+      // Klaim gagal: telur tidak menetas — download pembeli tidak pernah
+      // terganggu. Order Rp0 memang tidak dapat telur: beri pesan jujur
+      // dan tutup, jangan biarkan pembeli mengetuk berulang-ulang.
+      var msg = String(err && err.message || err);
+      window.__eggStatus = { phase: "claim_error", error: msg };
+      if (msg === "test_order") {
+        toast("Telurnya belum bisa dibuka — coba lagi dari halaman ini ya.");
+        state.phase = "done";
+        close();
+        throw err;
+      }
+      // Batas coba ulang: ketukan beruntun membanjiri server dan memicu
+      // batas laju (kejadian 16 Des 2026: 31 percobaan dalam semenit).
+      state.claimFails = (state.claimFails || 0) + 1;
+      if (state.claimFails >= 3) {
+        toast("Telurnya belum bisa dibuka — tunggu sebentar lalu coba lagi ya.");
+        state.phase = "done";
+        close();
+        throw err;
+      }
       toast("Telurnya belum bisa dibuka — coba lagi dari halaman ini ya.");
       state.phase = "cracked"; state.taps = 2;
       throw err;
@@ -1153,20 +1170,48 @@
       reopenChip.type = "button";
       reopenChip.id = "egg-reopen";
       reopenChip.className = "egg-reopen hidden";
-      reopenChip.textContent = "🥚 Telur Misteri";
       reopenChip.addEventListener("click", function () {
         reopenChip.classList.add("hidden");
         var root = ensureDom();
         root.classList.remove("hidden");
         requestAnimationFrame(function () { root.classList.add("show"); });
-        if (!state.voucher) {
+        if (state.voucher) {
+          // Hadiah sudah keluar: tampilkan kartu voucher langsung,
+          // tanpa menetas ulang dan tanpa klaim ulang ke server.
+          state.phase = "voucher";
+          onVoucherShown();
+        } else {
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(loop);
         }
       });
       document.body.appendChild(reopenChip);
     }
+    // Label mengikuti keadaan: belum menetas = ajakan membuka telur;
+    // sudah dapat hadiah = ajakan melihat hadiahnya lagi.
+    reopenChip.textContent = state.voucher ? "🎁 Lihat Hadiah" : "🥚 Telur Misteri";
     reopenChip.classList.remove("hidden");
+  }
+
+  // Voucher yang sudah keluar tersimpan di localStorage (onVoucherShown).
+  // Saat halaman dibuka lagi (refresh / kembali dari katalog), chip
+  // "Lihat Hadiah" tampil lagi selama voucher belum kedaluwarsa —
+  // pembeli tidak kehilangan kode hadiahnya.
+  function restoreVoucherChip() {
+    var raw = null;
+    try { raw = localStorage.getItem("arv-mystery-voucher"); } catch (e) {}
+    if (!raw) return;
+    var v = null;
+    try { v = JSON.parse(raw); } catch (e) {}
+    if (!v || !v.code || !v.expires_at) return;
+    if (new Date(v.expires_at).getTime() <= Date.now()) {
+      try { localStorage.removeItem("arv-mystery-voucher"); } catch (e) {}
+      return;
+    }
+    if (state.voucher) return;
+    state.voucher = { code: v.code, discount_percent: Number(v.percent) || 0, expires_at: v.expires_at };
+    state.detail = state.detail || { kind: "paid" };
+    showReopenChip();
   }
 
   function onTap() {
@@ -1228,10 +1273,18 @@
     var greet2 = state.buyerName ? "Selamat, " + escHtml(state.buyerName) + "! " : "Selamat! ";
     scrim.querySelector("#egg-sub").innerHTML =
       greet2 + "Kamu dapat <b style=\"color:" + rar.color + "\">" + rar.name + "</b>! Ini hadiah buat kamu:";
+    var expTxt = "berlaku 24 jam";
+    if (v.expires_at) {
+      var expD = new Date(v.expires_at);
+      if (!isNaN(expD.getTime())) {
+        var hh = ("0" + expD.getHours()).slice(-2), mm = ("0" + expD.getMinutes()).slice(-2);
+        expTxt = "berlaku sampai pukul " + hh + ":" + mm;
+      }
+    }
     scrim.querySelector("#egg-voucher-text").innerHTML =
       "Voucher diskon <b>" + v.discount_percent + "%</b> sekali pakai" +
       (v.discount_percent === 100 ? " — skill berikutnya <b>GRATIS</b>!" : " untuk pembelian berikutnya.") +
-      "<br>Kode: <b class=\"egg-code\">" + v.code + "</b> · berlaku 24 jam";
+      "<br>Kode: <b class=\"egg-code\">" + v.code + "</b> · " + expTxt;
     // Upsell khusus telur gratis: ajak pakai voucher ke skill berbayar
     // + info telur berbayar acak hingga 100% (copy jujur: berkesempatan).
     var upsellEl2 = scrim.querySelector("#egg-upsell");
@@ -1373,6 +1426,8 @@
     // Tanpa bukti klaim telur tidak bisa diklaim server — jangan
     // tampilkan panel yang pasti gagal (mis. jalur cadangan).
     if (!mockPreview && isPaid && (!detail.order_id || !detail.download_token)) return;
+    // Order Rp0 (voucher 100%) tetap dapat telur (bos 16 Des 2026):
+    // undian acak, peluang Legendary lagi hanya 5%.
     if (!mockPreview && isFree && !detail.mystery_claim_token) return;
     var key = "arv-egg-" + (detail.order_id || ((isFree ? "free-" : "") + (detail.skill_id || "x")));
     try {
@@ -1386,6 +1441,18 @@
     // browser kesempatan memulai unduhan file skill.
     setTimeout(function () { show(detail); }, 250);
   });
+
+  // Voucher tersimpan baru saja terpakai di checkout: sembunyikan chip
+  // dan lupakan hadiahnya (kode sudah hangus di server).
+  window.addEventListener("arv-voucher-used", function (e) {
+    var code = e && e.detail && e.detail.code;
+    if (state.voucher && code && state.voucher.code !== code) return;
+    state.voucher = null;
+    try { localStorage.removeItem("arv-mystery-voucher"); } catch (err) {}
+    if (reopenChip) reopenChip.classList.add("hidden");
+  });
+
+  restoreVoucherChip();
 
   window.ARVMysteryEgg = {
     show: show, tap: onTap, close: close,
