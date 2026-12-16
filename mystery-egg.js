@@ -766,10 +766,23 @@
       grad.addColorStop(1, theme.bgEdge);
       ctx.fillStyle = grad;
     } else {
-      ctx.fillStyle = "#FFF3C4";
+      // Latar gelap kontras (bos 16 Des 2026): telur krem harus menonjol.
+      var gradP = ctx.createRadialGradient(W / 2, 440, 100, W / 2, 440, 660);
+      gradP.addColorStop(0, "#2B4ACB");
+      gradP.addColorStop(0.55, "#1E3A8A");
+      gradP.addColorStop(1, "#0B1740");
+      ctx.fillStyle = gradP;
     }
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = theme ? theme.dot : "rgba(17,17,17,0.10)";
+    if (!theme) {
+      // Sorotan cahaya di belakang telur.
+      var glow = ctx.createRadialGradient(W / 2, 440, 40, W / 2, 440, 300);
+      glow.addColorStop(0, "rgba(255,240,170,0.55)");
+      glow.addColorStop(1, "rgba(255,240,170,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.fillStyle = theme ? theme.dot : "rgba(255,255,255,0.16)";
     for (var y = 14; y < H; y += 30) {
       for (var x = ((y / 30) % 2) * 15 + 8; x < W; x += 30) {
         ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
@@ -873,15 +886,23 @@
       var pulseSpeed = state.taps === 2 ? 7.5 : 3.4;
       var pulse = 1 + Math.sin(t * pulseSpeed) * (state.taps === 2 ? 0.045 : 0.025);
       var squashPulse = state.taps > 0 && sinceTap < 0.3 ? 1 - Math.sin(sinceTap / 0.3 * Math.PI) * 0.06 : 1;
-      drawEgg(ctx, W / 2, 440, pulse * squashPulse, state.taps, shake + Math.sin(t * 2.1) * 0.02);
+      // Goyangan kartun "mau menetas": ayunan pelan terus-menerus +
+      // ledakan goyangan cepat tiap ±2,2 detik (makin sering sesudah
+      // ketukan pertama/kedua). Biaya nyaris nol: hanya angka rotasi.
+      var sway = Math.sin(t * 2.6) * 0.045;
+      var burstPeriod = state.taps === 2 ? 1.4 : state.taps === 1 ? 1.8 : 2.2;
+      var bt = t % burstPeriod;
+      var burst = bt < 0.55 ? Math.sin(bt * 34) * 0.085 * (1 - bt / 0.55) : 0;
+      var burstSquash = bt < 0.55 ? 1 - Math.sin(bt / 0.55 * Math.PI) * 0.035 : 1;
+      drawEgg(ctx, W / 2, 440, pulse * squashPulse * burstSquash, state.taps, shake + sway + burst);
 
-      ctx.fillStyle = "#111";
+      ctx.fillStyle = "#FFFFFF";
       var title = state.taps === 0 ? "KETUK TELURNYA!" : state.taps === 1 ? "RETAK! KETUK LAGI!" : "SEDIKIT LAGI…";
       fitPx(ctx, title, 640, 54, FONT_DISPLAY);
       ctx.fillText(title, W / 2, 212);
       var headSub = (state.detail && state.detail.kind === "free") ? "Telur gratis: voucher diskon hingga 50%" : "Hadiah diskon hingga 100% — bisa gratis!";
       fitPx(ctx, headSub, 640, 23, FONT_BODY, "700");
-      ctx.fillStyle = "#DC2626";
+      ctx.fillStyle = "#FCA5A5";
       ctx.fillText(headSub, W / 2, 250);
       // Indikator ketukan.
       for (var i = 0; i < 3; i++) {
@@ -890,9 +911,42 @@
         ctx.fillStyle = i < state.taps ? "#FFD400" : "#FFF";
         ctx.fill(); ctx.strokeStyle = "#111"; ctx.lineWidth = 4; ctx.stroke();
       }
-      ctx.fillStyle = "#111";
+      ctx.fillStyle = "#FFFFFF";
       fitPx(ctx, "Ketuk telur 3 kali untuk menetaskan", 620, 21, FONT_BODY, "600");
       ctx.fillText("Ketuk telur 3 kali untuk menetaskan", W / 2, 694);
+    }
+
+    if (state.phase === "claiming") {
+      // Animasi loading (bos 16 Des 2026): telur retak bergoyang keras,
+      // cincin titik berputar mengelilinginya, teks titik beranimasi —
+      // pembeli tahu hadiahnya sedang disiapkan, bukan macet.
+      var shakeHard = Math.sin(t * 30) * 0.07 + Math.sin(t * 47) * 0.03;
+      var squashHard = 1 - Math.abs(Math.sin(t * 9)) * 0.04;
+      drawEgg(ctx, W / 2, 440, squashHard, 2, shakeHard);
+      // Cincin titik berputar.
+      ctx.save();
+      ctx.translate(W / 2, 440);
+      ctx.rotate(t * 2.4);
+      for (var ri = 0; ri < 12; ri++) {
+        var ang = (ri / 12) * Math.PI * 2;
+        var rr = 205;
+        var alpha = 0.25 + 0.75 * (ri / 12);
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * rr, Math.sin(ang) * rr * 0.92, 7, 0, 7);
+        ctx.fillStyle = "rgba(255,212,0," + alpha.toFixed(2) + ")";
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.fillStyle = "#FFFFFF";
+      fitPx(ctx, "SEBENTAR YA…", 640, 54, FONT_DISPLAY);
+      ctx.fillText("SEBENTAR YA…", W / 2, 212);
+      var dots = ".".repeat(1 + Math.floor(t * 2.5) % 3);
+      fitPx(ctx, "Menyiapkan hadiahmu" + dots, 640, 26, FONT_BODY, "700");
+      ctx.fillStyle = "#FDE68A";
+      ctx.fillText("Menyiapkan hadiahmu" + dots, W / 2, 254);
+      fitPx(ctx, "Kucingnya lagi pemanasan 🐾", 620, 21, FONT_BODY, "600");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("Kucingnya lagi pemanasan 🐾", W / 2, 694);
     }
 
     if (state.phase === "hatching") {
@@ -1008,14 +1062,11 @@
     scrim.setAttribute("aria-labelledby", "egg-title");
     scrim.innerHTML =
       '<div class="egg-panel">' +
-        '<h3 class="egg-title" id="egg-title">Download berhasil! 🎉</h3>' +
-        '<p class="egg-sub" id="egg-sub">Kamu dapat Telur Misteri! 🥚 Ketuk telurnya 3 kali — hadiah diskon hingga 100%, bisa gratis!</p>' +
+        '<h3 class="egg-title" id="egg-title">Kamu dapat Hadiah!</h3>' +
+        '<p class="egg-sub" id="egg-sub">Ketuk 3 kali — diskon hingga 100%!</p>' +
         '<canvas class="egg-canvas" id="egg-canvas" width="' + W + '" height="' + H + '" aria-label="Telur misteri, ketuk tiga kali untuk menetaskan"></canvas>' +
-        '<div class="egg-spoiler" id="egg-spoiler">' +
-          '<button type="button" class="egg-spoiler-toggle" id="egg-spoiler-toggle" aria-expanded="false" aria-controls="egg-spoiler-body">Lihat isi telur</button>' +
-          '<div class="egg-spoiler-body hidden" id="egg-spoiler-body"></div>' +
-        '</div>' +
         '<div class="egg-voucher hidden" id="egg-voucher">' +
+          '<div class="egg-voucher-list hidden" id="egg-voucher-list"></div>' +
           '<p class="egg-voucher-text" id="egg-voucher-text"></p>' +
           '<p class="egg-upsell hidden" id="egg-upsell"></p>' +
           '<div class="egg-actions">' +
@@ -1041,50 +1092,14 @@
     scrim.querySelector("#egg-copy").addEventListener("click", copyCode);
     scrim.querySelector("#egg-use").addEventListener("click", useNow);
     scrim.querySelector("#egg-share").addEventListener("click", shareVideo);
-    scrim.querySelector("#egg-spoiler-toggle").addEventListener("click", function () {
-      var body = scrim.querySelector("#egg-spoiler-body");
-      var open = body.classList.toggle("hidden") === false;
-      this.setAttribute("aria-expanded", open ? "true" : "false");
-      this.textContent = open ? "Tutup isi telur" : "Lihat isi telur";
-    });
+    // Spoiler "Lihat isi telur" dihapus (bos 16 Des 2026): daftar tier
+    // sudah tampil di halaman detail, duplikat di panel tidak perlu.
     return scrim;
   }
 
 
-  // Spoiler isi telur (bos 13 Des 22:34-22:35 WIB): teks saja, tanpa
-  // gambar kucing dan tanpa angka peluang — kucing tetap kejutan saat
-  // menetas. Judul persis: "Yang bisa kamu dapatkan :".
-  function spoilerBodyHtml() {
-    if (state.detail && state.detail.kind === "free") {
-      return '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
-        '<ul class="egg-spoiler-list">' +
-          '<li><b>Common</b> — voucher diskon 10%</li>' +
-          '<li><b>Rare</b> — voucher diskon 25%</li>' +
-          '<li><b>Epic</b> — voucher diskon 50%</li>' +
-        '</ul>' +
-        '<p class="egg-spoiler-note">Telur dari download gratis berisi Common, Rare, atau Epic.</p>';
-    }
-    return '<p class="egg-spoiler-title">Yang bisa kamu dapatkan :</p>' +
-      '<ul class="egg-spoiler-list">' +
-        '<li><b>Common</b> — voucher diskon 10%</li>' +
-        '<li><b>Rare</b> — voucher diskon 25%</li>' +
-        '<li><b>Epic</b> — voucher diskon 50%</li>' +
-        '<li><b>Legendary</b> — voucher diskon 100% (GRATIS)</li>' +
-      '</ul>';
-  }
-  function resetSpoiler() {
-    var wrap = scrim && scrim.querySelector("#egg-spoiler");
-    if (!wrap) return;
-    wrap.classList.remove("hidden");
-    var body = wrap.querySelector("#egg-spoiler-body");
-    if (body) { body.innerHTML = spoilerBodyHtml(); body.classList.add("hidden"); }
-    var tgl = wrap.querySelector("#egg-spoiler-toggle");
-    if (tgl) { tgl.setAttribute("aria-expanded", "false"); tgl.textContent = "Lihat isi telur"; }
-  }
-  function hideSpoiler() {
-    var wrap = scrim && scrim.querySelector("#egg-spoiler");
-    if (wrap) wrap.classList.add("hidden");
-  }
+  function resetSpoiler() {}
+  function hideSpoiler() {}
 
   function toast(msg) {
     var el = scrim && scrim.querySelector("#egg-toast");
@@ -1132,12 +1147,17 @@
     state.lastFrame = 0;
     particles = [];
     var root = ensureDom();
+    root.classList.remove("egg-voucher-only");
     root.querySelector("#egg-voucher").classList.add("hidden");
+    root.querySelector("#egg-voucher-list").classList.add("hidden");
+    root.querySelector("#egg-voucher-text").classList.remove("hidden");
+    root.querySelector(".egg-actions").classList.remove("hidden");
     var upsellEl = root.querySelector("#egg-upsell");
     if (upsellEl) upsellEl.classList.add("hidden");
+    root.querySelector("#egg-title").textContent = "Kamu dapat Hadiah!";
     root.querySelector("#egg-sub").textContent = state.detail.kind === "free"
-      ? "Kamu dapat Telur Misteri! 🥚 Ketuk telurnya 3 kali — telur gratis berisi Common, Rare, atau Epic: voucher diskon hingga 50%!"
-      : "Kamu dapat Telur Misteri! 🥚 Ketuk telurnya 3 kali — hadiah diskon hingga 100%, bisa gratis!";
+      ? "Ketuk 3 kali — diskon hingga 50%!"
+      : "Ketuk 3 kali — diskon hingga 100%!";
     toast("");
     resetSpoiler();
     root.classList.remove("hidden");
@@ -1163,6 +1183,75 @@
     showReopenChip();
   }
 
+  // Daftar voucher tersimpan (bos 16 Des 2026): pembeli bisa memegang
+  // lebih dari satu voucher — semuanya harus terlihat di "Lihat Hadiah",
+  // bukan hanya yang terakhir. Migrasi dari kunci tunggal lama.
+  function loadSavedVouchers() {
+    var list = [];
+    try {
+      var rawList = localStorage.getItem("arv-mystery-vouchers");
+      if (rawList) list = JSON.parse(rawList) || [];
+      var rawOld = localStorage.getItem("arv-mystery-voucher");
+      if (rawOld) {
+        var old = JSON.parse(rawOld);
+        if (old && old.code && !list.some(function (x) { return x.code === old.code; })) list.push(old);
+        localStorage.removeItem("arv-mystery-voucher");
+      }
+    } catch (e) {}
+    var now = Date.now();
+    list = list.filter(function (x) { return x && x.code && x.expires_at && new Date(x.expires_at).getTime() > now; });
+    list.sort(function (a, b) { return new Date(a.expires_at) - new Date(b.expires_at); });
+    return list;
+  }
+  function saveSavedVouchers(list) {
+    try { localStorage.setItem("arv-mystery-vouchers", JSON.stringify(list)); } catch (e) {}
+  }
+  function addSavedVoucher(v) {
+    var list = loadSavedVouchers().filter(function (x) { return x.code !== v.code; });
+    list.push({ code: v.code, percent: v.discount_percent, expires_at: v.expires_at });
+    saveSavedVouchers(list);
+    return list;
+  }
+  function removeSavedVoucher(code) {
+    var list = loadSavedVouchers().filter(function (x) { return x.code !== code; });
+    saveSavedVouchers(list);
+    return list;
+  }
+  function chipLabel() {
+    var n = loadSavedVouchers().length;
+    if (n > 0) return "🎁 Lihat Hadiah" + (n > 1 ? " (" + n + ")" : "");
+    return state.voucher ? "🎁 Lihat Hadiah" : "🥚 Telur Misteri";
+  }
+  function renderVoucherList() {
+    var listEl = scrim.querySelector("#egg-voucher-list");
+    var list = loadSavedVouchers();
+    scrim.querySelector("#egg-sub").innerHTML = list.length > 1
+      ? "Kamu punya <b>" + list.length + " hadiah</b> 🎉"
+      : "Selamat! Kamu dapat <b style=\"color:" + rarityOf(list[0] ? list[0].percent : 0).color + "\">" + rarityOf(list[0] ? list[0].percent : 0).name + "</b> 🎉";
+    listEl.innerHTML = list.map(function (v) {
+      var rar = rarityOf(v.percent);
+      var d = new Date(v.expires_at);
+      var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+      return '<div class="egg-voucher-card">' +
+        '<p class="egg-voucher-card-title"><b style="color:' + rar.color + '">' + rar.name + '</b> · Diskon <b>' + v.percent + '%</b></p>' +
+        '<p class="egg-voucher-card-code">Kode: <b class="egg-code">' + escHtml(v.code) + '</b> · sampai pukul ' + hh + ':' + mm + '</p>' +
+        '<div class="egg-btn-row">' +
+          '<button type="button" class="egg-btn egg-btn-primary" data-copy="' + escHtml(v.code) + '">Salin Kode</button>' +
+          '<button type="button" class="egg-btn" data-use="' + escHtml(v.code) + '">Pakai Sekarang</button>' +
+        '</div></div>';
+    }).join("");
+    listEl.querySelectorAll("[data-copy]").forEach(function (b) {
+      b.addEventListener("click", function () { copyCodeText(b.getAttribute("data-copy")); });
+    });
+    listEl.querySelectorAll("[data-use]").forEach(function (b) {
+      b.addEventListener("click", function () { useCodeNow(b.getAttribute("data-use")); });
+    });
+    listEl.classList.remove("hidden");
+    scrim.querySelector("#egg-voucher-text").classList.add("hidden");
+    scrim.querySelector(".egg-actions").classList.add("hidden");
+    var up = scrim.querySelector("#egg-upsell"); if (up) up.classList.add("hidden");
+  }
+
   var reopenChip = null;
   function showReopenChip() {
     if (!reopenChip) {
@@ -1175,11 +1264,18 @@
         var root = ensureDom();
         root.classList.remove("hidden");
         requestAnimationFrame(function () { root.classList.add("show"); });
-        if (state.voucher) {
-          // Hadiah sudah keluar: tampilkan kartu voucher langsung,
-          // tanpa menetas ulang dan tanpa klaim ulang ke server.
+        if (loadSavedVouchers().length > 0 || state.voucher) {
+          // Hadiah sudah keluar: tampilkan DAFTAR semua voucher aktif
+          // langsung, tanpa menetas ulang dan tanpa klaim ulang ke
+          // server. Kanvas telur disembunyikan (tidak ada animasi yang
+          // berjalan di tampilan ini — kotak kosong terlihat rusak).
+          if (state.voucher) addSavedVoucher(state.voucher);
           state.phase = "voucher";
-          onVoucherShown();
+          root.classList.add("egg-voucher-only");
+          root.querySelector("#egg-title").textContent = "Hadiah Kamu 🎁";
+          root.querySelector("#egg-voucher").classList.remove("hidden");
+          renderVoucherList();
+          window.__eggStatus = { phase: "voucher", list: loadSavedVouchers().length };
         } else {
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(loop);
@@ -1188,8 +1284,9 @@
       document.body.appendChild(reopenChip);
     }
     // Label mengikuti keadaan: belum menetas = ajakan membuka telur;
-    // sudah dapat hadiah = ajakan melihat hadiahnya lagi.
-    reopenChip.textContent = state.voucher ? "🎁 Lihat Hadiah" : "🥚 Telur Misteri";
+    // sudah dapat hadiah = ajakan melihat hadiahnya lagi (dengan jumlah
+    // bila voucher aktif lebih dari satu).
+    reopenChip.textContent = chipLabel();
     reopenChip.classList.remove("hidden");
   }
 
@@ -1198,19 +1295,14 @@
   // "Lihat Hadiah" tampil lagi selama voucher belum kedaluwarsa —
   // pembeli tidak kehilangan kode hadiahnya.
   function restoreVoucherChip() {
-    var raw = null;
-    try { raw = localStorage.getItem("arv-mystery-voucher"); } catch (e) {}
-    if (!raw) return;
-    var v = null;
-    try { v = JSON.parse(raw); } catch (e) {}
-    if (!v || !v.code || !v.expires_at) return;
-    if (new Date(v.expires_at).getTime() <= Date.now()) {
-      try { localStorage.removeItem("arv-mystery-voucher"); } catch (e) {}
-      return;
+    var list = loadSavedVouchers();
+    saveSavedVouchers(list);
+    if (list.length === 0) return;
+    if (!state.voucher) {
+      var v = list[list.length - 1];
+      state.voucher = { code: v.code, discount_percent: Number(v.percent) || 0, expires_at: v.expires_at };
+      state.detail = state.detail || { kind: "paid" };
     }
-    if (state.voucher) return;
-    state.voucher = { code: v.code, discount_percent: Number(v.percent) || 0, expires_at: v.expires_at };
-    state.detail = state.detail || { kind: "paid" };
     showReopenChip();
   }
 
@@ -1272,7 +1364,7 @@
     var rar = rarityOf(v.discount_percent);
     var greet2 = state.buyerName ? "Selamat, " + escHtml(state.buyerName) + "! " : "Selamat! ";
     scrim.querySelector("#egg-sub").innerHTML =
-      greet2 + "Kamu dapat <b style=\"color:" + rar.color + "\">" + rar.name + "</b>! Ini hadiah buat kamu:";
+      greet2 + "Kamu dapat <b style=\"color:" + rar.color + "\">" + rar.name + "</b> 🎉";
     var expTxt = "berlaku 24 jam";
     if (v.expires_at) {
       var expD = new Date(v.expires_at);
@@ -1282,8 +1374,8 @@
       }
     }
     scrim.querySelector("#egg-voucher-text").innerHTML =
-      "Voucher diskon <b>" + v.discount_percent + "%</b> sekali pakai" +
-      (v.discount_percent === 100 ? " — skill berikutnya <b>GRATIS</b>!" : " untuk pembelian berikutnya.") +
+      "Diskon <b>" + v.discount_percent + "%</b>" +
+      (v.discount_percent === 100 ? " — skill berikutnya <b>GRATIS</b>!" : "") +
       "<br>Kode: <b class=\"egg-code\">" + v.code + "</b> · " + expTxt;
     // Upsell khusus telur gratis: ajak pakai voucher ke skill berbayar
     // + info telur berbayar acak hingga 100% (copy jujur: berkesempatan).
@@ -1291,30 +1383,37 @@
     if (upsellEl2) {
       if (state.detail && state.detail.kind === "free") {
         upsellEl2.innerHTML =
-          "Pakai voucher <b>" + v.discount_percent + "%</b> ini buat skill berbayar favoritmu ya! " +
-          "Beli skill berbayar juga berkesempatan dapat Telur Misteri acak hingga <b>100%</b> — skill berikutnya bisa gratis!";
+          "Pakai buat skill berbayar favoritmu — beli skill berbayar juga berkesempatan dapat telur hingga <b>100%</b>!";
         upsellEl2.classList.remove("hidden");
       } else {
         upsellEl2.classList.add("hidden");
       }
     }
-    try {
-      localStorage.setItem("arv-mystery-voucher", JSON.stringify({
-        code: v.code, percent: v.discount_percent, expires_at: v.expires_at
-      }));
-    } catch (e) {}
+    addSavedVoucher(v);
     window.__eggStatus = { phase: "voucher", taps: 3, percent: v.discount_percent, code: v.code, rarity: rar.name, buyerName: state.buyerName };
     // Rekaman berhenti dari logika tahan-akhir di drawScene (kartu
     // ditahan ±3 dtk supaya kode sempat dibaca).
   }
 
-  function copyCode() {
-    if (!state.voucher) return;
-    var text = state.voucher.code;
+  function copyCodeText(text) {
     function ok() { toast("Kode tersalin! Tempel di kolom voucher saat checkout ya."); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(ok, function () { toast("Gagal menyalin — catat kodenya manual ya."); });
     } else toast("Catat kodenya manual ya: " + text);
+  }
+
+  function copyCode() {
+    if (!state.voucher) return;
+    copyCodeText(state.voucher.code);
+  }
+
+  function useCodeNow(code) {
+    try { sessionStorage.setItem("arv-mystery-code", code); } catch (e) {}
+    close();
+    var target = document.querySelector("#katalog") || document.querySelector(".catalog") || document.body;
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth" });
+    toast("");
+    window.__eggStatus.usedNow = true;
   }
 
   function useNow() {
@@ -1446,10 +1545,13 @@
   // dan lupakan hadiahnya (kode sudah hangus di server).
   window.addEventListener("arv-voucher-used", function (e) {
     var code = e && e.detail && e.detail.code;
-    if (state.voucher && code && state.voucher.code !== code) return;
-    state.voucher = null;
-    try { localStorage.removeItem("arv-mystery-voucher"); } catch (err) {}
-    if (reopenChip) reopenChip.classList.add("hidden");
+    if (!code) return;
+    var list = removeSavedVoucher(code);
+    if (state.voucher && state.voucher.code === code) state.voucher = null;
+    if (reopenChip) {
+      if (list.length > 0) { reopenChip.textContent = chipLabel(); reopenChip.classList.remove("hidden"); }
+      else reopenChip.classList.add("hidden");
+    }
   });
 
   restoreVoucherChip();
