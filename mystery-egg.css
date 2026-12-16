@@ -110,6 +110,8 @@
 
 /* Daftar voucher di "Lihat Hadiah" (pembeli bisa memegang >1 voucher). */
 .egg-voucher-list { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 4px; }
+.egg-voucher-list.hidden { display: none; }
+.egg-actions.hidden, .egg-btn-row.hidden { display: none; }
 .egg-voucher-card { border: 3px solid #111; border-radius: 12px; background: #fff; padding: 12px 12px 10px; box-shadow: 4px 4px 0 #111; }
 .egg-voucher-card-title { margin: 0 0 2px; font-size: 16px; }
 .egg-voucher-card-code { margin: 0 0 10px; font-size: 14px; }

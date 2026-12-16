@@ -2147,11 +2147,9 @@ function tiktokWarningHTML() {
         // menampilkan kode yang sudah hangus.
         try {
           if (st.voucher_code) {
-            const savedV = JSON.parse(localStorage.getItem("arv-mystery-voucher") || "null");
-            if (savedV && savedV.code === st.voucher_code) {
-              localStorage.removeItem("arv-mystery-voucher");
-              window.dispatchEvent(new CustomEvent("arv-voucher-used", { detail: { code: st.voucher_code } }));
-            }
+            // Daftar multi voucher (kunci baru) + kunci tunggal lama:
+            // mystery-egg.js yang menghapus kode ini dari daftar.
+            window.dispatchEvent(new CustomEvent("arv-voucher-used", { detail: { code: st.voucher_code } }));
           }
         } catch (e) {}
         // Pastikan order ini untuk skill di halaman ini (check-order

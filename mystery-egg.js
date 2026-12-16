@@ -1152,6 +1152,8 @@
     root.querySelector("#egg-voucher-list").classList.add("hidden");
     root.querySelector("#egg-voucher-text").classList.remove("hidden");
     root.querySelector(".egg-actions").classList.remove("hidden");
+    root.querySelector("#egg-copy").classList.remove("hidden");
+    root.querySelector("#egg-use").classList.remove("hidden");
     var upsellEl = root.querySelector("#egg-upsell");
     if (upsellEl) upsellEl.classList.add("hidden");
     root.querySelector("#egg-title").textContent = "Kamu dapat Hadiah!";
@@ -1361,6 +1363,16 @@
     var v = state.voucher;
     var box = scrim.querySelector("#egg-voucher");
     box.classList.remove("hidden");
+    // Mode menetas (bos 16 Des 2026): di bawah kanvas HANYA tombol
+    // Bagikan Video — kode voucher sudah tampil di tiket dalam kanvas;
+    // Salin/Pakai ada di daftar "Lihat Hadiah". Daftar multi voucher
+    // tidak boleh ikut tampil di sini (bug dobel).
+    scrim.querySelector("#egg-voucher-list").classList.add("hidden");
+    scrim.querySelector("#egg-voucher-text").classList.add("hidden");
+    scrim.querySelector(".egg-actions").classList.remove("hidden");
+    scrim.querySelector("#egg-copy").classList.add("hidden");
+    scrim.querySelector("#egg-use").classList.add("hidden");
+    scrim.querySelector("#egg-share").classList.remove("hidden");
     var rar = rarityOf(v.discount_percent);
     var greet2 = state.buyerName ? "Selamat, " + escHtml(state.buyerName) + "! " : "Selamat! ";
     scrim.querySelector("#egg-sub").innerHTML =
@@ -1377,18 +1389,10 @@
       "Diskon <b>" + v.discount_percent + "%</b>" +
       (v.discount_percent === 100 ? " — skill berikutnya <b>GRATIS</b>!" : "") +
       "<br>Kode: <b class=\"egg-code\">" + v.code + "</b> · " + expTxt;
-    // Upsell khusus telur gratis: ajak pakai voucher ke skill berbayar
-    // + info telur berbayar acak hingga 100% (copy jujur: berkesempatan).
+    // Upsell telur gratis disembunyikan di tampilan menetas (bos
+    // 16 Des 2026: di bawah kanvas hanya tombol Bagikan Video).
     var upsellEl2 = scrim.querySelector("#egg-upsell");
-    if (upsellEl2) {
-      if (state.detail && state.detail.kind === "free") {
-        upsellEl2.innerHTML =
-          "Pakai buat skill berbayar favoritmu — beli skill berbayar juga berkesempatan dapat telur hingga <b>100%</b>!";
-        upsellEl2.classList.remove("hidden");
-      } else {
-        upsellEl2.classList.add("hidden");
-      }
-    }
+    if (upsellEl2) upsellEl2.classList.add("hidden");
     addSavedVoucher(v);
     window.__eggStatus = { phase: "voucher", taps: 3, percent: v.discount_percent, code: v.code, rarity: rar.name, buyerName: state.buyerName };
     // Rekaman berhenti dari logika tahan-akhir di drawScene (kartu
