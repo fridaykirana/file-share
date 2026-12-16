@@ -1260,6 +1260,15 @@
         return !(st === "redeemed" || st === "expired" || st === "not_found");
       });
       if (kept.length !== list.length) saveSavedVouchers(kept);
+      // Voucher aktif di memori bisa ikut tertebus: jangan sampai klik
+      // chip menambahkannya kembali ke daftar.
+      if (state.voucher && !kept.some(function (x) { return x.code === state.voucher.code; })) {
+        state.voucher = kept.length ? {
+          code: kept[kept.length - 1].code,
+          discount_percent: Number(kept[kept.length - 1].percent) || 0,
+          expires_at: kept[kept.length - 1].expires_at
+        } : null;
+      }
       try {
         sessionStorage.setItem("arv-voucher-status-check", JSON.stringify({
           sig: voucherStatusSignature(kept), at: Date.now()
