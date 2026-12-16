@@ -1219,6 +1219,28 @@
     saveSavedVouchers(list);
     return list;
   }
+  // Verifikasi status ke server: voucher yang sudah ditebus/kedaluwarsa
+  // (termasuk yang tertebus sebelum daftar multi voucher ada) hilang dari
+  // daftar. Gagal jaringan = voucher tetap tampil (fail-open).
+  function pruneSavedVouchersServer() {
+    var list = loadSavedVouchers();
+    if (list.length === 0) return Promise.resolve(list);
+    var base = window.ARV_SUPABASE_URL || "https://ekqkzxsamvstdxmxqrsf.supabase.co";
+    var key = window.ARV_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrcWt6eHNhbXZzdGR4bXhxcnNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODE1MTQsImV4cCI6MjExMjE1NzUxNH0.HzsRv3H9zITEWv4rgTmsqbP0rNAGncqjygnKZBD9ZDE";
+    return Promise.all(list.map(function (v) {
+      return fetch(base + "/functions/v1/voucher-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + key },
+        body: JSON.stringify({ code: v.code })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        return { v: v, dead: j && (j.status === "redeemed" || j.status === "expired" || j.status === "not_found") };
+      }).catch(function () { return { v: v, dead: false }; });
+    })).then(function (res) {
+      var kept = res.filter(function (x) { return !x.dead; }).map(function (x) { return x.v; });
+      if (kept.length !== list.length) saveSavedVouchers(kept);
+      return kept;
+    });
+  }
   function chipLabel() {
     var n = loadSavedVouchers().length;
     if (n > 0) return "🎁 Lihat Hadiah" + (n > 1 ? " (" + n + ")" : "");
@@ -1278,6 +1300,18 @@
           root.querySelector("#egg-voucher").classList.remove("hidden");
           renderVoucherList();
           window.__eggStatus = { phase: "voucher", list: loadSavedVouchers().length };
+          // Verifikasi server: voucher tertebus hilang dari daftar.
+          pruneSavedVouchersServer().then(function (kept) {
+            if (state.phase !== "voucher") return;
+            if (kept.length === 0) {
+              root.querySelector("#egg-sub").textContent = "Hadiahmu sudah terpakai semua 🎉";
+              root.querySelector("#egg-voucher-list").innerHTML = "";
+              if (reopenChip) reopenChip.classList.add("hidden");
+            } else {
+              renderVoucherList();
+            }
+            window.__eggStatus = { phase: "voucher", list: kept.length };
+          });
         } else {
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(loop);
@@ -1306,6 +1340,11 @@
       state.detail = state.detail || { kind: "paid" };
     }
     showReopenChip();
+    // Bersihkan voucher yang ternyata sudah ditebus di server.
+    pruneSavedVouchersServer().then(function (kept) {
+      if (kept.length === 0) { if (reopenChip) reopenChip.classList.add("hidden"); }
+      else if (reopenChip) reopenChip.textContent = chipLabel();
+    });
   }
 
   function onTap() {
