@@ -1442,6 +1442,16 @@
     setTimeout(function () { show(detail); }, 250);
   });
 
+  // Voucher tersimpan baru saja terpakai di checkout: sembunyikan chip
+  // dan lupakan hadiahnya (kode sudah hangus di server).
+  window.addEventListener("arv-voucher-used", function (e) {
+    var code = e && e.detail && e.detail.code;
+    if (state.voucher && code && state.voucher.code !== code) return;
+    state.voucher = null;
+    try { localStorage.removeItem("arv-mystery-voucher"); } catch (err) {}
+    if (reopenChip) reopenChip.classList.add("hidden");
+  });
+
   restoreVoucherChip();
 
   window.ARVMysteryEgg = {
