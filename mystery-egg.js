@@ -344,8 +344,8 @@
       // dan tutup, jangan biarkan pembeli mengetuk berulang-ulang.
       var msg = String(err && err.message || err);
       window.__eggStatus = { phase: "claim_error", error: msg };
-      if (msg === "zero_amount_order" || msg === "test_order") {
-        toast("Order Rp0 tidak dapat Telur Misteri ya — skill gratisnya sudah kamu dapat 🎉");
+      if (msg === "test_order") {
+        toast("Telurnya belum bisa dibuka — coba lagi dari halaman ini ya.");
         state.phase = "done";
         close();
         throw err;
@@ -1426,10 +1426,8 @@
     // Tanpa bukti klaim telur tidak bisa diklaim server — jangan
     // tampilkan panel yang pasti gagal (mis. jalur cadangan).
     if (!mockPreview && isPaid && (!detail.order_id || !detail.download_token)) return;
-    // Order Rp0 (voucher 100%) tidak dapat Telur Misteri — server
-    // menolaknya (zero_amount_order) supaya rantai gratis tidak berputar
-    // tanpa akhir. Jangan tampilkan telur yang pasti gagal dibuka.
-    if (!mockPreview && isPaid && detail.amount === 0) return;
+    // Order Rp0 (voucher 100%) tetap dapat telur (bos 16 Des 2026):
+    // undian acak, peluang Legendary lagi hanya 5%.
     if (!mockPreview && isFree && !detail.mystery_claim_token) return;
     var key = "arv-egg-" + (detail.order_id || ((isFree ? "free-" : "") + (detail.skill_id || "x")));
     try {
